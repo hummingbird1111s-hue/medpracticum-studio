@@ -86,9 +86,9 @@
 
   {% if field.name == 'referral_code' %}
 
-    {# ============================================================
-       ✅ AMBASSADOR REFERRAL CODE — rendered in a distinct box
-       ============================================================ #}
+    {% comment %}
+      Ambassador referral code — rendered in a distinct box.
+    {% endcomment %}
     <div class="mp-referral-section" data-field-name="referral_code">
       <div class="mp-referral-box">
         <div class="mp-referral-header">
@@ -116,9 +116,9 @@
 
   {% else %}
 
-    {# ============================================================
-       Standard field rendering — unchanged from your version
-       ============================================================ #}
+    {% comment %}
+      Standard field rendering.
+    {% endcomment %}
     <div class="mb-5" data-field-name="{{ field.name }}">
       <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-gray-800 mb-1">
         {{ field.label }}
