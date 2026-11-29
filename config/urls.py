@@ -62,6 +62,15 @@ urlpatterns = [
     path('admin-workspace/payments/verify/<int:pk>/', payments_admin_views.admin_verify_payment, name='admin_verify_payment'),
     path('admin-workspace/all-users/mark-ambassadors/', admin_views.admin_mark_ambassadors, name='admin_mark_ambassadors'),
 
+    # Request history AJAX endpoint used by the "📨 Requests" button
+    # in the All Users page. Returns JSON of every Notification sent
+    # to that user with a non-empty request_type.
+    path(
+        'admin-workspace/user-requests/<int:user_id>/',
+        admin_views.admin_user_requests,
+        name='admin_user_requests',
+    ),
+
     # ------------------------------------------------------------------
     # DASHBOARD OVERRIDE — MUST stay AFTER the logs.urls include.
     #
