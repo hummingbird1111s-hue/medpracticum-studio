@@ -844,6 +844,7 @@
       padding: 10px 32px 10px 12px;
       border-radius: 10px;
       transition: background 0.15s;
+      cursor: pointer;
     }
     .mp-notif-item:hover { background: #f9fafb; }
     .mp-notif-item.is-unread { background: #f0fdf4; }
@@ -861,7 +862,20 @@
       font-size: 15px;
     }
     .mp-notif-body { flex: 1; min-width: 0; }
-    .mp-notif-msg { font-size: 13px; color: #111827; line-height: 1.4; margin: 0 0 2px; word-wrap: break-word; }
+    .mp-notif-msg {
+      font-size: 13px;
+      color: #111827;
+      line-height: 1.4;
+      margin: 0 0 2px;
+      word-wrap: break-word;
+      word-break: break-word;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      -webkit-box-orient: vertical;
+    }
+    .mp-notif-item.is-unread .mp-notif-msg { font-weight: 600; }
     .mp-notif-time { font-size: 11px; color: #6b7280; }
     .mp-notif-del {
       position: absolute;
@@ -902,6 +916,94 @@
     .mp-notif-tag--important { background: #fef3c7; color: #92400e; }
     .mp-notif-tag--urgent { background: #dc2626; color: #ffffff; }
     .mp-notif-tag--done { background: #e5e7eb; color: #4b5563; }
+
+    /* Request pills (Phase 1B) */
+    .mp-notif-tag--request { background: #ede9fe; color: #5b21b6; }
+    .mp-notif-tag--accepted { background: #dcfce7; color: #166534; }
+    .mp-notif-tag--rejected { background: #fef3c7; color: #92400e; }
+
+    /* ================= NOTIFICATION DETAIL MODAL (Phase 1B) ================= */
+    .notif-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10001;
+      padding: 1rem;
+    }
+    .notif-modal-backdrop.active { display: flex; }
+    .notif-modal {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .notif-modal h3 { margin: 0 0 0.5rem; font-size: 1.15rem; color: #111827; }
+    .notif-modal .notif-modal-emoji { font-size: 2rem; margin-bottom: 0.35rem; }
+    .notif-modal .notif-modal-meta { font-size: 0.78rem; color: #6b7280; margin-bottom: 0.85rem; }
+    .notif-modal .notif-modal-message {
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: #374151;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .notif-modal .notif-modal-footer {
+      font-size: 0.78rem;
+      color: #6b7280;
+      font-style: italic;
+      margin-bottom: 1rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed #e5e7eb;
+    }
+    .notif-modal .notif-modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; flex-wrap: wrap; }
+    .notif-modal .btn-accept {
+      background: #059669;
+      color: #ffffff;
+      border: none;
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .notif-modal .btn-accept:hover { background: #047857; }
+    .notif-modal .btn-reject {
+      background: #ffffff;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .notif-modal .btn-reject:hover { background: #fef2f2; }
+    .notif-modal .btn-close-modal {
+      background: #f3f4f6;
+      color: #374151;
+      border: none;
+      padding: 0.6rem 1.25rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .notif-modal .btn-close-modal:hover { background: #e5e7eb; }
+    .notif-modal button:disabled { opacity: 0.6; cursor: not-allowed; }
 
     /* ================= URGENT ALERT (full-screen, must acknowledge) ================= */
     #mp-urgent-overlay {
@@ -1689,7 +1791,7 @@
         </a>
         <a href="{% url 'start_attachment' %}">
           <svg viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          Start / Edit attachment
+          Start / Add attachment
         </a>
         <a href="{% url 'new_log' %}">
           <svg viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
@@ -1722,6 +1824,12 @@
           <svg viewBox="0 0 24 24"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
           Archive
         </a>
+        {% if is_ambassador %}
+        <a href="{% url 'referrals' %}">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z"/></svg>
+          Referrals
+        </a>
+        {% endif %}
 
         {% if user.is_staff %}
         <div class="mp-sidebar__divider"></div>
@@ -1743,6 +1851,10 @@
             <line x1="2" y1="10" x2="22" y2="10"/>
           </svg>
           Pending Payments
+        </a>
+        <a href="{% url 'admin_ambassadors' %}" class="mp-nav-admin">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z"/></svg>
+          Admin Ambassadors
         </a>
         {% endif %}
       </nav>
@@ -2343,7 +2455,7 @@
   <div id="mp-notif-panel" class="mp-notif-panel" role="dialog" aria-label="Notifications" data-user-id="{{ user.id }}">
     <div class="mp-notif-header">
       <span>Notifications</span>
-      <button type="button" id="mp-notif-clear" class="mp-notif-clear">Clear all</button>
+      <button type="button" id="mp-notif-clear" class="mp-notif-clear">Clear all read</button>
     </div>
     <div id="mp-notif-list" class="mp-notif-list">
       <p class="mp-notif-empty">Loading…</p>
@@ -2351,6 +2463,22 @@
   </div>
 
   <div id="mp-notif-toast-stack" class="mp-notif-toast-stack" aria-live="polite" aria-label="New notifications"></div>
+
+  <!-- ================= NOTIFICATION DETAIL MODAL (Phase 1B) ================= -->
+  <div class="notif-modal-backdrop" id="notif-modal" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title">
+    <div class="notif-modal">
+      <div class="notif-modal-emoji" id="notif-modal-emoji">🔔</div>
+      <h3 id="notif-modal-title">Notification</h3>
+      <div class="notif-modal-meta" id="notif-modal-meta"></div>
+      <div class="notif-modal-message" id="notif-modal-message"></div>
+      <div class="notif-modal-footer" id="notif-modal-footer" style="display:none;">
+        Questions? Contact the service provider.
+      </div>
+      <div class="notif-modal-actions" id="notif-modal-actions">
+        <button type="button" class="btn-close-modal" id="btn-notif-modal-close">Close</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= URGENT ALERT (must be acknowledged) ================= -->
   <div id="mp-urgent-overlay" role="alertdialog" aria-modal="true" aria-labelledby="mp-urgent-title" aria-describedby="mp-urgent-msg">
@@ -2454,6 +2582,12 @@
          urgent    → NO toast; a full-screen alert that stays until the
                      user taps "I understand" (POST /api/notifications/<id>/read/).
                      It re-appears on every page load / poll until acknowledged.
+
+       Phase 1B (requests):
+         Tapping any row in the bell panel opens a detail modal.
+         Request notifications (is_request) show a pill and, while
+         is_actionable, Accept / Decline buttons that POST to the
+         notifications_action endpoint.
        ============================================================ -->
   <script>
     (function () {
@@ -2468,9 +2602,15 @@
       var POLL_MS = 20000;
       var isOpen = false;
       var lastBadgeCount = -1;
+      var currentItems = [];
 
       var userId = panel.getAttribute('data-user-id') || '';
       var TOASTED_KEY = 'mp_notif_toasted_' + userId;
+
+      /* Request-action endpoint (Accept / Decline) */
+      function actionUrl(id) {
+        return '/api/notifications/' + id + '/action/';
+      }
 
       /* ----- Urgent alert elements ----- */
       var urgentOverlay = document.getElementById('mp-urgent-overlay');
@@ -2479,6 +2619,19 @@
       var urgentErrorEl = document.getElementById('mp-urgent-error');
       var urgentAckBtn = document.getElementById('mp-urgent-ack');
       var urgentQueue = [];
+
+      /* ----- Detail modal elements ----- */
+      var modalBackdrop = document.getElementById('notif-modal');
+      var modalEmoji = document.getElementById('notif-modal-emoji');
+      var modalTitle = document.getElementById('notif-modal-title');
+      var modalMeta = document.getElementById('notif-modal-meta');
+      var modalMessage = document.getElementById('notif-modal-message');
+      var modalFooter = document.getElementById('notif-modal-footer');
+      var modalActions = document.getElementById('notif-modal-actions');
+
+      function modalIsOpen() {
+        return !!(modalBackdrop && modalBackdrop.classList.contains('active'));
+      }
 
       function getToastedIds() {
         try {
@@ -2592,13 +2745,15 @@
         if (!toastStack) return;
 
         var important = n.priority === 'important';
+        var titleText = important ? 'Important message' : 'New notification';
+        if (n.is_request) titleText = 'New request';
 
         var el = document.createElement('div');
         el.className = 'mp-notif-toast' + (important ? ' is-important' : '');
         el.innerHTML =
           '<div class="mp-notif-toast__icon">' + escapeHtml(n.icon || '🔔') + '</div>' +
           '<div class="mp-notif-toast__body">' +
-            '<p class="mp-notif-toast__title">' + (important ? 'Important message' : 'New notification') + '</p>' +
+            '<p class="mp-notif-toast__title">' + titleText + '</p>' +
             '<p class="mp-notif-toast__msg">' + escapeHtml(n.message) + '</p>' +
           '</div>' +
           '<button type="button" class="mp-notif-toast__close" aria-label="Dismiss">×</button>';
@@ -2617,6 +2772,11 @@
         });
         el.addEventListener('click', function () {
           dismiss();
+          /* Tapping a toast for an actionable request jumps straight to its detail */
+          if (n.id != null && n.is_actionable && currentItems.some(function (x) { return x.id === n.id; })) {
+            openNotifModal(n.id);
+            return;
+          }
           if (!isOpen) {
             isOpen = true;
             panel.classList.add('show');
@@ -2631,8 +2791,10 @@
 
       /* ================= BELL PANEL ================= */
       function renderNotifs(items) {
+        currentItems = items || [];
+
         if (!items || items.length === 0) {
-          list.innerHTML = '<p class="mp-notif-empty">No notifications yet</p>';
+          list.innerHTML = '<p class="mp-notif-empty">You\'re all caught up.</p>';
           return;
         }
 
@@ -2640,14 +2802,23 @@
         items.forEach(function (n) {
           var isUrgent = n.priority === 'urgent';
           var isImportant = n.priority === 'important';
-          var lockedUrgent = isUrgent && !n.is_read;   /* can't be deleted until acknowledged */
+          /* Can't be deleted until acknowledged (urgent) or answered (request) */
+          var locked = (isUrgent && !n.is_read) || !!n.is_actionable;
 
           var cls = 'mp-notif-item' +
             (n.is_read ? '' : ' is-unread') +
             (isUrgent ? ' is-urgent' : (isImportant ? ' is-important' : ''));
 
           var tag = '';
-          if (isUrgent) {
+          if (n.is_request) {
+            if (n.action_status === 'accepted') {
+              tag = '<span class="mp-notif-tag mp-notif-tag--accepted">Accepted</span><br>';
+            } else if (n.action_status === 'rejected') {
+              tag = '<span class="mp-notif-tag mp-notif-tag--rejected">Rejected</span><br>';
+            } else {
+              tag = '<span class="mp-notif-tag mp-notif-tag--request">Request</span><br>';
+            }
+          } else if (isUrgent) {
             tag = n.is_read
               ? '<span class="mp-notif-tag mp-notif-tag--done">Urgent · acknowledged</span><br>'
               : '<span class="mp-notif-tag mp-notif-tag--urgent">Urgent · action required</span><br>';
@@ -2662,7 +2833,7 @@
               '<p class="mp-notif-msg">' + escapeHtml(n.message) + '</p>' +
               '<span class="mp-notif-time">' + escapeHtml(n.created_at_display || '') + '</span>' +
             '</div>' +
-            (lockedUrgent ? '' : '<button type="button" class="mp-notif-del" data-id="' + n.id + '" title="Delete">×</button>') +
+            (locked ? '' : '<button type="button" class="mp-notif-del" data-id="' + n.id + '" title="Delete">×</button>') +
           '</div>';
         });
         list.innerHTML = html;
@@ -2671,6 +2842,13 @@
           d.addEventListener('click', function (e) {
             e.stopPropagation();
             deleteOne(d.dataset.id);
+          });
+        });
+
+        list.querySelectorAll('.mp-notif-item').forEach(function (row) {
+          row.addEventListener('click', function (e) {
+            if (e.target.closest && e.target.closest('.mp-notif-del')) return;
+            openNotifModal(parseInt(row.getAttribute('data-id'), 10));
           });
         });
       }
@@ -2720,6 +2898,11 @@
           }
         });
 
+        /* Render first so currentItems is fresh before any toast can reference it */
+        updateBadge(unread);
+        renderNotifs(items);
+        syncUrgent(pendingUrgent);
+
         if (newToasts.length > 0) {
           saveToastedIds(toastedIds);
           var MAX_VISIBLE = 5;
@@ -2729,14 +2912,10 @@
           });
           shakeBell();
         }
-
-        updateBadge(unread);
-        renderNotifs(items);
-        syncUrgent(pendingUrgent);
       }
 
       function loadNotifs() {
-        fetch('/api/notifications/', { credentials: 'same-origin', cache: 'no-store' })
+        return fetch('/api/notifications/', { credentials: 'same-origin', cache: 'no-store' })
           .then(function (r) { return r.json(); })
           .then(processItems)
           .catch(function () { /* silent: next poll retries */ });
@@ -2751,7 +2930,7 @@
       }
 
       function clearAll() {
-        if (!confirm('Clear all notifications?')) return;
+        if (!confirm('Clear all read notifications?')) return;
         fetch('/api/notifications/clear-all/', {
           method: 'POST',
           headers: { 'X-CSRFToken': window.mpGetCsrf() },
@@ -2759,6 +2938,126 @@
         }).then(loadNotifs).catch(function () {});
       }
 
+      function markRead(id) {
+        return fetch('/api/notifications/' + id + '/read/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': window.mpGetCsrf() },
+          credentials: 'same-origin'
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function () {
+          return loadNotifs();
+        }).catch(function () {});
+      }
+
+      /* ================= DETAIL MODAL (Phase 1B) ================= */
+      function closeNotifModal() {
+        if (modalBackdrop) modalBackdrop.classList.remove('active');
+      }
+
+      function respondToRequest(n, action, buttons) {
+        var note = '';
+        if (action === 'reject') {
+          var answer = prompt('Optional reason for declining (leave blank to skip):');
+          if (answer === null) return;   /* user cancelled the prompt */
+          note = answer;
+        }
+
+        buttons.forEach(function (b) { b.disabled = true; });
+
+        fetch(actionUrl(n.id), {
+          method: 'POST',
+          headers: {
+            'X-CSRFToken': window.mpGetCsrf(),
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          credentials: 'same-origin',
+          body: new URLSearchParams({ action: action, note: note || '' }).toString()
+        }).then(function (r) {
+          return r.json().catch(function () { return { ok: false }; });
+        }).then(function (data) {
+          if (!data || !data.ok) {
+            buttons.forEach(function (b) { b.disabled = false; });
+            alert((data && data.error) || 'Could not save your response.');
+            return;
+          }
+          if (data.follow_up_message) {
+            showToast({
+              icon: action === 'accept' ? '✅' : '❌',
+              message: data.follow_up_message
+            });
+          }
+          closeNotifModal();
+          loadNotifs();
+        }).catch(function () {
+          buttons.forEach(function (b) { b.disabled = false; });
+          alert('Network error — please try again.');
+        });
+      }
+
+      function openNotifModal(id) {
+        var n = null;
+        for (var i = 0; i < currentItems.length; i++) {
+          if (currentItems[i].id === id) { n = currentItems[i]; break; }
+        }
+        if (!n || !modalBackdrop) return;
+
+        modalEmoji.textContent = n.icon || '🔔';
+        modalTitle.textContent = n.is_request ? (n.request_type_label || 'Request') : 'Notification';
+        modalMeta.textContent = n.created_at_display || '';
+        modalMessage.textContent = n.message || '';
+        modalFooter.style.display = n.is_request ? 'block' : 'none';
+
+        modalActions.innerHTML = '';
+        var actionButtons = [];
+
+        if (n.is_actionable) {
+          var btnAccept = document.createElement('button');
+          btnAccept.type = 'button';
+          btnAccept.className = 'btn-accept';
+          btnAccept.textContent = '✓ Accept';
+          btnAccept.addEventListener('click', function () {
+            respondToRequest(n, 'accept', actionButtons);
+          });
+          modalActions.appendChild(btnAccept);
+
+          var btnReject = document.createElement('button');
+          btnReject.type = 'button';
+          btnReject.className = 'btn-reject';
+          btnReject.textContent = '✕ Decline';
+          btnReject.addEventListener('click', function () {
+            respondToRequest(n, 'reject', actionButtons);
+          });
+          modalActions.appendChild(btnReject);
+
+          actionButtons.push(btnAccept, btnReject);
+        }
+
+        var btnClose = document.createElement('button');
+        btnClose.type = 'button';
+        btnClose.className = 'btn-close-modal';
+        btnClose.id = 'btn-notif-modal-close';
+        btnClose.textContent = 'Close';
+        btnClose.addEventListener('click', closeNotifModal);
+        modalActions.appendChild(btnClose);
+
+        modalBackdrop.classList.add('active');
+
+        /* Mark as read on open (requests stay unread until answered) */
+        if (!n.is_read && !n.is_actionable) {
+          markRead(n.id);
+        }
+      }
+
+      if (modalBackdrop) {
+        modalBackdrop.addEventListener('click', function (e) {
+          if (e.target === modalBackdrop) closeNotifModal();
+        });
+      }
+
+      /* ================= PANEL OPEN / CLOSE ================= */
       function closePanel() {
         isOpen = false;
         panel.classList.remove('show');
@@ -2779,13 +3078,19 @@
       }
 
       document.addEventListener('click', function (e) {
+        if (modalIsOpen()) return;   /* keep the panel steady while the modal is up */
         if (isOpen && !panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
           closePanel();
         }
       });
 
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && isOpen) closePanel();
+        if (e.key !== 'Escape') return;
+        if (modalIsOpen()) {
+          closeNotifModal();
+          return;
+        }
+        if (isOpen) closePanel();
       });
 
       /* Preload immediately so badge and panel are ready before the user opens it */

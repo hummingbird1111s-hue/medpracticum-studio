@@ -9,49 +9,159 @@
   input[name*="password"] {
     padding-right: 40px !important;
   }
+
+  /* ✅ Ambassador referral code — visually distinct section */
+  .mp-referral-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 2px dashed #e5e7eb;
+  }
+  .mp-referral-box {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .mp-referral-header {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+  .mp-referral-emoji {
+    font-size: 22px;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .mp-referral-title {
+    margin: 0 0 3px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #065f46;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .mp-referral-sub {
+    margin: 0;
+    font-size: 12px;
+    color: #047857;
+    line-height: 1.5;
+  }
+  .mp-referral-box label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #374151;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .mp-referral-box input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #ffffff;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+  }
+  .mp-referral-box input:focus {
+    outline: none;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  }
+  .mp-referral-error {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #b91c1c;
+    font-weight: 600;
+  }
 </style>
 
 {% for field in form %}
-  <div class="mb-5" data-field-name="{{ field.name }}">
-    <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-gray-800 mb-1">
-      {{ field.label }}
-      {% if field.field.required %}<span class="text-red-500">*</span>{% endif %}
-    </label>
 
-    {% if 'password' in field.name %}
-      <div style="position: relative; display: block; width: 100%;">
+  {% if field.name == 'referral_code' %}
+
+    {# ============================================================
+       ✅ AMBASSADOR REFERRAL CODE — rendered in a distinct box
+       ============================================================ #}
+    <div class="mp-referral-section" data-field-name="referral_code">
+      <div class="mp-referral-box">
+        <div class="mp-referral-header">
+          <div class="mp-referral-emoji">🎁</div>
+          <div style="flex:1; min-width:0;">
+            <p class="mp-referral-title">Have an ambassador code?</p>
+            <p class="mp-referral-sub">
+              If a friend gave you their code, enter it here to get
+              <strong>₵5 off</strong> your first subscription.
+            </p>
+          </div>
+        </div>
+
+        <label for="{{ field.id_for_label }}">Ambassador code (optional)</label>
         {{ field }}
-        <button type="button"
-                onclick="togglePasswordVisibility(this)"
-                style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #9ca3af; padding: 4px;"
-                aria-label="Toggle password visibility">
 
-          <!-- Eye Closed Icon (Default) -->
-          <svg class="eye-closed-icon" style="width: 20px; height: 20px; display: block;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-          </svg>
-
-          <!-- Eye Open Icon (Hidden initially) -->
-          <svg class="eye-open-icon" style="width: 20px; height: 20px; display: none;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-          </svg>
-        </button>
+        {% if field.help_text %}
+          <div class="text-xs text-gray-500 mt-1">{{ field.help_text|safe }}</div>
+        {% endif %}
+        {% for error in field.errors %}
+          <p class="mp-referral-error">⚠ {{ error }}</p>
+        {% endfor %}
       </div>
-    {% else %}
-      {{ field }}
-    {% endif %}
+    </div>
 
-    {# Word counter — JS only fills this in for textarea widgets #}
-    <span class="field-word-count text-xs text-gray-400 mt-1" data-for="{{ field.auto_id }}"></span>
+  {% else %}
 
-    {% if field.help_text %}
-      <div class="text-xs text-gray-500 mt-1">{{ field.help_text|safe }}</div>
-    {% endif %}
-    {% for error in field.errors %}
-      <p class="text-xs text-red-600 mt-1">{{ error }}</p>
-    {% endfor %}
-  </div>
+    {# ============================================================
+       Standard field rendering — unchanged from your version
+       ============================================================ #}
+    <div class="mb-5" data-field-name="{{ field.name }}">
+      <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-gray-800 mb-1">
+        {{ field.label }}
+        {% if field.field.required %}<span class="text-red-500">*</span>{% endif %}
+      </label>
+
+      {% if 'password' in field.name %}
+        <div style="position: relative; display: block; width: 100%;">
+          {{ field }}
+          <button type="button"
+                  onclick="togglePasswordVisibility(this)"
+                  style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #9ca3af; padding: 4px;"
+                  aria-label="Toggle password visibility">
+
+            <!-- Eye Closed Icon (Default) -->
+            <svg class="eye-closed-icon" style="width: 20px; height: 20px; display: block;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+
+            <!-- Eye Open Icon (Hidden initially) -->
+            <svg class="eye-open-icon" style="width: 20px; height: 20px; display: none;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+          </button>
+        </div>
+      {% else %}
+        {{ field }}
+      {% endif %}
+
+      {# Word counter — JS only fills this in for textarea widgets #}
+      <span class="field-word-count text-xs text-gray-400 mt-1" data-for="{{ field.auto_id }}"></span>
+
+      {% if field.help_text %}
+        <div class="text-xs text-gray-500 mt-1">{{ field.help_text|safe }}</div>
+      {% endif %}
+      {% for error in field.errors %}
+        <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+      {% endfor %}
+    </div>
+
+  {% endif %}
+
 {% endfor %}
 
 <script>

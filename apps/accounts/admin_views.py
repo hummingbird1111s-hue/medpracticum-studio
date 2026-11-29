@@ -1,10 +1,6 @@
 """
-Staff-only admin views: User Logs + All Users + Send Message.
-
-Wired into config/urls.py as:
-    /admin-workspace/user-logs/     → admin_user_logs
-    /admin-workspace/all-users/     → admin_all_users
-    /admin-workspace/send-message/  → admin_send_message
+Staff-only admin views: User Logs + All Users + Send Message + Mark Ambassadors
++ per-user request history.
 """
 import logging
 from importlib import import_module
@@ -18,6 +14,7 @@ from django.db.models import (
     Count, F, IntegerField, OuterRef, Q, Subquery, Sum, Value,
 )
 from django.db.models.functions import Coalesce
+from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
@@ -26,9 +23,6 @@ from .models import User, UserActivityLog
 logger = logging.getLogger(__name__)
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Presets — unchanged
-# ──────────────────────────────────────────────────────────────────────
 MESSAGE_PRESETS = [
     {'label': 'Reminder — update daily logs',
      'text': ('Reminder: please make sure your daily logs for this week are up to date. '
@@ -45,15 +39,22 @@ MESSAGE_PRESETS = [
     {'label': 'Attachment ending soon',
      'text': ('Your current attachment period is nearing its end. '
               'Please make sure all logs and workshops are complete.')},
+    {'label': '🎉 Invitation — Become an Ambassador',
+     'text': ('Congratulations! We would like to invite you to join our Ambassador '
+              'Program. As an ambassador, you earn ₵2.50 for every person you refer '
+              'who subscribes to our service. Reply to this message for more details.')},
+    {'label': '✉️ Custom request',
+     'text': ('We have a personal request for you. Please reply to this message so '
+              'we can share the details.')},
     {'label': '🚨 Urgent — contact admin now',
      'text': ('URGENT: please contact the administrator immediately. '
               'Action is required on your account today.')},
 ]
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Direct reverse relations on User (still work without joins)
-# ──────────────────────────────────────────────────────────────────────
+VALID_REQUEST_TYPES = {'', 'ambassador', 'custom'}
+
+
 COUNT_SOURCES = {
     'attachments':   ('attachments', 'attachment_set', 'attachment'),
     'notifications': ('notifications', 'sent_notifications'),
@@ -69,9 +70,6 @@ SORT_OPTIONS = {
 ALLOWED_PRIORITIES = ('normal', 'important', 'urgent')
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Resolve AttachmentSession + its FK to User once at import time
-# ──────────────────────────────────────────────────────────────────────
 def _get_attachment_model():
     try:
         return User._meta.get_field('attachments').related_model
@@ -83,7 +81,6 @@ AttachmentSession = _get_attachment_model()
 
 
 def _attachment_user_fk():
-    """Field on AttachmentSession that points at User (e.g. 'user')."""
     if AttachmentSession is None:
         return None
     for f in AttachmentSession._meta.get_fields():
@@ -97,11 +94,6 @@ def _zero():
 
 
 def _has_field(model, field_name):
-    """
-    True only for CONCRETE model fields — excludes reverse relations and M2M.
-    This prevents the class of bug where _has_field returns True for a reverse
-    FK and then the code tries to filter on it as if it were a JSON/scalar field.
-    """
     try:
         field = model._meta.get_field(field_name)
         return bool(getattr(field, 'concrete', False))
@@ -110,7 +102,6 @@ def _has_field(model, field_name):
 
 
 def _try_import_models(module_path, names):
-    """Return the first model that exists in module_path, or None."""
     try:
         mod = import_module(module_path)
     except ImportError:
@@ -123,7 +114,6 @@ def _try_import_models(module_path, names):
 
 
 def _find_fk_to_attachment(model):
-    """FK or OneToOne field on model that points at AttachmentSession."""
     if AttachmentSession is None:
         return None
     for f in model._meta.get_fields():
@@ -132,9 +122,6 @@ def _find_fk_to_attachment(model):
     return None
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Direct counts (user.attachments, user.notifications)
-# ──────────────────────────────────────────────────────────────────────
 def _reverse_relations():
     return {
         f.name: f
@@ -166,16 +153,11 @@ def _count_direct(rel):
     return Coalesce(Subquery(sub, output_field=IntegerField()), Value(0))
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Transitive counts (via AttachmentSession)
-# ──────────────────────────────────────────────────────────────────────
 def _count_via_attachment(model, attachment_fk_name, *, non_empty_fields=None):
     user_fk = _attachment_user_fk()
     if not user_fk or not attachment_fk_name:
         return _zero()
-
     qs = model.objects.filter(**{f'{attachment_fk_name}__{user_fk}': OuterRef('pk')})
-
     for field_name in (non_empty_fields or ()):
         if not _has_field(model, field_name):
             continue
@@ -184,7 +166,6 @@ def _count_via_attachment(model, attachment_fk_name, *, non_empty_fields=None):
             qs = qs.exclude(**{f'{field_name}__isnull': True}).exclude(**{field_name: {}})
         else:
             qs = qs.exclude(**{f'{field_name}__isnull': True}).exclude(**{field_name: ''})
-
     sub = (
         qs.order_by()
         .values(f'{attachment_fk_name}__{user_fk}')
@@ -209,30 +190,15 @@ def _count_workshops():
 
 
 def _count_competencies():
-    """
-    ✅ FIXED: AttachmentSession.competencies is a reverse FK to
-    AttachmentCompetency — NOT a JSON field. Count the rows of that model
-    that belong to the user's attachments.
-    """
     Competency = _try_import_models(
         'apps.logs.models',
         ('AttachmentCompetency', 'Competency', 'CompetencyArea', 'AttachmentCompetencyArea'),
     )
     if Competency is None:
-        logger.warning(
-            'admin_all_users: cannot find AttachmentCompetency model in apps.logs.models '
-            '— competencies column will show 0'
-        )
         return _zero()
-
     fk = _find_fk_to_attachment(Competency)
     if not fk:
-        logger.warning(
-            'admin_all_users: %s has no FK to AttachmentSession — competencies column will show 0',
-            Competency.__name__,
-        )
         return _zero()
-
     return _count_via_attachment(Competency, fk)
 
 
@@ -253,22 +219,15 @@ def _count_presentations_generated():
 
 
 def _sum_regenerations(counter_field):
-    """
-    Sum `counter_field` on every GeneratedReport whose attachment belongs to
-    the outer user. Returns 0 if the field doesn't exist yet (pre-migration).
-    """
     Gen = _try_import_models('apps.reports.models', ('GeneratedReport',))
     if Gen is None or not _has_field(Gen, counter_field):
         return _zero()
-
     user_fk = _attachment_user_fk()
     if not user_fk:
         return _zero()
-
     fk = _find_fk_to_attachment(Gen)
     if not fk:
         return _zero()
-
     sub = (
         Gen.objects
         .filter(**{f'{fk}__{user_fk}': OuterRef('pk')})
@@ -280,12 +239,8 @@ def _sum_regenerations(counter_field):
     return Coalesce(Subquery(sub, output_field=IntegerField()), Value(0))
 
 
-# ──────────────────────────────────────────────────────────────────────
-# Main annotation
-# ──────────────────────────────────────────────────────────────────────
 def _annotate_counts(qs):
     relations = _reverse_relations()
-
     return qs.annotate(
         attachments_count=_count_direct(_find_relation('attachments', relations)),
         notifications_count=_count_direct(_find_relation('notifications', relations)),
@@ -397,6 +352,10 @@ def admin_send_message(request):
     if priority not in ALLOWED_PRIORITIES:
         priority = 'normal'
 
+    request_type = (request.POST.get('request_type') or '').strip().lower()
+    if request_type not in VALID_REQUEST_TYPES:
+        request_type = ''
+
     if not user_ids:
         messages.error(request, 'No users were selected.')
         return redirect('admin_all_users')
@@ -408,11 +367,16 @@ def admin_send_message(request):
     if len(message_text) > 1000:
         message_text = message_text[:1000]
 
-    kind = {
-        'normal': 'admin_message',
-        'important': 'admin_important',
-        'urgent': 'admin_urgent',
-    }[priority]
+    if request_type == 'ambassador':
+        kind = 'ambassador_request'
+    elif request_type == 'custom':
+        kind = 'custom_request'
+    else:
+        kind = {
+            'normal': 'admin_message',
+            'important': 'admin_important',
+            'urgent': 'admin_urgent',
+        }[priority]
 
     recipients = User.objects.filter(id__in=user_ids, is_active=True)
 
@@ -420,13 +384,20 @@ def admin_send_message(request):
     failed = 0
     for user in recipients:
         try:
-            notify(user, message_text, kind=kind, sent_by=request.user, priority=priority)
+            notify(
+                user, message_text,
+                kind=kind, sent_by=request.user,
+                priority=priority, request_type=request_type,
+            )
             sent += 1
         except Exception:
             logger.exception('Failed to send admin message to %s', user.username)
             failed += 1
 
-    label = {'normal': 'Message', 'important': 'Important message', 'urgent': 'URGENT message'}[priority]
+    if request_type:
+        label = 'Ambassador request' if request_type == 'ambassador' else 'Custom request'
+    else:
+        label = {'normal': 'Message', 'important': 'Important message', 'urgent': 'URGENT message'}[priority]
 
     if sent == 0:
         messages.error(request, 'No messages were sent (no active users matched the selection).')
@@ -442,3 +413,105 @@ def admin_send_message(request):
         )
 
     return redirect('admin_all_users')
+
+
+@staff_member_required
+@require_POST
+def admin_mark_ambassadors(request):
+    from apps.ambassadors.services import mark_as_ambassador
+    from apps.notifications.models import notify
+
+    user_ids = request.POST.getlist('user_ids')
+    if not user_ids:
+        messages.error(request, 'No users selected.')
+        return redirect('admin_all_users')
+
+    created = 0
+    already = 0
+    bad = 0
+
+    for uid in user_ids:
+        user = User.objects.filter(pk=uid).first()
+        if not user:
+            bad += 1
+            continue
+
+        try:
+            amb, was_created = mark_as_ambassador(user, created_by=request.user)
+        except Exception:
+            logger.exception('Failed to mark %s as ambassador', user.pk)
+            bad += 1
+            continue
+
+        if was_created:
+            created += 1
+            try:
+                notify(
+                    user,
+                    f"🎉 You are now an Ambassador! Your referral code is "
+                    f"{amb.referral_code}. Visit the Referrals page to see "
+                    f"your earnings and share your code with others.",
+                    kind='ambassador_promoted',
+                )
+            except Exception:
+                logger.exception('Ambassador notification failed for %s', user.pk)
+        else:
+            already += 1
+
+    if created:
+        msg = f'Marked {created} user{"s" if created != 1 else ""} as ambassador.'
+        if already:
+            msg += f' {already} were already ambassadors.'
+        if bad:
+            msg += f' {bad} could not be processed.'
+        messages.success(request, msg)
+    elif already:
+        messages.info(
+            request,
+            f'All {already} selected user{"s" if already != 1 else ""} were already ambassadors.',
+        )
+    else:
+        messages.warning(request, 'No valid users were selected.')
+
+    return redirect('admin_all_users')
+
+
+@staff_member_required
+def admin_user_requests(request, user_id):
+    """
+    JSON: request history for a single user. Powers the per-row modal
+    on the All Users page.
+    """
+    target = User.objects.filter(pk=user_id).first()
+    if target is None:
+        return JsonResponse({'ok': False, 'error': 'Not found'}, status=404)
+
+    qs = (
+        target.notifications
+        .exclude(request_type='')
+        .select_related('sent_by')
+        .order_by('-created_at')[:100]
+    )
+
+    items = [{
+        'id': n.id,
+        'message': n.message,
+        'icon': n.icon,
+        'request_type': n.request_type,
+        'request_type_label': n.get_request_type_display(),
+        'action_status': n.action_status,
+        'action_status_label': n.get_action_status_display(),
+        'action_taken_at_display': (
+            n.action_taken_at.strftime('%d %b %Y, %H:%M')
+            if n.action_taken_at else ''
+        ),
+        'response_note': n.response_note,
+        'created_at_display': n.created_at_display,
+        'sent_by': n.sent_by.get_username() if n.sent_by else '—',
+    } for n in qs]
+
+    return JsonResponse({
+        'ok': True,
+        'username': target.get_username(),
+        'requests': items,
+    })

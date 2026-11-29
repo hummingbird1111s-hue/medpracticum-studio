@@ -44,6 +44,12 @@ urlpatterns = [
     path('accounts/', include('apps.accounts.urls')),
     path('reports/', include('apps.reports.urls')),
     path('payments/', include('apps.payments.urls')),
+
+    # Ambassador URLs — mounted at root BEFORE apps.logs.urls so the
+    # specific paths /referrals/ and /admin-ambassadors/ are matched here
+    # rather than being intercepted by any catch-all in logs.urls.
+    path('', include('apps.ambassadors.urls')),
+
     path('', include('apps.logs.urls')),  # dashboard + other logs routes
     path('update/', pwa_update, name='pwa_update'),
 
@@ -54,6 +60,7 @@ urlpatterns = [
     path('admin-workspace/send-message/', admin_views.admin_send_message, name='admin_send_message'),
     path('admin-workspace/payments/', payments_admin_views.admin_pending_payments, name='admin_pending_payments'),
     path('admin-workspace/payments/verify/<int:pk>/', payments_admin_views.admin_verify_payment, name='admin_verify_payment'),
+    path('admin-workspace/all-users/mark-ambassadors/', admin_views.admin_mark_ambassadors, name='admin_mark_ambassadors'),
 
     # ------------------------------------------------------------------
     # DASHBOARD OVERRIDE — MUST stay AFTER the logs.urls include.

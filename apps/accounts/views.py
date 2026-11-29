@@ -46,6 +46,34 @@ def register(request):
         form = RegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
+
+            # ✅ NEW: link the user to their referring ambassador (if any)
+            referral_code = form.cleaned_data.get('referral_code', '').strip().upper()
+            if referral_code:
+                from apps.ambassadors.models import Ambassador, Referral
+                try:
+                    amb = Ambassador.objects.get(
+                        referral_code=referral_code,
+                        is_active=True,
+                    )
+                    Referral.objects.create(
+                        ambassador=amb,
+                        referred_user=user,
+                        referral_code_used=referral_code,
+                    )
+                    logger.info(
+                        'User %s registered with ambassador code %s',
+                        user.username, referral_code,
+                    )
+                except Ambassador.DoesNotExist:
+                    # Form validation already blocks invalid codes — this
+                    # branch should never fire. Never crash signup over it.
+                    logger.warning(
+                        'Referral code %s passed form validation but no '
+                        'Ambassador matched at signup time.',
+                        referral_code,
+                    )
+
             login(request, user)
             return redirect('dashboard')
     else:

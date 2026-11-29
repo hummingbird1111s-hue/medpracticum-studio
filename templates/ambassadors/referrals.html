@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Referrals · MedPracticum Studio{% endblock %}
+
+{% block content %}
+<style>
+  .ref-wrap       { max-width: 860px; margin: 0 auto; }
+  .ref-hero       { background: linear-gradient(135deg,#047857 0%,#10b981 100%); color:#fff; border-radius:14px; padding:24px; margin-bottom:20px; }
+  .ref-hero h1    { margin:0 0 8px; font-size:22px; }
+  .ref-hero p     { margin:0; opacity:0.9; font-size:14px; }
+  .ref-code-box   { margin-top:16px; background:rgba(255,255,255,0.15); padding:14px; border-radius:10px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .ref-code       { font-family: ui-monospace, monospace; font-size:22px; font-weight:800; letter-spacing:2px; background:#fff; color:#047857; padding:10px 18px; border-radius:8px; user-select:all; }
+  .ref-copy       { background:#fff; color:#047857; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px; }
+  .ref-copy:hover { background:#ecfdf5; }
+  .ref-grid       { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:20px; }
+  .ref-stat       { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:16px; }
+  .ref-stat-label { font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:#6b7280; font-weight:600; }
+  .ref-stat-value { font-size:24px; font-weight:800; color:#111827; margin-top:4px; }
+  .ref-card       { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px; margin-bottom:20px; }
+  .ref-card h2    { margin:0 0 12px; font-size:16px; }
+  .ref-form       { display:grid; gap:12px; }
+  .ref-form label { font-size:13px; font-weight:600; color:#374151; }
+  .ref-form input, .ref-form select { width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; box-sizing:border-box; }
+  .ref-form input:focus, .ref-form select:focus { outline:2px solid #93c5fd; border-color:#2563eb; }
+  .ref-form button { background:#059669; color:#fff; border:none; padding:10px 20px; border-radius:8px; font-weight:700; cursor:pointer; font-size:14px; }
+  .ref-form button:hover { background:#047857; }
+  .ref-note       { background:#fef3c7; color:#92400e; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:16px; }
+  .ref-list       { width:100%; border-collapse:collapse; }
+  .ref-list th, .ref-list td { padding:10px; text-align:left; border-bottom:1px solid #f3f4f6; font-size:14px; }
+  .ref-list th    { font-size:11px; text-transform:uppercase; color:#6b7280; }
+  .badge-sub      { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .badge-nosub    { background:#f3f4f6; color:#6b7280; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .empty          { padding:32px; text-align:center; color:#9ca3af; font-size:14px; }
+
+  /* ✅ Django messages — no template tags inside style="" */
+  .ref-msg         { padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:14px; }
+  .ref-msg--error  { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+  .ref-msg--ok     { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+</style>
+
+<div class="ref-wrap">
+
+  <div class="ref-hero">
+    <h1>🎉 Ambassador Program</h1>
+    <p>Share your code. Earn ₵2.50 every time someone you refer subscribes.</p>
+    <div class="ref-code-box">
+      <span style="font-size:13px; font-weight:600; opacity:0.9;">Your referral code:</span>
+      <span class="ref-code" id="ref-code">{{ ambassador.referral_code }}</span>
+      <button class="ref-copy" onclick="copyRefCode(this)">📋 Copy</button>
+    </div>
+  </div>
+
+  {% if messages %}
+    {% for m in messages %}
+      <div class="ref-msg {% if 'error' in m.tags %}ref-msg--error{% else %}ref-msg--ok{% endif %}">
+        {{ m }}
+      </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="ref-grid">
+    <div class="ref-stat">
+      <div class="ref-stat-label">Users referred</div>
+      <div class="ref-stat-value">{{ referred_count }}</div>
+    </div>
+    <div class="ref-stat">
+      <div class="ref-stat-label">Subscribed</div>
+      <div class="ref-stat-value">{{ subscribed_count }}</div>
+    </div>
+    <div class="ref-stat">
+      <div class="ref-stat-label">Total earned</div>
+      <div class="ref-stat-value">₵{{ ambassador.total_earnings|floatformat:2 }}</div>
+    </div>
+    <div class="ref-stat">
+      <div class="ref-stat-label">Pending payout</div>
+      <div class="ref-stat-value">₵{{ ambassador.pending_payout|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  {% if not ambassador.has_momo_details %}
+    <div class="ref-note">
+      ⚠️ Add your mobile money details below so you can receive your earnings once you hit ₵10.
+    </div>
+  {% endif %}
+
+  <div class="ref-card">
+    <h2>💳 Payout details</h2>
+    <form method="post" class="ref-form">
+      {% csrf_token %}
+      <div>
+        <label for="{{ form.momo_number.id_for_label }}">Mobile money number</label>
+        {{ form.momo_number }}
+      </div>
+      <div>
+        <label for="{{ form.momo_name.id_for_label }}">Name on the account</label>
+        {{ form.momo_name }}
+      </div>
+      <div>
+        <label for="{{ form.momo_provider.id_for_label }}">Provider</label>
+        {{ form.momo_provider }}
+      </div>
+      <div><button type="submit">Save payout details</button></div>
+    </form>
+  </div>
+
+  <div class="ref-card">
+    <h2>👥 Users you've referred</h2>
+    {% if referred %}
+      <table class="ref-list">
+        <thead>
+          <tr><th>Username</th><th>Joined</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for r in referred %}
+            <tr>
+              <td><strong>{{ r.referred_user.get_username }}</strong></td>
+              <td>{{ r.created_at|date:"d M Y" }}</td>
+              <td>
+                {% if r.is_subscribed %}
+                  <span class="badge-sub">✓ Subscribed</span>
+                {% else %}
+                  <span class="badge-nosub">Not yet</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">No one has used your code yet. Share it to start earning.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  function copyRefCode(btn) {
+    var code = document.getElementById('ref-code').textContent.trim();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(code).then(function () {
+        var orig = btn.textContent;
+        btn.textContent = '✓ Copied!';
+        setTimeout(function () { btn.textContent = orig; }, 1600);
+      });
+    } else {
+      alert('Your code is: ' + code);
+    }
+  }
+</script>
+{% endblock %}

@@ -35,11 +35,28 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         initial=300,
     )
 
+    # ✅ NEW: optional ambassador referral code
+    referral_code = forms.CharField(
+        required=False,
+        max_length=16,
+        label='Have an ambassador code? (optional)',
+        widget=forms.TextInput(attrs={
+            'placeholder': 'e.g. AMB-ABC123',
+            'autocomplete': 'off',
+            'style': 'text-transform: uppercase;',
+        }),
+        help_text=(
+            'If a friend gave you their code, enter it here to get '
+            '₵5 off your first subscription.'
+        ),
+    )
+
     class Meta(UserCreationForm.Meta):
         model = User
         fields = (
             'first_name', 'last_name', 'username', 'email',
             'index_number', 'department', 'level', 'phone_number',
+            'referral_code',   # ✅ NEW
         )
 
     def __init__(self, *args, **kwargs):
@@ -90,6 +107,23 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         if User.objects.filter(phone_number=cleaned).exists():
             raise forms.ValidationError("An account with this phone number already exists.")
         return cleaned
+
+    def clean_referral_code(self):
+        """
+        Validate the optional ambassador code. Lazy import to avoid a
+        circular import while apps are still loading.
+        """
+        code = (self.cleaned_data.get('referral_code') or '').strip().upper()
+        if not code:
+            return ''
+
+        from apps.ambassadors.models import Ambassador
+        if not Ambassador.objects.filter(referral_code=code, is_active=True).exists():
+            raise forms.ValidationError(
+                "That ambassador code is not valid. "
+                "Leave blank if you don't have one."
+            )
+        return code
 
 
 # ============================================================

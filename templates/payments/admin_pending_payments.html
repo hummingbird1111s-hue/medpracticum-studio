@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Pending Payments · MedPracticum Studio{% endblock %}
+{% block title %}Subscriptions · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
@@ -11,7 +11,56 @@
   .admin-back    { display: inline-block; padding: 0.5rem 1rem; border-radius: 6px; background: #eef2ff; color: #3730a3; text-decoration: none; font-size: 0.88rem; font-weight: 600; }
   .admin-back:hover { background: #e0e7ff; }
   .admin-back.active { background: #2563eb; color: #fff; }
-  .count-note    { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.75rem; }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 16px;
+  }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 8px 8px 0 0;
+    background: #f9fafb;
+    color: #4b5563;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all .15s ease;
+  }
+  .tab:hover { background: #f3f4f6; color: #111827; }
+  .tab.active {
+    background: #ffffff;
+    color: #047857;
+    border-color: #e5e7eb #e5e7eb #ffffff;
+    border-bottom-color: #ffffff;
+    font-weight: 700;
+  }
+  .tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    color: #374151;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .tab.active .tab-count { background: #047857; color: #ffffff; }
+  .tab-count--warn { background: #fef3c7; color: #92400e; }
+
+  .count-note { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.75rem; }
 
   /* ---------- Scroll container (two-axis, sticky header) ---------- */
   .table-wrapper {
@@ -36,11 +85,10 @@
   /* ---------- Table ---------- */
   .admin-table {
     width: 100%;
-    min-width: 1100px;              /* forces horizontal scroll on narrow viewports */
+    min-width: 1100px;
     border-collapse: separate;
     border-spacing: 0;
     background: #fff;
-    /* border-radius / overflow / box-shadow now live on .table-wrapper */
   }
   .admin-table th, .admin-table td {
     padding: 0.75rem 1rem;
@@ -70,6 +118,12 @@
   .badge-single { background: #dbeafe; color: #1e40af; }
   .badge-double { background: #fef3c7; color: #92400e; }
   .badge-warn   { background: #fee2e2; color: #991b1b; }
+  .badge-ok     { background: #dcfce7; color: #166534; }
+  .badge-partial { background: #dbeafe; color: #1e40af; }
+  .badge-expired { background: #fee2e2; color: #991b1b; }
+  .badge-pending { background: #fef3c7; color: #92400e; }
+  .badge-unsub   { background: #f3f4f6; color: #6b7280; }
+
   .btn-verify   { background: #059669; color: #fff; border: none; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
   .btn-verify:hover { background: #047857; }
   .btn-verify:disabled { background: #d1d5db; cursor: not-allowed; }
@@ -78,26 +132,63 @@
   .pagination a, .pagination span { padding: 0.4rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; color: #374151; background: #fff; }
   .pagination a:hover { background: #f3f4f6; }
   .pagination .current { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+
+  .discount-badge {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: #dcfce7;
+    color: #166534;
+  }
 </style>
 
 <div class="admin-wrap">
   <div class="admin-header">
-    <h1>Pending Payments</h1>
+    <h1>Subscriptions</h1>
     <div class="admin-nav">
       <a class="admin-back" href="{% url 'admin_user_logs' %}">User Logs</a>
       <a class="admin-back" href="{% url 'admin_all_users' %}">All Users</a>
-      <a class="admin-back active" href="{% url 'admin_pending_payments' %}">Pending Payments</a>
+      <a class="admin-back active" href="{% url 'admin_pending_payments' %}">Subscriptions</a>
     </div>
   </div>
 
+  <!-- ================= TABS ================= -->
+  <div class="tabs">
+    <a href="?view=pending" class="tab {% if view_mode == 'pending' %}active{% endif %}">
+      ⏳ Pending
+      <span class="tab-count {% if counts.pending %}tab-count--warn{% endif %}">{{ counts.pending }}</span>
+    </a>
+    <a href="?view=subscribed" class="tab {% if view_mode == 'subscribed' %}active{% endif %}">
+      ✅ Subscribed
+      <span class="tab-count">{{ counts.subscribed }}</span>
+    </a>
+    <a href="?view=partial" class="tab {% if view_mode == 'partial' %}active{% endif %}">
+      🌱 Partial
+      <span class="tab-count">{{ counts.partial }}</span>
+    </a>
+    <a href="?view=all" class="tab {% if view_mode == 'all' %}active{% endif %}">
+      📋 All
+      <span class="tab-count">{{ counts.all }}</span>
+    </a>
+  </div>
+
   <div class="count-note">
-    {{ total }} pending submission{{ total|pluralize }}
+    {{ total }} record{{ total|pluralize }}
+    {% if view_mode == 'pending' %}awaiting verification
+    {% elif view_mode == 'subscribed' %}with active subscription
+    {% elif view_mode == 'partial' %}between practicum periods
+    {% else %}in total
+    {% endif %}
   </div>
 
   {% if rows %}
     <div class="table-wrapper">
       <table class="admin-table">
         <thead>
+          {% if view_mode == 'pending' %}
           <tr>
             <th>Submitted</th>
             <th>User</th>
@@ -107,48 +198,191 @@
             <th>Attachment</th>
             <th>Action</th>
           </tr>
+          {% elif view_mode == 'subscribed' %}
+          <tr>
+            <th>Status</th>
+            <th>User</th>
+            <th>Plan</th>
+            <th>Activated</th>
+            <th>Expires</th>
+            <th>Days left</th>
+            <th>Amount paid</th>
+            <th>Reference</th>
+          </tr>
+          {% elif view_mode == 'partial' %}
+          <tr>
+            <th>User</th>
+            <th>Plan</th>
+            <th>Originally paid</th>
+            <th>Period ended</th>
+            <th>Reference</th>
+          </tr>
+          {% else %}
+          <tr>
+            <th>Status</th>
+            <th>User</th>
+            <th>Plan</th>
+            <th>Activated</th>
+            <th>Expires</th>
+            <th>Amount paid</th>
+            <th>Reference</th>
+          </tr>
+          {% endif %}
         </thead>
         <tbody>
           {% for row in rows %}
-            <tr>
-              <td class="mono">
-                {% if row.sub.pending_submitted_at %}
-                  {{ row.sub.pending_submitted_at|date:"d M Y, H:i" }}
-                {% else %}—{% endif %}
-              </td>
-              <td>
-                <strong>{{ row.sub.user.username }}</strong><br>
-                <span class="mono">{{ row.sub.user.email }}</span>
-              </td>
-              <td>
-                {% if row.plan == 'double' %}
-                  <span class="badge badge-double">{{ row.plan_label }}</span>
-                {% else %}
-                  <span class="badge badge-single">{{ row.plan_label }}</span>
+          <tr>
+
+            {# ================= PENDING VIEW ================= #}
+            {% if view_mode == 'pending' %}
+            <td class="mono">
+              {% if row.sub.pending_submitted_at %}
+                {{ row.sub.pending_submitted_at|date:"d M Y, H:i" }}
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              <strong>{{ row.sub.user.username }}</strong><br>
+              <span class="mono">{{ row.sub.user.email }}</span>
+            </td>
+            <td>
+              {% if row.plan == 'double' %}
+                <span class="badge badge-double">{{ row.plan_label }}</span>
+              {% else %}
+                <span class="badge badge-single">{{ row.plan_label }}</span>
+              {% endif %}
+            </td>
+            <td><code class="mono">{{ row.sub.pending_reference|default:"—" }}</code></td>
+            <td>
+              <strong>₵{{ row.amount|floatformat:2 }}</strong>
+              {% if row.has_discount %}
+                <span class="discount-badge">🎉 ₵{{ row.discount_amount|floatformat:0 }} off</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if row.session %}
+                {{ row.session.facility.name }}<br>
+                <span class="mono">
+                  {{ row.session.start_date|date:"j M Y" }} → {{ row.session.end_date|date:"j M Y" }}
+                </span>
+              {% else %}
+                <span class="badge badge-warn">No attachment</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" action="{% url 'admin_verify_payment' row.sub.pk %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="btn-verify"
+                        {% if not row.session %}disabled title="User has no attachment — ask them to start one first"{% endif %}>
+                  ✅ Verify &amp; Activate
+                </button>
+              </form>
+            </td>
+
+            {# ================= SUBSCRIBED VIEW ================= #}
+            {% elif view_mode == 'subscribed' %}
+            <td>
+              {% if row.is_expired %}
+                <span class="badge badge-expired">⏰ Expired</span>
+              {% else %}
+                <span class="badge badge-ok">✅ Active</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ row.sub.user.username }}</strong><br>
+              <span class="mono">{{ row.sub.user.email }}</span>
+            </td>
+            <td>
+              {% if row.plan == 'double' %}
+                <span class="badge badge-double">{{ row.plan_label }}</span>
+              {% else %}
+                <span class="badge badge-single">{{ row.plan_label }}</span>
+              {% endif %}
+            </td>
+            <td class="mono">
+              {% if row.sub.activated_at %}{{ row.sub.activated_at|date:"d M Y" }}{% else %}—{% endif %}
+            </td>
+            <td class="mono">
+              {% if row.sub.expires_at %}{{ row.sub.expires_at|date:"d M Y" }}{% else %}—{% endif %}
+            </td>
+            <td>
+              {% if row.is_expired %}
+                <span style="color:#dc2626;font-weight:700;">0</span>
+              {% elif row.sub.days_remaining %}
+                <strong>{{ row.sub.days_remaining }}</strong>
+              {% else %}—{% endif %}
+            </td>
+            <td><strong>₵{{ row.sub.last_amount_paid|floatformat:2 }}</strong></td>
+            <td><code class="mono">{{ row.sub.last_reference|default:"—" }}</code></td>
+
+            {# ================= PARTIAL VIEW ================= #}
+            {% elif view_mode == 'partial' %}
+            <td>
+              <strong>{{ row.sub.user.username }}</strong><br>
+              <span class="mono">{{ row.sub.user.email }}</span>
+            </td>
+            <td>
+              <span class="badge badge-partial">{{ row.plan_label }}</span>
+            </td>
+            <td><strong>₵{{ row.sub.last_amount_paid|floatformat:2 }}</strong></td>
+            <td class="mono">
+              {% if row.sub.period_end %}{{ row.sub.period_end|date:"d M Y" }}{% else %}—{% endif %}
+            </td>
+            <td><code class="mono">{{ row.sub.last_reference|default:"—" }}</code></td>
+
+            {# ================= ALL VIEW ================= #}
+            {% else %}
+            <td>
+              {% if row.sub.status == 'pending' %}
+                <span class="badge badge-pending">⏳ Pending</span>
+              {% elif row.sub.status == 'subscribed' and row.is_expired %}
+                <span class="badge badge-expired">⏰ Expired</span>
+              {% elif row.sub.status == 'subscribed' %}
+                <span class="badge badge-ok">✅ Subscribed</span>
+              {% elif row.sub.status == 'partial' %}
+                <span class="badge badge-partial">🌱 Partial</span>
+              {% else %}
+                <span class="badge badge-unsub">Unsubscribed</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ row.sub.user.username }}</strong><br>
+              <span class="mono">{{ row.sub.user.email }}</span>
+            </td>
+            <td>
+              {% if row.plan == 'double' %}
+                <span class="badge badge-double">{{ row.plan_label }}</span>
+              {% else %}
+                <span class="badge badge-single">{{ row.plan_label }}</span>
+              {% endif %}
+            </td>
+            <td class="mono">
+              {% if row.sub.activated_at %}{{ row.sub.activated_at|date:"d M Y" }}{% else %}—{% endif %}
+            </td>
+            <td class="mono">
+              {% if row.sub.expires_at %}{{ row.sub.expires_at|date:"d M Y" }}{% else %}—{% endif %}
+            </td>
+            <td>
+              {% if row.sub.status == 'pending' %}
+                <strong>₵{{ row.amount|floatformat:2 }}</strong>
+                {% if row.has_discount %}
+                  <span class="discount-badge">🎉 ₵{{ row.discount_amount|floatformat:0 }} off</span>
                 {% endif %}
-              </td>
-              <td><code class="mono">{{ row.sub.pending_reference|default:"—" }}</code></td>
-              <td><strong>₵{{ row.amount }}</strong></td>
-              <td>
-                {% if row.session %}
-                  {{ row.session.facility.name }}<br>
-                  <span class="mono">
-                    {{ row.session.start_date|date:"j M Y" }} → {{ row.session.end_date|date:"j M Y" }}
-                  </span>
+              {% else %}
+                <strong>₵{{ row.sub.last_amount_paid|floatformat:2 }}</strong>
+              {% endif %}
+            </td>
+            <td>
+              <code class="mono">
+                {% if row.sub.status == 'pending' %}
+                  {{ row.sub.pending_reference|default:"—" }}
                 {% else %}
-                  <span class="badge badge-warn">No attachment</span>
+                  {{ row.sub.last_reference|default:"—" }}
                 {% endif %}
-              </td>
-              <td>
-                <form method="post" action="{% url 'admin_verify_payment' row.sub.pk %}" style="margin:0;">
-                  {% csrf_token %}
-                  <button type="submit" class="btn-verify"
-                          {% if not row.session %}disabled title="User has no attachment — ask them to start one first"{% endif %}>
-                    ✅ Verify &amp; Activate
-                  </button>
-                </form>
-              </td>
-            </tr>
+              </code>
+            </td>
+            {% endif %}
+
+          </tr>
           {% endfor %}
         </tbody>
       </table>
@@ -157,16 +391,26 @@
     {% if page.has_other_pages %}
       <div class="pagination">
         {% if page.has_previous %}
-          <a href="?page={{ page.previous_page_number }}">← Prev</a>
+          <a href="?view={{ view_mode }}&page={{ page.previous_page_number }}">← Prev</a>
         {% endif %}
         <span class="current">{{ page.number }} / {{ page.paginator.num_pages }}</span>
         {% if page.has_next %}
-          <a href="?page={{ page.next_page_number }}">Next →</a>
+          <a href="?view={{ view_mode }}&page={{ page.next_page_number }}">Next →</a>
         {% endif %}
       </div>
     {% endif %}
   {% else %}
-    <div class="empty">No pending payments. Submissions will appear here as they come in.</div>
+    <div class="empty">
+      {% if view_mode == 'pending' %}
+        No pending payments. Submissions will appear here as they come in.
+      {% elif view_mode == 'subscribed' %}
+        No active subscribers yet.
+      {% elif view_mode == 'partial' %}
+        No partially-subscribed users right now.
+      {% else %}
+        No subscription records exist yet.
+      {% endif %}
+    </div>
   {% endif %}
 </div>
 {% endblock %}

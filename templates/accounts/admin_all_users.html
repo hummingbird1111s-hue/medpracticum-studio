@@ -18,94 +18,40 @@
   .filter-bar .clear:hover { background: #4b5563; }
   .count-note    { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.75rem; }
 
-  /* ---------- Scroll container (two-axis, sticky header + sticky checkbox column) ---------- */
   .table-wrapper {
-    overflow: auto;
-    max-height: 70vh;
-    min-height: 200px;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #fff;
+    overflow: auto; max-height: 70vh; min-height: 200px;
+    border: 1px solid #e5e7eb; border-radius: 8px; background: #fff;
     box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: #d1d5db #f3f4f6;
-    position: relative;
-    isolation: isolate;
+    scrollbar-width: thin; scrollbar-color: #d1d5db #f3f4f6;
+    position: relative; isolation: isolate;
   }
   .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
   .table-wrapper::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
   .table-wrapper::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
   .table-wrapper::-webkit-scrollbar-track { background: #f3f4f6; }
 
-  .admin-table {
-    width: 100%;
-    min-width: 1700px;             /* 8 profile columns + 9 count columns */
-    border-collapse: separate;
-    border-spacing: 0;
-    background: #fff;
-  }
-  .admin-table th,
-  .admin-table td {
-    padding: 0.7rem 0.85rem;
-    text-align: left;
-    border-bottom: 1px solid #eef0f3;
-    font-size: 0.9rem;
-    vertical-align: top;
-  }
+  .admin-table { width: 100%; min-width: 1760px; border-collapse: separate; border-spacing: 0; background: #fff; }
+  .admin-table th, .admin-table td { padding: 0.7rem 0.85rem; text-align: left; border-bottom: 1px solid #eef0f3; font-size: 0.9rem; vertical-align: top; }
   .admin-table tbody tr:last-child td { border-bottom: none; }
-
-  /* Two-row header: group labels on row 1, column labels on row 2 */
-  .admin-table thead th {
-    position: sticky;
-    background: #f5f7fa;
-    font-weight: 600;
-    color: #4a5568;
-    font-size: 0.74rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid #e5e7eb;
-    white-space: nowrap;
-    z-index: 2;
-  }
+  .admin-table thead th { position: sticky; background: #f5f7fa; font-weight: 600; color: #4a5568; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e5e7eb; white-space: nowrap; z-index: 2; }
   .admin-table thead tr:first-child th  { top: 0; }
-  .admin-table thead tr:nth-child(2) th { top: 34px; }   /* height of the first header row */
-  .admin-table thead th.group {
-    text-align: center;
-    background: #eef2ff;
-    color: #3730a3;
-    border-left: 1px solid #e0e7ff;
-    height: 34px;
-    box-sizing: border-box;
-  }
+  .admin-table thead tr:nth-child(2) th { top: 34px; }
+  .admin-table thead th.group { text-align: center; background: #eef2ff; color: #3730a3; border-left: 1px solid #e0e7ff; height: 34px; box-sizing: border-box; }
   .admin-table thead th.group-profile { background: #f5f7fa; color: #4a5568; border-left: none; }
 
-  /* Sticky checkbox column */
-  .admin-table td:first-child {
-    position: sticky; left: 0; z-index: 1; background: #fff;
-    border-right: 1px solid #eef0f3;
-    box-shadow: 1px 0 0 0 #eef0f3, 6px 0 8px -6px rgba(0,0,0,0.08);
-  }
-  .admin-table thead th:first-child {
-    left: 0; z-index: 3; background: #f5f7fa;
-    border-right: 1px solid #e5e7eb;
-  }
+  .admin-table td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; border-right: 1px solid #eef0f3; box-shadow: 1px 0 0 0 #eef0f3, 6px 0 8px -6px rgba(0,0,0,0.08); }
+  .admin-table thead th:first-child { left: 0; z-index: 3; background: #f5f7fa; border-right: 1px solid #e5e7eb; }
 
-  .admin-table tr:hover td,
-  .admin-table tr:hover td:first-child { background: #fafbfc; }
-  .admin-table tr.selected td,
-  .admin-table tr.selected td:first-child,
-  .admin-table tr.selected:hover td,
-  .admin-table tr.selected:hover td:first-child { background: #eff6ff; }
+  .admin-table tr:hover td, .admin-table tr:hover td:first-child { background: #fafbfc; }
+  .admin-table tr.selected td, .admin-table tr.selected td:first-child,
+  .admin-table tr.selected:hover td, .admin-table tr.selected:hover td:first-child { background: #eff6ff; }
 
-  /* Count cells */
   .admin-table td.num, .admin-table th.num { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .admin-table td.num { color: #111827; font-weight: 600; }
   .admin-table td.num.zero { color: #cbd5e1; font-weight: 400; }
   .admin-table td.num.sep, .admin-table th.num.sep { border-left: 1px solid #eef0f3; }
-  .admin-table td.num a { color: inherit; text-decoration: none; border-bottom: 1px dotted #9ca3af; }
-  .admin-table td.num a:hover { color: #2563eb; border-color: #2563eb; }
-  .regen { color: #b45309; }                      /* regenerated counts get an amber tint */
+  .regen { color: #b45309; }
   .admin-table td.num.zero.regen { color: #fde7c3; }
 
   .admin-table input[type=checkbox] { cursor: pointer; width: 16px; height: 16px; accent-color: #2563eb; }
@@ -114,42 +60,56 @@
   .badge-active   { background: #dcfce7; color: #166534; }
   .badge-inactive { background: #f3f4f6; color: #4b5563; }
   .mono { font-family: ui-monospace, 'Courier New', monospace; font-size: 0.82rem; color: #6b7280; }
+
+  /* Request history button next to username */
+  .req-btn {
+    display: inline-flex; align-items: center; gap: 0.25rem;
+    background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;
+    padding: 0.15rem 0.5rem; border-radius: 6px;
+    font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    margin-left: 0.4rem; vertical-align: middle;
+  }
+  .req-btn:hover { background: #e0e7ff; }
+
   .empty { padding: 3rem 1rem; text-align: center; color: #9ca3af; background: #fff; border-radius: 8px; border: 1px dashed #d1d5db; }
   .pagination { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 1.5rem; font-size: 0.9rem; }
   .pagination a, .pagination span { padding: 0.4rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; color: #374151; background: #fff; }
   .pagination a:hover { background: #f3f4f6; }
   .pagination .current { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
 
-  /* Floating bulk-action bar */
   .selection-bar {
     position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%);
     background: #111827; color: #fff; padding: 0.75rem 1.25rem;
     border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,0.25);
-    display: none; align-items: center; gap: 1rem; z-index: 100; font-size: 0.9rem;
+    display: none; align-items: center; gap: 0.75rem; z-index: 100; font-size: 0.9rem;
+    flex-wrap: wrap; justify-content: center;
+    max-width: calc(100vw - 2rem);
   }
   .selection-bar.active { display: flex; }
-  .selection-bar button { background: #2563eb; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.88rem; }
+  .selection-bar button { background: #2563eb; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.88rem; white-space: nowrap; }
   .selection-bar button:hover { background: #1e40af; }
+  .selection-bar button.btn-amb { background: #059669; }
+  .selection-bar button.btn-amb:hover { background: #047857; }
+  .selection-bar button.btn-req { background: #7c3aed; }
+  .selection-bar button.btn-req:hover { background: #6d28d9; }
 
-  /* Modal */
   .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
   .modal-backdrop.active { display: flex; }
-  .modal { background: #fff; border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 540px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .modal { background: #fff; border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; }
   .modal h2 { margin: 0 0 0.35rem; font-size: 1.2rem; color: #111827; }
   .modal .recipients { color: #6b7280; font-size: 0.85rem; margin-bottom: 1rem; }
   .modal label { display: block; font-size: 0.82rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem; }
-  .modal select, .modal textarea { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; font-family: inherit; margin-bottom: 0.9rem; box-sizing: border-box; background: #fff; }
+  .modal select, .modal textarea, .modal input[type=text] { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; font-family: inherit; margin-bottom: 0.9rem; box-sizing: border-box; background: #fff; }
   .modal textarea { resize: vertical; min-height: 130px; line-height: 1.5; }
   .modal textarea:focus, .modal select:focus { outline: 2px solid #93c5fd; outline-offset: 1px; border-color: #2563eb; }
   .modal .counter { float: right; font-size: 0.75rem; color: #9ca3af; margin-top: -0.6rem; margin-bottom: 0.5rem; }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
   .btn-primary   { background: #2563eb; color: #fff; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
   .btn-primary:hover { background: #1e40af; }
   .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
   .btn-secondary { background: #f3f4f6; color: #374151; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
   .btn-secondary:hover { background: #e5e7eb; }
 
-  /* Message priority */
   .modal .priority-help { font-size: 0.78rem; color: #6b7280; margin: -0.55rem 0 0.9rem; }
   .modal.is-urgent { border-top: 6px solid #dc2626; }
   .modal.is-urgent h2 { color: #b91c1c; }
@@ -157,7 +117,27 @@
   .modal.is-urgent #priority-select { border-color: #dc2626; background: #fef2f2; color: #991b1b; font-weight: 600; }
   .modal.is-urgent .btn-primary { background: #dc2626; }
   .modal.is-urgent .btn-primary:hover { background: #b91c1c; }
-  .modal.is-urgent .btn-primary:disabled { background: #fca5a5; }
+
+  /* Request history modal styles */
+  .req-list-item {
+    border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.85rem;
+    margin-bottom: 0.6rem; background: #fff;
+  }
+  .req-list-item .req-head {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 0.5rem; margin-bottom: 0.35rem;
+  }
+  .req-list-item .req-type {
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; color: #3730a3;
+  }
+  .req-list-item .req-time { font-size: 0.72rem; color: #9ca3af; }
+  .req-list-item .req-msg { font-size: 0.88rem; color: #374151; line-height: 1.4; white-space: pre-wrap; }
+  .req-list-item .req-meta { font-size: 0.75rem; color: #6b7280; margin-top: 0.5rem; }
+  .status-pending  { background: #fef3c7; color: #92400e; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+  .status-accepted { background: #dcfce7; color: #166534; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+  .status-rejected { background: #fecaca; color: #991b1b; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+  .req-empty { padding: 1.5rem 1rem; text-align: center; color: #9ca3af; font-size: 0.85rem; }
 
   @media (max-width: 767px) {
     .table-wrapper { max-height: 65vh; }
@@ -205,9 +185,7 @@
     {% endif %}
   </form>
 
-  <div class="count-note">
-    {{ total }} {% if total == 1 %}user{% else %}users{% endif %}
-  </div>
+  <div class="count-note">{{ total }} {% if total == 1 %}user{% else %}users{% endif %}</div>
 
   {% if users %}
     <div class="table-wrapper">
@@ -228,16 +206,13 @@
             <th>Level</th>
             <th>Status</th>
             <th>Last login</th>
-
             <th class="num sep">Attachments</th>
             <th class="num">Notifications</th>
             <th class="num">Logs</th>
-
             <th class="num sep">Pres. generated</th>
             <th class="num regen">Pres. regenerated</th>
             <th class="num">Reports generated</th>
             <th class="num regen">Reports regenerated</th>
-
             <th class="num sep">Competencies</th>
             <th class="num">Workshops</th>
           </tr>
@@ -250,7 +225,13 @@
                   <input type="checkbox" class="user-checkbox" name="user_ids" value="{{ u.id }}" form="send-msg-form" aria-label="Select {{ u.username }}">
                 {% endif %}
               </td>
-              <td><strong>{{ u.username }}</strong><br><span class="mono">{{ u.index_number }}</span></td>
+              <td>
+                <strong>{{ u.username }}</strong>
+                <button type="button" class="req-btn" data-user-id="{{ u.id }}" data-username="{{ u.username }}" title="View request history">
+                  📨 Requests
+                </button>
+                <br><span class="mono">{{ u.index_number }}</span>
+              </td>
               <td>{{ u.get_full_name|default:"—" }}</td>
               <td class="mono">{{ u.email }}</td>
               <td>{{ u.get_department_display }}</td>
@@ -263,16 +244,13 @@
               <td class="mono">
                 {% if u.last_login %}{{ u.last_login|date:"d M Y, H:i" }}{% else %}—{% endif %}
               </td>
-
               <td class="num sep {% if not u.attachments_count %}zero{% endif %}">{{ u.attachments_count }}</td>
               <td class="num {% if not u.notifications_count %}zero{% endif %}">{{ u.notifications_count }}</td>
               <td class="num {% if not u.logs_count %}zero{% endif %}">{{ u.logs_count }}</td>
-
               <td class="num sep {% if not u.presentations_generated %}zero{% endif %}">{{ u.presentations_generated }}</td>
               <td class="num regen {% if not u.presentations_regenerated %}zero{% endif %}">{{ u.presentations_regenerated }}</td>
               <td class="num {% if not u.reports_generated %}zero{% endif %}">{{ u.reports_generated }}</td>
               <td class="num regen {% if not u.reports_regenerated %}zero{% endif %}">{{ u.reports_regenerated }}</td>
-
               <td class="num sep {% if not u.competencies_count %}zero{% endif %}">{{ u.competencies_count }}</td>
               <td class="num {% if not u.workshops_count %}zero{% endif %}">{{ u.workshops_count }}</td>
             </tr>
@@ -300,8 +278,10 @@
 <div class="selection-bar" id="selection-bar" role="region" aria-live="polite">
   <span id="sel-count">0 users selected</span>
   <button type="button" id="btn-open-modal">Send message</button>
+  <button type="button" id="btn-mark-amb" class="btn-amb">🎉 Mark as Ambassador</button>
 </div>
 
+<!-- Send message / request modal -->
 <div class="modal-backdrop" id="msg-modal" role="dialog" aria-modal="true" aria-labelledby="msg-modal-title">
   <div class="modal">
     <h2 id="msg-modal-title">Send message</h2>
@@ -313,6 +293,13 @@
       {% for p in message_presets %}
         <option value="{{ p.text|escape }}">{{ p.label }}</option>
       {% endfor %}
+    </select>
+
+    <label for="request-type-select">Send as</label>
+    <select id="request-type-select" name="request_type" form="send-msg-form">
+      <option value="">📨 Normal message (no response required)</option>
+      <option value="ambassador">🎉 Ambassador invitation (user accepts/rejects)</option>
+      <option value="custom">✉️ Custom request (user accepts/rejects)</option>
     </select>
 
     <label for="priority-select">Message type</label>
@@ -336,6 +323,18 @@
   </div>
 </div>
 
+<!-- Request history modal -->
+<div class="modal-backdrop" id="req-modal" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
+  <div class="modal">
+    <h2 id="req-modal-title">Request history</h2>
+    <div class="recipients" id="req-modal-subtitle">Loading…</div>
+    <div id="req-modal-list"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="btn-close-req-modal">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   const checkboxes    = () => Array.from(document.querySelectorAll('.user-checkbox'));
@@ -353,12 +352,24 @@
   const btnSend       = document.getElementById('btn-send');
   const prioritySelect = document.getElementById('priority-select');
   const priorityHelp  = document.getElementById('priority-help');
+  const btnMarkAmb    = document.getElementById('btn-mark-amb');
+  const requestTypeSelect = document.getElementById('request-type-select');
+
+  // Request modal
+  const reqModal     = document.getElementById('req-modal');
+  const reqModalTitle = document.getElementById('req-modal-title');
+  const reqModalSub  = document.getElementById('req-modal-subtitle');
+  const reqModalList = document.getElementById('req-modal-list');
+  const btnCloseReq  = document.getElementById('btn-close-req-modal');
 
   function applyPriorityStyle() {
     const urgent = prioritySelect.value === 'urgent';
     modal.querySelector('.modal').classList.toggle('is-urgent', urgent);
     priorityHelp.style.display = urgent ? 'block' : 'none';
     btnSend.textContent = urgent ? '🚨 Send urgent' : 'Send';
+    // Requests can't be marked urgent — disable priority change when a request is selected
+    const isRequest = requestTypeSelect.value !== '';
+    prioritySelect.disabled = isRequest;
   }
 
   function updateSelection() {
@@ -387,6 +398,7 @@
     if (n === 0) return;
     recipientsLbl.textContent = n === 1 ? 'To: 1 user' : 'To: ' + n + ' users';
     prioritySelect.value = 'normal';
+    requestTypeSelect.value = '';
     applyPriorityStyle();
     presetSelect.value = '';
     msgText.value = '';
@@ -402,7 +414,10 @@
   btnCancel.addEventListener('click', closeModal);
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+    if (e.key === 'Escape') {
+      if (modal.classList.contains('active')) closeModal();
+      if (reqModal.classList.contains('active')) reqModal.classList.remove('active');
+    }
   });
 
   presetSelect.addEventListener('change', () => {
@@ -414,14 +429,43 @@
     }
   });
   msgText.addEventListener('input', () => { charCount.textContent = msgText.value.length; });
-
   prioritySelect.addEventListener('change', applyPriorityStyle);
+  requestTypeSelect.addEventListener('change', applyPriorityStyle);
+
+  /* ── Mark as Ambassador ────────────────────────────────────────── */
+  if (btnMarkAmb) {
+    btnMarkAmb.addEventListener('click', () => {
+      const ids = checkboxes().filter(cb => cb.checked).map(cb => cb.value);
+      if (ids.length === 0) return;
+      const n = ids.length;
+      if (!confirm(`Mark ${n} user${n === 1 ? '' : 's'} as ambassador${n === 1 ? '' : 's'}?\n\nThey will receive a notification with their unique referral code.`)) return;
+
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = '{% url "admin_mark_ambassadors" %}';
+      form.style.display = 'none';
+
+      const csrfSrc = document.querySelector('#send-msg-form input[name=csrfmiddlewaretoken]');
+      const csrf = document.createElement('input');
+      csrf.type = 'hidden'; csrf.name = 'csrfmiddlewaretoken';
+      csrf.value = csrfSrc ? csrfSrc.value : '';
+      form.appendChild(csrf);
+
+      ids.forEach(id => {
+        const inp = document.createElement('input');
+        inp.type = 'hidden'; inp.name = 'user_ids'; inp.value = id;
+        form.appendChild(inp);
+      });
+      document.body.appendChild(form);
+      form.submit();
+    });
+  }
 
   sendForm.addEventListener('submit', (e) => {
     const n = checkboxes().filter(cb => cb.checked).length;
     if (n === 0) { e.preventDefault(); closeModal(); return; }
     if (!msgText.value.trim()) { e.preventDefault(); msgText.focus(); return; }
-    if (prioritySelect.value === 'urgent' &&
+    if (prioritySelect.value === 'urgent' && !requestTypeSelect.value &&
         !confirm('Send this as URGENT to ' + n + (n === 1 ? ' user' : ' users') + '? It will interrupt them with a full-screen alert.')) {
       e.preventDefault();
       return;
@@ -429,6 +473,74 @@
     btnSend.disabled = true;
     btnSend.textContent = 'Sending…';
   });
+
+  /* ── Request history modal (per-row) ──────────────────────────── */
+  const statusClass = (s) => ({
+    pending: 'status-pending',
+    accepted: 'status-accepted',
+    rejected: 'status-rejected',
+  }[s] || 'status-pending');
+
+  const statusLabel = (s) => ({
+    pending: 'Awaiting response',
+    accepted: 'Accepted',
+    rejected: 'Rejected',
+  }[s] || s);
+
+  function escapeHtml(s) {
+    return (s || '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+
+  async function openReqModal(userId, username) {
+    reqModalTitle.textContent = 'Request history';
+    reqModalSub.textContent = `Loading requests for ${username}…`;
+    reqModalList.innerHTML = '';
+    reqModal.classList.add('active');
+
+    try {
+      const res = await fetch(
+        '{% url "admin_user_requests" 0 %}'.replace('/0/', '/' + userId + '/'),
+        { headers: { 'X-Requested-With': 'XMLHttpRequest' } },
+      );
+      const data = await res.json();
+      if (!data.ok) {
+        reqModalSub.textContent = 'Could not load requests.';
+        return;
+      }
+      reqModalSub.textContent = `${username} — ${data.requests.length} request${data.requests.length === 1 ? '' : 's'}`;
+      if (data.requests.length === 0) {
+        reqModalList.innerHTML = '<div class="req-empty">No requests have been sent to this user yet.</div>';
+        return;
+      }
+      reqModalList.innerHTML = data.requests.map(r => `
+        <div class="req-list-item">
+          <div class="req-head">
+            <div>
+              <div class="req-type">${r.icon} ${escapeHtml(r.request_type_label)}</div>
+              <div class="req-time">${escapeHtml(r.created_at_display)} · sent by ${escapeHtml(r.sent_by)}</div>
+            </div>
+            <span class="${statusClass(r.action_status)}">${statusLabel(r.action_status)}</span>
+          </div>
+          <div class="req-msg">${escapeHtml(r.message)}</div>
+          ${r.action_taken_at_display ? `<div class="req-meta">Responded ${escapeHtml(r.action_taken_at_display)}${r.response_note ? ' — ' + escapeHtml(r.response_note) : ''}</div>` : ''}
+        </div>
+      `).join('');
+    } catch (err) {
+      reqModalSub.textContent = 'Error loading requests.';
+      console.error(err);
+    }
+  }
+
+  document.querySelectorAll('.req-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openReqModal(btn.dataset.userId, btn.dataset.username);
+    });
+  });
+
+  btnCloseReq.addEventListener('click', () => reqModal.classList.remove('active'));
+  reqModal.addEventListener('click', (e) => { if (e.target === reqModal) reqModal.classList.remove('active'); });
 })();
 </script>
 {% endblock %}

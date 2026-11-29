@@ -1,8 +1,12 @@
+import logging
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 
 class Subscription(models.Model):
@@ -13,17 +17,23 @@ class Subscription(models.Model):
         unsubscribed   → no access (default)
         pending        → user submitted a MoMo reference, waiting for admin
         subscribed     → active access, expires at `expires_at`
-        partial        → paid ₵95, first period used, waiting for next period
+        partial        → paid ₵60, first period used, waiting for next period
 
     Plans:
-        single (₵50)   → one practicum period (attachment end + 5 days)
-        double (₵95)   → both practicum periods for the level
+        single (₵30)   → one practicum period (attachment end + 5 days)
+        double (₵60)   → both practicum periods for the level
 
     Admin controls all transitions via Django admin actions. No automated
     payments — payment is manual Mobile Money, verified by the admin.
+
+    Referral discount:
+        Referred users (via ambassador code at signup) pay ₵5 less per plan
+        (₵25 / ₵55) on their FIRST subscription. The discount is consumed
+        when activate_subscription() runs — Referral.is_subscribed flips to
+        True and the ambassador earns ₵2.50.
     """
-    PLAN_SINGLE = 'single'   # ₵50 — one practicum period
-    PLAN_DOUBLE = 'double'   # ₵95 — both practicum periods
+    PLAN_SINGLE = 'single'   # ₵30 — one practicum period
+    PLAN_DOUBLE = 'double'   # ₵60 — both practicum periods
 
     STATUS_UNSUBSCRIBED = 'unsubscribed'
     STATUS_PENDING      = 'pending'
@@ -31,8 +41,8 @@ class Subscription(models.Model):
     STATUS_PARTIAL      = 'partial'
 
     PLAN_CHOICES = [
-        (PLAN_SINGLE, 'Single Practicum Period (₵50)'),
-        (PLAN_DOUBLE, 'Both Practicum Periods (₵95)'),
+        (PLAN_SINGLE, 'Single Practicum Period (₵30)'),
+        (PLAN_DOUBLE, 'Both Practicum Periods (₵60)'),
     ]
     STATUS_CHOICES = [
         (STATUS_UNSUBSCRIBED, 'Unsubscribed'),
@@ -41,8 +51,11 @@ class Subscription(models.Model):
         (STATUS_PARTIAL,      'Partially subscribed (between periods)'),
     ]
 
-    PRICE_SINGLE = 50
-    PRICE_DOUBLE = 95
+    PRICE_SINGLE = 30
+    PRICE_DOUBLE = 60
+
+    REFERRAL_DISCOUNT = Decimal('5.00')      # ₵5 off for referred users
+    AMBASSADOR_COMMISSION = Decimal('2.50')  # ₵2.50 to referring ambassador
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -172,23 +185,105 @@ def _compute_expiry_for_session(session):
     return timezone.now() + timedelta(days=90)
 
 
+def _get_active_referral_discount(user):
+    """
+    Return the discount amount the user is still eligible for.
+
+    Returns Decimal('5.00') if:
+      - user has a Referral record AND
+      - that Referral has not yet been consumed (is_subscribed=False)
+
+    Returns Decimal('0.00') otherwise (non-referred or already-used).
+    """
+    try:
+        ref = user.referral_record
+    except Exception:
+        return Decimal('0.00')
+    if ref.is_subscribed:
+        return Decimal('0.00')
+    return Subscription.REFERRAL_DISCOUNT
+
+
+def _maybe_credit_ambassador(user):
+    """
+    Fires once per referral:
+      1. Marks Referral.is_subscribed = True (consumes the discount)
+      2. Credits the ambassador ₵2.50 via record_earning()
+
+    Idempotent — a second call for the same user is a no-op.
+    Never raises — a commission failure must not undo subscription activation.
+    """
+    try:
+        ref = user.referral_record
+    except Exception:
+        return  # Not a referred user — nothing to do
+
+    if ref.is_subscribed:
+        return  # Already credited for a prior subscription
+
+    # Consume the referral
+    try:
+        ref.is_subscribed = True
+        ref.first_subscribed_at = timezone.now()
+        ref.save(update_fields=['is_subscribed', 'first_subscribed_at'])
+    except Exception:
+        logger.exception(
+            'Could not mark referral %s as subscribed for user %s',
+            ref.pk, user.pk,
+        )
+        return
+
+    # Credit ambassador — isolated from activation
+    try:
+        from apps.ambassadors.utils import record_earning
+        record_earning(
+            ref.ambassador,
+            amount=Subscription.AMBASSADOR_COMMISSION,
+            reason='referral_subscription',
+            referral=ref,
+            note=f'First subscription by {user.get_username()}',
+        )
+        logger.info(
+            'Credited ambassador %s ₵%s for referral of %s',
+            ref.ambassador.referral_code,
+            Subscription.AMBASSADOR_COMMISSION,
+            user.get_username(),
+        )
+    except Exception:
+        logger.exception(
+            'Commission credit failed for referral %s — manual reconciliation '
+            'needed (ambassador %s, user %s)',
+            ref.pk, ref.ambassador.referral_code, user.get_username(),
+        )
+
+
 def activate_subscription(user, plan=Subscription.PLAN_SINGLE, reference='',
-                          session=None, expires_at=None):
+                          session=None, expires_at=None, amount_paid=None):
     """
     Admin action: flip the user to subscribed with the given plan.
 
+    - If `amount_paid` is None, auto-computes with referral discount applied
     - Computes expires_at from session (attachment end + 5 days) if not provided
     - Records period_start / period_end from the attachment
     - Copies pending_reference into last_reference
     - Clears the pending state
+    - Fires the ambassador commission (once per referral)
     """
     sub, _ = Subscription.objects.get_or_create(user=user)
 
-    amount = (
-        Subscription.PRICE_DOUBLE if plan == Subscription.PLAN_DOUBLE
-        else Subscription.PRICE_SINGLE
-    )
+    # ---- Amount: explicit value, or auto-compute with discount ----
+    if amount_paid is not None:
+        amount = Decimal(str(amount_paid))
+    else:
+        base = (
+            Decimal(str(Subscription.PRICE_DOUBLE))
+            if plan == Subscription.PLAN_DOUBLE
+            else Decimal(str(Subscription.PRICE_SINGLE))
+        )
+        discount = _get_active_referral_discount(user)
+        amount = max(base - discount, Decimal('0.00'))
 
+    # ---- Activation ----
     sub.status = Subscription.STATUS_SUBSCRIBED
     sub.plan = plan
     sub.activated_at = timezone.now()
@@ -214,11 +309,15 @@ def activate_subscription(user, plan=Subscription.PLAN_SINGLE, reference='',
         sub.period_end = getattr(session, 'end_date', None)
 
     sub.save()
+
+    # ---- Ambassador commission (idempotent, non-fatal) ----
+    _maybe_credit_ambassador(user)
+
     return sub
 
 
 def mark_partial(user):
-    """Transition to 'partial' — paid ₵95, first period done, waiting for next."""
+    """Transition to 'partial' — paid ₵60, first period done, waiting for next."""
     sub, _ = Subscription.objects.get_or_create(user=user)
     sub.status = Subscription.STATUS_PARTIAL
     sub.save()

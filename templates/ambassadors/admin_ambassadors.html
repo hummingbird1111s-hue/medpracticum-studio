@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}Admin Ambassadors · MedPracticum Studio{% endblock %}
+
+{% block content %}
+<style>
+  .adm-wrap  { max-width:1200px; margin:0 auto; }
+  .adm-head  { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; gap:1rem; flex-wrap:wrap; }
+  .adm-head h1 { margin:0; font-size:1.5rem; color:#111827; }
+  .adm-back  { padding:0.5rem 1rem; border-radius:6px; background:#eef2ff; color:#3730a3; text-decoration:none; font-size:0.88rem; font-weight:600; }
+  .adm-back:hover { background:#e0e7ff; }
+  .tbl-wrap  { overflow:auto; border:1px solid #e5e7eb; border-radius:8px; background:#fff; }
+  .adm-table { width:100%; min-width:1040px; border-collapse:separate; border-spacing:0; background:#fff; }
+  .adm-table th, .adm-table td { padding:0.75rem 1rem; text-align:left; border-bottom:1px solid #f3f4f6; font-size:0.9rem; vertical-align:top; }
+  .adm-table thead th { position:sticky; top:0; z-index:2; background:#f5f7fa; font-weight:600; color:#4a5568; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #e5e7eb; white-space:nowrap; }
+  .code  { font-family: ui-monospace, monospace; background:#ecfdf5; color:#047857; padding:3px 8px; border-radius:6px; font-weight:700; font-size:0.82rem; }
+  .empty { padding:3rem 1rem; text-align:center; color:#9ca3af; }
+  .stat  { font-weight:700; color:#111827; }
+  .stat-warn { color:#b45309; }
+  .stat-ok   { color:#047857; }
+  .mono  { font-family: ui-monospace, monospace; font-size:0.82rem; color:#6b7280; }
+
+  /* Expandable per-ambassador row */
+  .adm-expand summary {
+    cursor:pointer; padding:0.65rem 1rem; font-size:0.86rem; color:#047857;
+    font-weight:600; list-style:none; user-select:none;
+  }
+  .adm-expand summary::-webkit-details-marker { display:none; }
+  .adm-expand summary::before { content:'▸ '; display:inline-block; margin-right:4px; }
+  .adm-expand[open] summary::before { content:'▾ '; }
+  .adm-expand[open] summary { border-bottom:1px solid #f3f4f6; }
+
+  .ref-sublist { width:100%; border-collapse:collapse; background:#fff; }
+  .ref-sublist th, .ref-sublist td {
+    padding:0.55rem 1rem; text-align:left; font-size:0.82rem;
+    border-bottom:1px solid #f3f4f6;
+  }
+  .ref-sublist th {
+    background:#f9fafb; color:#6b7280; font-weight:600;
+    font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;
+  }
+  .ref-sublist tbody tr:last-child td { border-bottom:none; }
+  .badge-sub   { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; }
+  .badge-nosub { background:#f3f4f6; color:#6b7280; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; }
+  .ref-empty   { padding:1rem; text-align:center; color:#9ca3af; font-size:0.82rem; }
+</style>
+
+<div class="adm-wrap">
+  <div class="adm-head">
+    <h1>Ambassadors ({{ total_count }})</h1>
+    <a class="adm-back" href="{% url 'admin_all_users' %}">← Back to All Users</a>
+  </div>
+
+  {% if rows %}
+    <div class="tbl-wrap">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>Ambassador</th>
+            <th>Code</th>
+            <th>MoMo</th>
+            <th>Referred</th>
+            <th>Subscribed</th>
+            <th>Earned</th>
+            <th>Paid out</th>
+            <th>Pending</th>
+            <th>Since</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with a=row.ambassador %}
+            <tr>
+              <td>
+                <strong>{{ a.user.get_username }}</strong><br>
+                <span class="mono">{{ a.user.email }}</span>
+              </td>
+              <td><span class="code">{{ a.referral_code }}</span></td>
+              <td>
+                {% if a.has_momo_details %}
+                  {{ a.momo_name }}<br>
+                  <span class="mono">{{ a.momo_number }}</span>
+                {% else %}
+                  <span style="color:#dc2626;font-size:0.82rem;">Not set</span>
+                {% endif %}
+              </td>
+              <td class="stat">{{ row.referral_count }}</td>
+              <td class="stat {% if row.subscribed_count %}stat-ok{% endif %}">{{ row.subscribed_count }}</td>
+              <td class="stat">₵{{ a.total_earnings|floatformat:2 }}</td>
+              <td class="stat">₵{{ a.total_paid_out|floatformat:2 }}</td>
+              <td class="stat {% if a.pending_payout %}stat-warn{% endif %}">₵{{ a.pending_payout|floatformat:2 }}</td>
+              <td class="mono">{{ a.created_at|date:"d M Y" }}</td>
+            </tr>
+            <tr>
+              <td colspan="9" style="padding:0;background:#fafafa;border-bottom:1px solid #f3f4f6;">
+                <details class="adm-expand">
+                  <summary>👥 View {{ row.referral_count }} referred user{{ row.referral_count|pluralize }} &nbsp;·&nbsp; {{ row.subscribed_count }} subscribed</summary>
+                  {% if row.referrals %}
+                    <table class="ref-sublist">
+                      <thead>
+                        <tr>
+                          <th>Username</th>
+                          <th>Email</th>
+                          <th>Joined</th>
+                          <th>Status</th>
+                          <th>Subscribed since</th>
+                          <th>Code used</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for r in row.referrals %}
+                          <tr>
+                            <td><strong>{{ r.referred_user.get_username }}</strong></td>
+                            <td class="mono">{{ r.referred_user.email|default:"—" }}</td>
+                            <td>{{ r.created_at|date:"d M Y" }}</td>
+                            <td>
+                              {% if r.is_subscribed %}
+                                <span class="badge-sub">✓ Subscribed</span>
+                              {% else %}
+                                <span class="badge-nosub">Not yet</span>
+                              {% endif %}
+                            </td>
+                            <td>{% if r.first_subscribed_at %}{{ r.first_subscribed_at|date:"d M Y" }}{% else %}—{% endif %}</td>
+                            <td class="mono">{{ r.referral_code_used }}</td>
+                          </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  {% else %}
+                    <div class="ref-empty">No referred users yet.</div>
+                  {% endif %}
+                </details>
+              </td>
+            </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">No ambassadors yet. Mark users from the All Users page.</div>
+  {% endif %}
+</div>
+{% endblock %}

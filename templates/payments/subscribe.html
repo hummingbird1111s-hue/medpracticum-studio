@@ -17,6 +17,13 @@
     box-sizing: border-box;
   }
 
+  /* Initial hidden state, set from the server via a class (no template
+     tags in attribute-name position). JS overrides it with inline
+     style.display when it needs to show/hide a section. */
+  #subscribe-page .mp-is-hidden {
+    display: none;
+  }
+
   #subscribe-page .subscribe-heading,
   #subscribe-page .subscribe-card-title {
     color: #111827 !important;
@@ -97,6 +104,18 @@
     background: #d1fae5;
     color: #065f46;
   }
+  .mp-plan-card__badge--discount {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    margin-bottom: 10px;
+  }
   .mp-plan-card__name {
     font-size: 15px;
     font-weight: 700;
@@ -119,6 +138,13 @@
     font-weight: 900;
     color: #047857;
     line-height: 1;
+  }
+  .mp-plan-card__old-price {
+    font-size: 16px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-decoration: line-through;
+    margin-left: 8px;
   }
   .mp-plan-card__desc {
     font-size: 12.5px;
@@ -146,6 +172,48 @@
     background: #059669;
     border-color: #059669;
     color: #ffffff;
+  }
+
+  /* ============================================================
+     Ambassador referral discount banner
+     ============================================================ */
+  .mp-discount-banner {
+    background: #ecfdf5;
+    border: 2px solid #6ee7b7;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .mp-discount-banner__icon {
+    font-size: 26px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  .mp-discount-banner__body {
+    flex: 1;
+    min-width: 0;
+  }
+  .mp-discount-banner__title {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #065f46;
+  }
+  .mp-discount-banner__text {
+    margin: 0;
+    font-size: 13px;
+    color: #047857;
+    line-height: 1.5;
+  }
+  .mp-discount-note {
+    font-size: 11px;
+    font-weight: 600;
+    color: #065f46;
+    margin-top: 4px;
+    margin-bottom: 0;
   }
 
   /* ============================================================
@@ -207,6 +275,7 @@
     transition: all .15s ease;
     font-family: inherit;
     vertical-align: middle;
+    -webkit-user-select: none;
     user-select: none;
   }
   .mp-copy-btn:hover {
@@ -260,6 +329,10 @@
     outline: none;
     border-color: #059669;
     box-shadow: 0 0 0 3px rgba(5,150,105,0.15);
+  }
+  .mp-ref-input.is-invalid {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220,38,38,0.15);
   }
 
   /* ============================================================
@@ -432,7 +505,7 @@
 
   {% elif partially_subscribed %}
 
-  {# STATE B — PARTIALLY SUBSCRIBED (paid ₵95, waiting for next period) #}
+  {# STATE B — PARTIALLY SUBSCRIBED (paid, waiting for next period) #}
   <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-6 shadow-sm">
     <div class="flex items-start gap-4">
       <div class="text-4xl flex-shrink-0">🌱</div>
@@ -511,7 +584,23 @@
   </div>
 
   <!-- Plans + payment form (hidden if payment_pending) -->
-  <div id="payment-form-section" {% if payment_pending %}style="display:none;"{% endif %}>
+  <div id="payment-form-section" class="{% if payment_pending %}mp-is-hidden{% endif %}">
+
+    {% if has_referral_discount %}
+    <!-- Ambassador referral discount banner -->
+    <div class="mp-discount-banner">
+      <div class="mp-discount-banner__icon">🎉</div>
+      <div class="mp-discount-banner__body">
+        <p class="mp-discount-banner__title">
+          Your ₵{{ discount_amount|floatformat:0 }} ambassador discount is ready!
+        </p>
+        <p class="mp-discount-banner__text">
+          You were referred by an ambassador — enjoy <strong>₵{{ discount_amount|floatformat:0 }} off</strong>
+          your first subscription. The discount is already applied to the prices below.
+        </p>
+      </div>
+    </div>
+    {% endif %}
 
     <!-- Plan picker -->
     <div class="bg-white rounded-2xl shadow-lg border border-emerald-100 p-6 md:p-8">
@@ -527,10 +616,16 @@
           <input type="radio" name="mp_plan" value="single" checked>
           <span class="mp-plan-card__check">✓</span>
           <span class="mp-plan-card__badge mp-plan-card__badge--single">Single Period</span>
+          {% if has_referral_discount %}
+          <span class="mp-plan-card__badge--discount">🎉 ₵{{ discount_amount|floatformat:0 }} Off</span>
+          {% endif %}
           <p class="mp-plan-card__name">One Practicum Period</p>
           <div class="mp-plan-card__price">
             <span class="mp-plan-card__currency">₵</span>
-            <span class="mp-plan-card__amount">{{ price_single|default:"50" }}</span>
+            <span class="mp-plan-card__amount">{{ price_single|default:"30" }}</span>
+            {% if has_referral_discount %}
+            <span class="mp-plan-card__old-price">₵{{ base_price_single|floatformat:0 }}</span>
+            {% endif %}
           </div>
           <p class="mp-plan-card__desc">
             Covers one attachment period. Active from your attachment start date
@@ -542,10 +637,16 @@
           <input type="radio" name="mp_plan" value="double">
           <span class="mp-plan-card__check">✓</span>
           <span class="mp-plan-card__badge">Best Value · Both Periods</span>
+          {% if has_referral_discount %}
+          <span class="mp-plan-card__badge--discount">🎉 ₵{{ discount_amount|floatformat:0 }} Off</span>
+          {% endif %}
           <p class="mp-plan-card__name">Both Practicum Periods</p>
           <div class="mp-plan-card__price">
             <span class="mp-plan-card__currency">₵</span>
-            <span class="mp-plan-card__amount">{{ price_double|default:"95" }}</span>
+            <span class="mp-plan-card__amount">{{ price_double|default:"60" }}</span>
+            {% if has_referral_discount %}
+            <span class="mp-plan-card__old-price">₵{{ base_price_double|floatformat:0 }}</span>
+            {% endif %}
           </div>
           <p class="mp-plan-card__desc">
             Covers both practicum periods for your level. Pay once, stay active
@@ -632,8 +733,13 @@
         <div>
           <p class="mp-momo-row__label">Amount to Send</p>
           <p class="mp-momo-row__value" id="mp-amount-to-send">
-            ₵{{ price_single|default:"50" }}
+            ₵{{ price_single|default:"30" }}
           </p>
+          {% if has_referral_discount %}
+          <p class="mp-discount-note">
+            🎉 ₵{{ discount_amount|floatformat:0 }} ambassador discount already applied
+          </p>
+          {% endif %}
         </div>
       </div>
 
@@ -712,7 +818,7 @@
   </div>
 
   <!-- Awaiting verification card (shown on payment_pending OR after submit) -->
-  <div id="awaiting-verification" {% if not payment_pending %}style="display:none;"{% endif %}>
+  <div id="awaiting-verification" class="{% if not payment_pending %}mp-is-hidden{% endif %}">
     <div class="mp-awaiting-card">
       <div class="mp-awaiting-icon">⏳</div>
       <h2 class="text-xl font-bold text-emerald-900 mb-2">
@@ -800,13 +906,24 @@
 
 </div>
 
+{# CONFIG BLOCK: server-rendered values the page JavaScript needs. All Django tags for the JS live here in data attributes, so the JavaScript below has no template syntax. #}
+<div id="mp-subscribe-config" hidden
+     data-price-single="{{ price_single|default:'30' }}"
+     data-price-double="{{ price_double|default:'60' }}"
+     data-has-discount="{{ has_referral_discount|yesno:'true,false' }}"
+     data-discount-amount="{{ discount_amount|default:'0' }}"
+     data-username="{{ user.username|default:'' }}"
+     data-email="{{ user.email|default:'(not set)' }}"
+     data-facility="{{ session.facility.name|default:'' }}"
+     data-period-start="{{ session.start_date|date:'j M Y' }}"
+     data-period-end="{{ session.end_date|date:'j M Y' }}"></div>
+
 {# Hidden WhatsApp handoff form — submits a GET to wa.me with the pre-filled text #}
 <form id="mp-wa-form"
       method="GET"
       target="_blank"
-      rel="noopener"
       action="https://wa.me/233533052562"
-      style="display:none;">
+      hidden>
   <input type="hidden" name="text" id="mp-wa-text">
 </form>
 
@@ -814,12 +931,27 @@
 (function () {
   'use strict';
 
-  // Admin WhatsApp numbers (international format, no + and no spaces)
+  /* ----------------------------------------------------------------
+     Read all server-rendered values from the config div's data-*
+     attributes. This block contains ZERO Django template tags, so
+     VS Code's JS parser sees only plain JavaScript and stays clean.
+     ---------------------------------------------------------------- */
+  var cfg = document.getElementById('mp-subscribe-config');
+  var ds  = (cfg && cfg.dataset) ? cfg.dataset : {};
+
   var ADMIN_WHATSAPP_PRIMARY   = '233533052562';   // Agyei Osborn Frimpong
   var ADMIN_WHATSAPP_SECONDARY = '233556025786';   // Abraham Divine Diame
 
-  var PRICE_SINGLE = parseFloat('{{ price_single|default:"50" }}');
-  var PRICE_DOUBLE = parseFloat('{{ price_double|default:"95" }}');
+  var PRICE_SINGLE     = parseFloat(ds.priceSingle    || '30');
+  var PRICE_DOUBLE     = parseFloat(ds.priceDouble    || '60');
+  var HAS_DISCOUNT     = (ds.hasDiscount === 'true');
+  var DISCOUNT_AMOUNT  = parseFloat(ds.discountAmount || '0');
+
+  var USERNAME      = ds.username    || '';
+  var EMAIL         = ds.email       || '(not set)';
+  var FACILITY      = ds.facility    || '';
+  var PERIOD_START  = ds.periodStart || '';
+  var PERIOD_END    = ds.periodEnd   || '';
 
   var fmt = function (n) { return '₵' + n.toFixed(0); };
 
@@ -836,7 +968,7 @@
     ta.focus();
     ta.select();
     var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {}
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     document.body.removeChild(ta);
     return ok;
   }
@@ -912,12 +1044,6 @@
       : 'Single Practicum Period (₵' + PRICE_SINGLE.toFixed(0) + ')';
     var amount    = (plan === 'double') ? PRICE_DOUBLE : PRICE_SINGLE;
 
-    var username = '{{ user.username|default:""|escapejs }}';
-    var email    = '{{ user.email|default:"(not set)"|escapejs }}';
-    var facility = '{{ session.facility.name|default:""|escapejs }}';
-    var start    = '{{ session.start_date|date:"j M Y"|escapejs }}';
-    var end      = '{{ session.end_date|date:"j M Y"|escapejs }}';
-
     var lines = [
       'Hello Admin, I have paid for a MedPracticum subscription.',
       '',
@@ -925,18 +1051,24 @@
       'Amount: ' + fmt(amount),
       'Reference: ' + ref,
       '',
-      'Account: ' + username,
-      'Email: ' + email,
-      'Facility: ' + facility,
-      'Period: ' + start + ' → ' + end
+      'Account: ' + USERNAME,
+      'Email: ' + EMAIL,
+      'Facility: ' + FACILITY,
+      'Period: ' + PERIOD_START + ' → ' + PERIOD_END
     ];
     return lines.join('\n');
   }
 
   function openWhatsapp(phone, plan, ref) {
+    if (!waForm || !waText) return;
     waText.value = buildMessage(plan, ref);
     waForm.action = 'https://wa.me/' + phone;
     waForm.submit();
+  }
+
+  function setText(id, value) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = value;
   }
 
   function showAwaitingCard(plan, ref) {
@@ -948,14 +1080,15 @@
     var amount = (plan === 'double') ? PRICE_DOUBLE : PRICE_SINGLE;
     var planLabel = (plan === 'double') ? 'Both Practicum Periods' : 'Single Practicum Period';
 
-    function setText(id, v) {
-      var el = document.getElementById(id);
-      if (el) el.textContent = v;
+    var amountLabel = fmt(amount);
+    if (HAS_DISCOUNT && DISCOUNT_AMOUNT > 0) {
+      amountLabel += '  ·  🎉 ₵' + DISCOUNT_AMOUNT.toFixed(0) + ' off';
     }
+
     setText('awaiting-reference', ref);
     setText('awaiting-reference-inline', ref);
     setText('awaiting-plan-label', planLabel);
-    setText('awaiting-amount-label', fmt(amount));
+    setText('awaiting-amount-label', amountLabel);
 
     if (awaiting && awaiting.scrollIntoView) {
       awaiting.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -983,26 +1116,20 @@
   }
 
   function handleNotifyClick(phone) {
+    if (!refInput) return;
     var ref = (refInput.value || '').trim();
     if (!ref) {
       refInput.focus();
-      refInput.style.borderColor = '#dc2626';
-      refInput.style.boxShadow = '0 0 0 3px rgba(220,38,38,0.15)';
+      refInput.classList.add('is-invalid');
       setTimeout(function () {
-        refInput.style.borderColor = '';
-        refInput.style.boxShadow = '';
+        refInput.classList.remove('is-invalid');
       }, 1600);
       alert('Please enter your MoMo transaction reference first.');
       return;
     }
 
-    // 1) WhatsApp opens in a new tab with the message pre-filled
     openWhatsapp(phone, currentPlan, ref);
-
-    // 2) Swap the UI to the awaiting card
     showAwaitingCard(currentPlan, ref);
-
-    // 3) Best-effort: persist pending state on the server (automation path)
     persistPending(currentPlan, ref);
   }
 
@@ -1039,6 +1166,7 @@
       openWhatsapp(ADMIN_WHATSAPP_PRIMARY, currentPlan, ref);
     });
   }
+
   if (resendSecondary) {
     resendSecondary.addEventListener('click', function () {
       var ref = readCurrentRef();

@@ -1,4 +1,5 @@
 import logging
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib import messages
@@ -18,6 +19,38 @@ from .models import (
 
 logger = logging.getLogger(__name__)
 
+
+# ============================================================
+# Ambassador referral discount
+# ============================================================
+
+def _get_referral_discount(user):
+    """
+    Return (discount_amount, has_discount) for a referred user.
+
+    The ₵5 discount applies while:
+      - the user has a Referral record (was referred via a valid code)
+      - their referral record has NOT yet been marked subscribed
+
+    Once the referred user's first subscription activates, their
+    Referral.is_subscribed flips to True and the discount is
+    consumed — future renewals are full price.
+    """
+    ZERO = Decimal('0.00')
+    if not user.is_authenticated:
+        return (ZERO, False)
+    try:
+        ref = user.referral_record
+    except Exception:
+        return (ZERO, False)
+    if ref.is_subscribed:
+        return (ZERO, False)
+    return (Decimal('5.00'), True)
+
+
+# ============================================================
+# Existing helpers
+# ============================================================
 
 def _get_active_session(request):
     """Return the user's most recent non-deleted attachment, or None."""
@@ -74,6 +107,10 @@ def _is_partial_state(sub):
     )
 
 
+# ============================================================
+# Views
+# ============================================================
+
 @login_required
 def pwa_update(request):
     return render(request, 'pwa_update.html')
@@ -88,6 +125,14 @@ def subscribe(request):
     POST — receives `notify_only=1` from the JS (best-effort persistence of
            the pending state so a reload shows the awaiting card).
     """
+    # ---- Compute prices once (used by both POST and GET) ----
+    base_single = Decimal(str(Subscription.PRICE_SINGLE))
+    base_double = Decimal(str(Subscription.PRICE_DOUBLE))
+
+    discount_amount, has_referral_discount = _get_referral_discount(request.user)
+    display_single = max(base_single - discount_amount, Decimal('0.00'))
+    display_double = max(base_double - discount_amount, Decimal('0.00'))
+
     # ---- Best-effort POST: persist the pending state ----
     if request.method == 'POST' and request.POST.get('notify_only') == '1':
         from apps.notifications.models import notify
@@ -128,12 +173,23 @@ def subscribe(request):
                     kind='payment_submitted',
                 )
 
-                # 2) Alert every staff member except the submitter
-                amount_label = '₵95' if plan == Subscription.PLAN_DOUBLE else '₵50'
-                plan_label = 'Both Periods' if plan == Subscription.PLAN_DOUBLE else 'Single Period'
+                # 2) Alert every staff member except the submitter.
+                #    Show the ACTUAL amount the user is expected to pay
+                #    (discounted if applicable) so the admin matches the
+                #    MoMo SMS to the right figure.
+                amount_expected = (
+                    display_double if plan == Subscription.PLAN_DOUBLE
+                    else display_single
+                )
+                amount_label = '₵{:,.0f}'.format(amount_expected)
+                plan_label = (
+                    'Both Periods' if plan == Subscription.PLAN_DOUBLE
+                    else 'Single Period'
+                )
+                discount_suffix = ' (₵5 referral discount)' if has_referral_discount else ''
                 staff_msg = (
                     f'💳 {request.user.username} submitted a payment · '
-                    f'{plan_label} · {amount_label} · ref {ref}'
+                    f'{plan_label} · {amount_label}{discount_suffix} · ref {ref}'
                 )
                 for staff in User.objects.filter(is_staff=True, is_active=True).exclude(pk=request.user.pk):
                     try:
@@ -147,10 +203,11 @@ def subscribe(request):
 
         return JsonResponse({'ok': True})
 
+    # ---- GET: render the page ----
     sub = get_subscription(request.user)
     subscribed = bool(sub and sub.is_currently_active)
     pending = bool(sub and sub.status == Subscription.STATUS_PENDING)
-    partially = _is_partial_state(sub)  # ← the fix
+    partially = _is_partial_state(sub)
 
     session = _get_active_session(request)
     session_end = getattr(session, 'end_date', None) if session else None
@@ -163,8 +220,19 @@ def subscribe(request):
         'pending_reference': sub.pending_reference if pending else '',
         'subscription': sub,
         'subscription_plan': sub.plan if sub else '',
-        'price_single': Subscription.PRICE_SINGLE,
-        'price_double': Subscription.PRICE_DOUBLE,
+
+        # Prices — display values (discounted if eligible)
+        'price_single': display_single,
+        'price_double': display_double,
+
+        # Prices — base values (for strikethrough / "was ₵30" labels)
+        'base_price_single': base_single,
+        'base_price_double': base_double,
+
+        # Discount flags — for the template to show the "₵5 off" badge
+        'has_referral_discount': has_referral_discount,
+        'discount_amount': discount_amount,
+
         'session': session,
         'session_end_date': session_end,
         'expected_expires_at': expected_expires_at,

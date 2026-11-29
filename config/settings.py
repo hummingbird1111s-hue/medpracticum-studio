@@ -229,6 +229,7 @@ INSTALLED_APPS = [
     'apps.reports',
     'apps.payments',
     'apps.notifications',
+    'apps.ambassadors',
 ]
 
 MIDDLEWARE = [
@@ -255,6 +256,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.payments.context_processors.subscription_status',
+                'apps.ambassadors.context_processors.ambassador_context',
             ],
         },
     },
