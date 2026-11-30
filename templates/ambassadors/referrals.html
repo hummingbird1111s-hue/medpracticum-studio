@@ -1,16 +1,32 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}Referrals · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
   .ref-wrap       { max-width: 860px; margin: 0 auto; }
-  .ref-hero       { background: linear-gradient(135deg,#047857 0%,#10b981 100%); color:#fff; border-radius:14px; padding:24px; margin-bottom:20px; }
-  .ref-hero h1    { margin:0 0 8px; font-size:22px; }
-  .ref-hero p     { margin:0; opacity:0.9; font-size:14px; }
-  .ref-code-box   { margin-top:16px; background:rgba(255,255,255,0.15); padding:14px; border-radius:10px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  .ref-code       { font-family: ui-monospace, monospace; font-size:22px; font-weight:800; letter-spacing:2px; background:#fff; color:#047857; padding:10px 18px; border-radius:8px; user-select:all; }
-  .ref-copy       { background:#fff; color:#047857; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px; }
-  .ref-copy:hover { background:#ecfdf5; }
+  .ref-hero       { background: linear-gradient(135deg,#047857 0%,#10b981 100%); color:#fff; border-radius:14px; padding:24px; margin-bottom:20px; position:relative; overflow:hidden; }
+  .ref-hero::before { content:''; position:absolute; top:-80px; right:-80px; width:280px; height:280px; border-radius:50%; background:rgba(255,255,255,0.08); }
+  .ref-hero::after  { content:''; position:absolute; bottom:-100px; left:-60px; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,0.06); }
+  .ref-hero h1    { margin:0 0 8px; font-size:22px; position:relative; z-index:1; }
+  .ref-hero p     { margin:0; opacity:0.92; font-size:14px; position:relative; z-index:1; }
+
+  .ref-code-box   { margin-top:18px; background:rgba(255,255,255,0.16); padding:16px; border-radius:12px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; position:relative; z-index:1; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .ref-code-label { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; font-weight:700; opacity:0.85; margin-bottom:4px; }
+  .ref-code-value { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ref-code       { font-family: ui-monospace, monospace; font-size:20px; font-weight:800; letter-spacing:1.5px; background:#fff; color:#047857; padding:8px 16px; border-radius:8px; -webkit-user-select:all; user-select:all; }
+  .ref-username   { font-size:14px; font-weight:600; opacity:0.95; }
+  .ref-username::before { content:'· '; opacity:0.7; font-weight:400; }
+
+  .ref-btn-group  { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+  .ref-copy,
+  .ref-share      { background:#fff; color:#047857; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px; display:inline-flex; align-items:center; gap:6px; transition:all 0.15s; }
+  .ref-copy:hover,
+  .ref-share:hover { background:#ecfdf5; transform:translateY(-1px); }
+  .ref-share      { background:#065f46; color:#fff; }
+  .ref-share:hover { background:#064e3b; color:#fff; }
+  .ref-share:disabled { opacity:0.6; cursor:wait; transform:none; }
+
   .ref-grid       { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:20px; }
   .ref-stat       { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:16px; }
   .ref-stat-label { font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:#6b7280; font-weight:600; }
@@ -27,25 +43,70 @@
   .ref-list       { width:100%; border-collapse:collapse; }
   .ref-list th, .ref-list td { padding:10px; text-align:left; border-bottom:1px solid #f3f4f6; font-size:14px; }
   .ref-list th    { font-size:11px; text-transform:uppercase; color:#6b7280; }
+  .ref-list .mono { font-family:ui-monospace, monospace; }
+  .ref-list .mono-sm { font-size:12px; }
   .badge-sub      { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
   .badge-nosub    { background:#f3f4f6; color:#6b7280; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .badge-paid     { background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
   .empty          { padding:32px; text-align:center; color:#9ca3af; font-size:14px; }
 
-  /* ✅ Django messages — no template tags inside style="" */
   .ref-msg         { padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:14px; }
   .ref-msg--error  { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
   .ref-msg--ok     { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+
+  /* ===== Share modal ===== */
+  .share-backdrop { position:fixed; inset:0; background:rgba(17,24,39,0.65); display:none; align-items:center; justify-content:center; z-index:300; padding:16px; overflow-y:auto; }
+  .share-backdrop.active { display:flex; }
+  .share-modal { background:#fff; border-radius:16px; padding:20px; max-width:480px; width:100%; box-shadow:0 24px 80px rgba(0,0,0,0.4); max-height:calc(100vh - 32px); overflow-y:auto; }
+  .share-modal h2 { margin:0 0 4px; font-size:18px; color:#111827; }
+  .share-modal .sub { margin:0 0 16px; font-size:13px; color:#6b7280; }
+  .share-preview { background:#f3f4f6; border-radius:12px; padding:8px; margin-bottom:14px; text-align:center; }
+  .share-preview img { max-width:100%; max-height:340px; border-radius:8px; display:block; margin:0 auto; }
+  .share-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .share-actions .full { grid-column:1 / -1; }
+  .share-btn { padding:12px 14px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:all 0.15s; border:none; font-family:inherit; }
+  .share-btn.primary { background:#059669; color:#fff; }
+  .share-btn.primary:hover { background:#047857; }
+  .share-btn.wa { background:#25d366; color:#fff; }
+  .share-btn.wa:hover { background:#128c7e; }
+  .share-btn.outline { background:#fff; color:#374151; border:1px solid #d1d5db; }
+  .share-btn.outline:hover { background:#f9fafb; }
+  .share-btn.secondary { background:transparent; color:#6b7280; grid-column:1 / -1; }
+  .share-btn.secondary:hover { color:#111827; }
+  .share-helper { font-size:11px; color:#9ca3af; margin-top:12px; text-align:center; line-height:1.5; }
+
+  @media (max-width: 640px) {
+    .ref-btn-group { margin-left:0; width:100%; }
+    .ref-copy, .ref-share { flex:1; justify-content:center; }
+  }
 </style>
+
+{# Server data for the page JavaScript. All Django tags for it live here in data attributes. #}
+<div id="ref-data" hidden
+     data-code="{{ ambassador.referral_code }}"
+     data-username="{{ ambassador.user.get_username }}"
+     data-display-name="{{ ambassador.user.get_full_name|default:ambassador.user.get_username }}"
+     data-register-url="{{ request.scheme }}://{{ request.get_host }}{% url 'register' %}"
+     data-logo-url="{% static 'icons/icon-192.png' %}"></div>
 
 <div class="ref-wrap">
 
   <div class="ref-hero">
     <h1>🎉 Ambassador Program</h1>
     <p>Share your code. Earn ₵2.50 every time someone you refer subscribes.</p>
+
     <div class="ref-code-box">
-      <span style="font-size:13px; font-weight:600; opacity:0.9;">Your referral code:</span>
-      <span class="ref-code" id="ref-code">{{ ambassador.referral_code }}</span>
-      <button class="ref-copy" onclick="copyRefCode(this)">📋 Copy</button>
+      <div>
+        <div class="ref-code-label">Your referral code</div>
+        <div class="ref-code-value">
+          <span class="ref-code" id="ref-code">{{ ambassador.referral_code }}</span>
+          <span class="ref-username" id="ref-username">{{ ambassador.user.get_username }}</span>
+        </div>
+      </div>
+      <div class="ref-btn-group">
+        <button type="button" class="ref-copy" onclick="copyRefCode(this)">📋 Copy</button>
+        <button type="button" class="ref-share" id="share-btn" onclick="handleShare(this)">🚀 Share Flyer</button>
+      </div>
     </div>
   </div>
 
@@ -130,20 +191,337 @@
     {% endif %}
   </div>
 
+  <div class="ref-card">
+    <h2>💸 Payout history</h2>
+    {% if payouts %}
+      <table class="ref-list">
+        <thead>
+          <tr><th>Date paid</th><th>Amount</th><th>MoMo</th><th>Status</th><th>Reference</th></tr>
+        </thead>
+        <tbody>
+          {% for p in payouts %}
+            <tr>
+              <td>{{ p.paid_at|date:"d M Y"|default:"—" }}</td>
+              <td><strong>₵{{ p.amount|floatformat:2 }}</strong></td>
+              <td class="mono">{{ p.momo_number_snapshot|default:"—" }}</td>
+              <td><span class="badge-paid">{{ p.get_status_display }}</span></td>
+              <td class="mono mono-sm">{{ p.note|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">No payouts yet. Earn ₵2.50 per subscribed referral — once you reach ₵10, admin will send your earnings via MoMo.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Share fallback modal -->
+<div class="share-backdrop" id="share-modal" role="dialog" aria-modal="true">
+  <div class="share-modal">
+    <h2>🚀 Share your flyer</h2>
+    <p class="sub">Pick how you want to send it. Download the image, or share the message directly.</p>
+
+    <div class="share-preview">
+      <img id="share-preview-img" alt="Referral flyer preview">
+    </div>
+
+    <div class="share-actions">
+      <a id="share-download" class="share-btn primary full" download="medpracticum-referral.png">
+        ⬇ Download flyer image
+      </a>
+      <button type="button" id="share-wa" class="share-btn wa">
+        💬 WhatsApp
+      </button>
+      <button type="button" id="share-copy-msg" class="share-btn outline">
+        📋 Copy message
+      </button>
+      <button type="button" id="share-close" class="share-btn secondary">
+        Close
+      </button>
+    </div>
+
+    <p class="share-helper">
+      The flyer image has your code and username. The copy button gives you the exact text to paste — so it's always copyable, no matter where the recipient sees it.
+    </p>
+  </div>
 </div>
 
 <script>
-  function copyRefCode(btn) {
-    var code = document.getElementById('ref-code').textContent.trim();
+(function () {
+  var cfg = document.getElementById('ref-data');
+  var ds = (cfg && cfg.dataset) ? cfg.dataset : {};
+  var CODE         = ds.code || '';
+  var USERNAME     = ds.username || '';
+  var DISPLAY_NAME = ds.displayName || USERNAME;
+  var REGISTER_URL = ds.registerUrl || (window.location.origin + '/accounts/register/');
+  var LOGO_URL     = ds.logoUrl || '';
+
+  var shareText = "You're invited to MedPracticum Studio! 🎉\n\n" +
+    'Use my referral code to get ₵5 off your first subscription:\n' +
+    CODE + ' (from ' + USERNAME + ')\n\n' +
+    'Register at: ' + REGISTER_URL;
+
+  /* =============== CLIPBOARD HELPER =============== */
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+
+  /* =============== COPY CODE + USERNAME =============== */
+  window.copyRefCode = function (btn) {
+    var text = CODE + ' · ' + USERNAME;
+    var done = function () {
+      var orig = btn.innerHTML;
+      btn.innerHTML = '✓ Copied!';
+      setTimeout(function () { btn.innerHTML = orig; }, 1600);
+    };
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(code).then(function () {
-        var orig = btn.textContent;
-        btn.textContent = '✓ Copied!';
-        setTimeout(function () { btn.textContent = orig; }, 1600);
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        fallbackCopy(text);
+        done();
       });
     } else {
-      alert('Your code is: ' + code);
+      fallbackCopy(text);
+      done();
     }
+  };
+
+  /* =============== CANVAS FLYER =============== */
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
   }
+
+  function loadImage(url) {
+    return new Promise(function (resolve, reject) {
+      if (!url) { reject(new Error('No URL')); return; }
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  async function generateFlyer() {
+    var W = 1080, H = 1080;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+
+    // Background gradient
+    var grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#047857');
+    grad.addColorStop(0.55, '#059669');
+    grad.addColorStop(1, '#10b981');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Decorative circles
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.beginPath();
+    ctx.arc(W - 80, 80, 420, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(60, H - 60, 360, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Logo
+    var logoSize = 100, logoX = 60, logoY = 60;
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, logoX, logoY, logoSize, logoSize, 22);
+    ctx.fill();
+
+    try {
+      var logo = await loadImage(LOGO_URL);
+      ctx.drawImage(logo, logoX + 10, logoY + 10, logoSize - 20, logoSize - 20);
+    } catch (e) {
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 44px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('MP', logoX + logoSize / 2, logoY + logoSize / 2);
+    }
+
+    // Brand
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 40px system-ui';
+    ctx.fillText('MedPracticum Studio', logoX + logoSize + 24, logoY + logoSize / 2 - 10);
+    ctx.font = '500 22px system-ui';
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillText('YOUR PRACTICUM COMPANION', logoX + logoSize + 24, logoY + logoSize / 2 + 26);
+
+    // Center
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '100px system-ui';
+    ctx.fillText('🎉', W / 2, 290);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 76px system-ui';
+    ctx.fillText("You're invited!", W / 2, 405);
+
+    ctx.font = '500 36px system-ui';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(DISPLAY_NAME + ' invited you to join', W / 2, 480);
+    ctx.fillText('MedPracticum Studio', W / 2, 526);
+
+    // Code box
+    var codeBoxW = 780, codeBoxH = 170;
+    var codeBoxX = (W - codeBoxW) / 2, codeBoxY = 590;
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, codeBoxX, codeBoxY, codeBoxW, codeBoxH, 28);
+    ctx.fill();
+
+    ctx.fillStyle = '#059669';
+    ctx.font = 'bold 24px system-ui';
+    ctx.fillText('YOUR REFERRAL CODE', W / 2, codeBoxY + 42);
+
+    ctx.fillStyle = '#047857';
+    ctx.font = 'bold 78px ui-monospace, monospace';
+    ctx.fillText(CODE, W / 2, codeBoxY + 122);
+
+    // Discount
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 52px system-ui';
+    ctx.fillText('Get ₵5 OFF', W / 2, 875);
+
+    ctx.font = '500 30px system-ui';
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.fillText('your first subscription', W / 2, 922);
+
+    // Bottom URL strip
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    roundRect(ctx, 60, H - 132, W - 120, 92, 20);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px system-ui';
+    ctx.fillText('Register at medpracticum-studio.onrender.com', W / 2, H - 82);
+
+    return canvas;
+  }
+
+  /* =============== SHARE MODAL =============== */
+  function showShareModal(blob, filename) {
+    var modal   = document.getElementById('share-modal');
+    var img     = document.getElementById('share-preview-img');
+    var dl      = document.getElementById('share-download');
+    var wa      = document.getElementById('share-wa');
+    var copyMsg = document.getElementById('share-copy-msg');
+    var close   = document.getElementById('share-close');
+    if (!modal || !img || !dl || !wa || !copyMsg || !close) return;
+
+    var url = URL.createObjectURL(blob);
+    img.src = url;
+    dl.href = url;
+    dl.download = filename;
+
+    wa.onclick = function () {
+      window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
+    };
+
+    copyMsg.onclick = function () {
+      var orig = copyMsg.innerHTML;
+      var done = function () {
+        copyMsg.innerHTML = '✓ Copied!';
+        setTimeout(function () { copyMsg.innerHTML = orig; }, 1600);
+      };
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareText).then(done).catch(function () {
+          fallbackCopy(shareText);
+          done();
+        });
+      } else {
+        fallbackCopy(shareText);
+        done();
+      }
+    };
+
+    close.onclick = function () { modal.classList.remove('active'); };
+    modal.classList.add('active');
+  }
+
+  /* =============== SHARE HANDLER =============== */
+  window.handleShare = async function (btn) {
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Preparing…';
+
+    try {
+      var canvas = await generateFlyer();
+      var blob = await new Promise(function (resolve) {
+        canvas.toBlob(resolve, 'image/png', 0.95);
+      });
+      var filename = 'medpracticum-referral-' + CODE + '.png';
+      var file = new File([blob], filename, { type: 'image/png' });
+
+      // Try Web Share API with files + text
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Join MedPracticum Studio',
+            text: shareText
+          });
+          btn.disabled = false;
+          btn.innerHTML = orig;
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            return;
+          }
+          // Otherwise fall through to the fallback modal
+        }
+      }
+
+      showShareModal(blob, filename);
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    } catch (err) {
+      console.error('Flyer generation failed:', err);
+      btn.disabled = false;
+      btn.innerHTML = orig;
+      alert('Could not generate the flyer. Please try again.');
+    }
+  };
+
+  // Close share modal on backdrop click + escape
+  document.addEventListener('DOMContentLoaded', function () {
+    var modal = document.getElementById('share-modal');
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) modal.classList.remove('active');
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      var m = document.getElementById('share-modal');
+      if (e.key === 'Escape' && m && m.classList.contains('active')) {
+        m.classList.remove('active');
+      }
+    });
+  });
+})();
 </script>
 {% endblock %}

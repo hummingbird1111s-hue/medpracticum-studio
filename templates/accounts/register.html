@@ -2,6 +2,34 @@
 {% block title %}Register · MedPracticum Studio{% endblock %}
 
 {% block content %}
+<style>
+  .ref-status {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    display: none;
+  }
+  .ref-status.loading { background: #f3f4f6; color: #6b7280; }
+  .ref-status.valid   { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .ref-status.invalid { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+  .ref-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #d1d5db;
+    border-top-color: #059669;
+    border-radius: 50%;
+    animation: ref-spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes ref-spin { to { transform: rotate(360deg); } }
+</style>
+
 <div class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
   <h1 class="text-2xl font-bold mb-1">Create your account</h1>
   <p class="text-sm text-gray-600 mb-6">Yamfo College of Health students only.</p>
@@ -126,6 +154,7 @@
             Ambassador code (optional)
           </label>
           {{ form.referral_code }}
+          <div id="referral-status" class="ref-status"></div>
           {% if form.referral_code.errors %}
             <p class="text-red-600 text-xs mt-2 font-semibold">⚠ {{ form.referral_code.errors.0 }}</p>
           {% endif %}
@@ -143,4 +172,89 @@
     Already registered? <a href="{% url 'login' %}" class="text-emerald-700 font-medium underline">Log in</a>
   </p>
 </div>
+
+<script>
+(function () {
+  var input = document.querySelector('input[name="referral_code"]');
+  if (!input) return;
+  var statusDiv = document.getElementById('referral-status');
+  if (!statusDiv) return;
+
+  var timer = null;
+  var lastChecked = '';
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function showStatus(type, html) {
+    statusDiv.className = 'ref-status ' + type;
+    statusDiv.innerHTML = html;
+    statusDiv.style.display = 'block';
+  }
+
+  function hideStatus() {
+    statusDiv.style.display = 'none';
+    statusDiv.innerHTML = '';
+  }
+
+  function checkCode(code) {
+    if (code === lastChecked) return;
+    lastChecked = code;
+
+    if (!code) { hideStatus(); return; }
+
+    showStatus('loading', '<span class="ref-spinner"></span>Checking code…');
+
+    fetch('/ambassadors/verify-code/?code=' + encodeURIComponent(code))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.valid) {
+          showStatus('valid',
+            '✓ Code found — you were referred by <strong>' +
+            escapeHtml(data.display_name) + '</strong>');
+          input.style.borderColor = '#059669';
+          input.style.background = '#ecfdf5';
+        } else {
+          showStatus('invalid',
+            '⚠ This code was not found. Leave blank if you don\'t have one.');
+          input.style.borderColor = '#dc2626';
+          input.style.background = '#fef2f2';
+        }
+      })
+      .catch(function () {
+        showStatus('invalid', '⚠ Could not verify the code. Please try again.');
+      });
+  }
+
+  input.addEventListener('input', function () {
+    clearTimeout(timer);
+    var code = input.value.trim().toUpperCase();
+
+    if (!code) {
+      input.style.borderColor = '';
+      input.style.background = '';
+      hideStatus();
+      lastChecked = '';
+      return;
+    }
+
+    if (code.length >= 10 && code.indexOf('AMB-') === 0) {
+      timer = setTimeout(function () { checkCode(code); }, 450);
+    } else {
+      hideStatus();
+    }
+  });
+
+  input.addEventListener('blur', function () {
+    clearTimeout(timer);
+    var code = input.value.trim().toUpperCase();
+    if (code && code.length >= 10 && code.indexOf('AMB-') === 0) {
+      checkCode(code);
+    }
+  });
+})();
+</script>
 {% endblock %}

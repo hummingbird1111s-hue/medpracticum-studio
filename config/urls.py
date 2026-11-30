@@ -6,6 +6,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView, TemplateView
 
 from apps.accounts import admin_views
+from apps.ambassadors import views as ambassador_views
 from apps.logs import views as logs_views
 from apps.payments import admin_views as payments_admin_views
 from apps.payments.views import pwa_update
@@ -69,6 +70,15 @@ urlpatterns = [
         'admin-workspace/user-requests/<int:user_id>/',
         admin_views.admin_user_requests,
         name='admin_user_requests',
+    ),
+
+    # Manual payout recording — staff clicks 💸 Pay on the Admin
+    # Ambassadors page, submits the modal, this view creates an
+    # AmbassadorPayout(paid) row and increments total_paid_out.
+    path(
+        'admin-workspace/pay-ambassador/<int:ambassador_id>/',
+        ambassador_views.admin_pay_ambassador,
+        name='admin_pay_ambassador',
     ),
 
     # ------------------------------------------------------------------
