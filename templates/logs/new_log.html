@@ -92,6 +92,27 @@
        :style="messageType === 'error' ? 'background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;' : 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;'"
        style="margin-bottom: 16px; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 500;" x-text="message"></div>
 
+  <!-- NEW: Mic Error Helper Banner -->
+  <div x-show="showMicHelp" x-cloak
+       style="background: #fff1f2; border-left: 4px solid #e11d48; padding: 16px; margin-bottom: 16px; border-radius: 0 8px 8px 0; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.05); color: #881337;">
+    <button type="button" @click="showMicHelp = false"
+            style="position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 22px; font-weight: bold; color: #e11d48; cursor: pointer; line-height: 1;">
+      &times;
+    </button>
+    <div style="display: flex; align-items: flex-start; gap: 12px;">
+      <div style="font-size: 24px; flex-shrink: 0;">🎙️</div>
+      <div>
+        <h3 style="font-size: 16px; font-weight: bold; margin: 0 0 4px 0;">Microphone Access Blocked</h3>
+        <p style="font-size: 14px; margin: 0 0 8px 0; line-height: 1.4;">Your browser or Windows is preventing access. To use the dictation feature, please do the following:</p>
+        <ol style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6;">
+          <li style="margin-bottom: 4px;"><strong>Allow in Browser:</strong> Click the <strong>Lock icon 🔒</strong> in the address bar (or app title bar), find <strong>Microphone</strong>, and change it to <strong>Allow</strong>.</li>
+          <li style="margin-bottom: 4px;"><strong>Allow in Windows:</strong> Open Windows <strong>Settings &gt; Privacy &amp; security &gt; Microphone</strong>. Ensure "Microphone access" is ON, and <strong>"Let desktop apps access your microphone" is ON</strong>.</li>
+          <li><strong>Restart:</strong> Close and reopen the MedPracticum app for the changes to take effect.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
   <div class="logbook-card">
 
     <div class="logbook-row" style="background: #f9fafb;">

@@ -30,6 +30,10 @@ document.addEventListener('alpine:init', () => {
       message: '',
       messageType: 'info',
       unitSuggestions: [],
+      
+      // NEW: State to control the Microphone Helper UI
+      showMicHelp: false, 
+
       _recognition: null,
       _recField: null,
 
@@ -94,7 +98,7 @@ document.addEventListener('alpine:init', () => {
         }
       },
 
-      // ---- Recording (fresh instance, synchronous reset, stale-event guards) ----
+      // ---- Recording ----
       dictate(field) {
         if (!this.speechSupported) {
           this.setMessage('Voice dictation is not supported in this browser. Use Chrome or Edge.', 'error');
@@ -105,7 +109,25 @@ document.addEventListener('alpine:init', () => {
           return;
         }
         if (this._recognition) this.stopDictation();
-        this.startDictation(field);
+
+        // NEW: Explicitly request mic permission first to ensure it's not blocked
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia({ audio: true })
+            .then((stream) => {
+              // Permission granted! Stop the stream immediately so the Speech API can use it
+              stream.getTracks().forEach(track => track.stop());
+              this.showMicHelp = false; // Hide the help UI if it was showing
+              this.startDictation(field);
+            })
+            .catch((err) => {
+              console.error("Mic permission error:", err);
+              this.showMicHelp = true; // Trigger the UI helper template
+              this.setMessage('Microphone access is blocked. Please follow the steps above to enable it.', 'error');
+            });
+        } else {
+          // Fallback for older browsers that don't support getUserMedia check
+          this.startDictation(field);
+        }
       },
 
       startDictation(field) {
@@ -157,11 +179,15 @@ document.addEventListener('alpine:init', () => {
         rec.onerror = (e) => {
           if (this._recognition !== rec) return;
           if (e.error === 'aborted' || e.error === 'no-speech') return;
+          
           this._recognition = null;
           this._recField = null;
           this.listening = null;
           this.interimText = '';
-          if (e.error === 'not-allowed') {
+          
+          // UPDATED: Trigger the help UI if the error is permission-related
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            this.showMicHelp = true;
             this.setMessage('Microphone blocked by browser or Windows. Please check permissions.', 'error');
           } else if (e.error === 'network') {
             this.setMessage('Dictation needs an internet connection.', 'error');
