@@ -115,6 +115,17 @@
       <div id="facility-wrapper">
         <label for="{{ form.facility.id_for_label }}" class="field-label">Facility <span class="req-star">*</span></label>
         {{ form.facility }}
+        <datalist id="facility-suggestions">
+          {% for fname in facility_suggestions %}
+            <option value="{{ fname }}"></option>
+          {% endfor %}
+        </datalist>
+        {% if form.facility.help_text %}
+          <p class="text-xs text-gray-500 mt-1">{{ form.facility.help_text }}</p>
+        {% endif %}
+        {% for err in form.facility.errors %}
+          <p class="text-xs text-red-600 mt-1">{{ err }}</p>
+        {% endfor %}
       </div>
 
       <div>
@@ -255,113 +266,11 @@
 
 <script>
 (function () {
-  /* ── 1. Facility autocomplete ─────────────────────────────── */
-  var facilitySelect = document.getElementById('id_facility');
-  if (facilitySelect) {
-      facilitySelect.style.display = 'none';
-
-      var wrapper = document.createElement('div');
-      wrapper.style.position = 'relative';
-      wrapper.style.width = '100%';
-
-      var input = document.createElement('input');
-      input.type = 'text';
-      input.className = 'w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500 bg-gray-50 font-medium text-gray-800';
-      input.placeholder = 'Type to search or enter a new facility...';
-      input.autocomplete = 'off';
-
-      var selectedOpt = facilitySelect.options[facilitySelect.selectedIndex];
-      if (selectedOpt && selectedOpt.value) {
-          input.value = selectedOpt.text;
-      } else if (selectedOpt && selectedOpt.text.includes('---')) {
-          input.value = '';
-      }
-
-      var menu = document.createElement('div');
-      menu.style.position = 'absolute';
-      menu.style.top = '100%';
-      menu.style.left = '0';
-      menu.style.right = '0';
-      menu.style.background = 'white';
-      menu.style.border = '1px solid #d1d5db';
-      menu.style.borderRadius = '8px';
-      menu.style.marginTop = '4px';
-      menu.style.maxHeight = '200px';
-      menu.style.overflowY = 'auto';
-      menu.style.zIndex = '9999';
-      menu.style.display = 'none';
-      menu.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
-
-      var optionsList = [];
-      for (var i = 0; i < facilitySelect.options.length; i++) {
-          var opt = facilitySelect.options[i];
-          if (opt.value) {
-              optionsList.push({ value: opt.value, text: opt.text });
-          }
-      }
-
-      function renderMenu(filterText) {
-          menu.innerHTML = '';
-          var filterLower = filterText.toLowerCase();
-          var matches = optionsList.filter(function(item) {
-              return item.text.toLowerCase().includes(filterLower);
-          });
-
-          if (matches.length === 0) {
-              menu.innerHTML = '<div style="padding: 8px 12px; font-size: 13px; color: #6b7280;">No matches found. You can type a custom name.</div>';
-          } else {
-              matches.forEach(function(item) {
-                  var div = document.createElement('div');
-                  div.textContent = item.text;
-                  div.style.padding = '8px 12px';
-                  div.style.cursor = 'pointer';
-                  div.style.fontSize = '14px';
-                  div.addEventListener('mouseenter', function() { div.style.background = '#f3f4f6'; });
-                  div.addEventListener('mouseleave', function() { div.style.background = 'white'; });
-                  div.addEventListener('mousedown', function(e) {
-                      e.preventDefault();
-                      input.value = item.text;
-                      facilitySelect.value = item.value;
-                      menu.style.display = 'none';
-                  });
-                  menu.appendChild(div);
-              });
-          }
-          menu.style.display = 'block';
-      }
-
-      input.addEventListener('input', function() {
-          renderMenu(this.value);
-          facilitySelect.value = '';
-          for (var i = 0; i < optionsList.length; i++) {
-              if (optionsList[i].text.toLowerCase() === this.value.toLowerCase()) {
-                  facilitySelect.value = optionsList[i].value;
-                  break;
-              }
-          }
-      });
-
-      input.addEventListener('focus', function() { renderMenu(this.value); });
-
-      input.addEventListener('blur', function() {
-          setTimeout(function() {
-              menu.style.display = 'none';
-              var typed = input.value.trim().toLowerCase();
-              for (var i = 0; i < optionsList.length; i++) {
-                  if (optionsList[i].text.toLowerCase() === typed) {
-                      input.value = optionsList[i].text;
-                      facilitySelect.value = optionsList[i].value;
-                      break;
-                  }
-              }
-          }, 200);
-      });
-
-      var originalWrapper = document.getElementById('facility-wrapper');
-      originalWrapper.appendChild(wrapper);
-      wrapper.appendChild(input);
-      wrapper.appendChild(menu);
-  }
+  /* ── 1. Facility field — now a native datalist input ────────
+     No JS autocomplete needed: the widget uses <input list="facility-suggestions">
+     and the browser's native suggestion UI handles both filtering and adding
+     a new value. The server-side form.clean_facility() resolves the typed
+     name to an existing Facility or creates a new one with needs_profiling=True. */
 
   /* ── 2. Camera button ─────────────────────────────────────── */
   document.getElementById('btn-take-photo').addEventListener('click', function(e) {

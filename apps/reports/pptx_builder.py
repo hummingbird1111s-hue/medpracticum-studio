@@ -81,6 +81,18 @@ def _strip_markup(text):
     return _sanitize_bullet(text)
 
 
+def _split_sentences(text, limit=None):
+    """
+    Split a prose block into clean, non-empty sentences.
+    Returns up to `limit` sentences if provided.
+    """
+    parts = [
+        s.strip() for s in re.split(r'(?<=[.!?])\s+', (text or '').strip())
+        if s and s.strip()
+    ]
+    return parts[:limit] if limit else parts
+
+
 # ============================================================
 # v12 — Obstacle / solution filtering for Activities & Skills slides
 # ============================================================
@@ -334,11 +346,11 @@ class PracticumPptxBuilder:
         content_blocks = [
             ('slide_intro', 'INTRODUCTION',
                 self._bullets('pptx_intro_bullets',
-                              re.split(r'(?<=[.!?])\s+', content.get('introduction', ''))),
+                              _split_sentences(content.get('introduction', ''))),
                 True),
             ('slide_facility', 'FACILITY PROFILE',
                 self._bullets('pptx_facility_bullets',
-                              re.split(r'(?<=[.!?])\s+', content.get('facility_profile', ''))),
+                              _split_sentences(content.get('facility_profile', ''))),
                 True),
             ('slide_activities', 'ACTIVITIES PERFORMED',
                 self._bullets('pptx_activities_bullets',
@@ -351,19 +363,27 @@ class PracticumPptxBuilder:
                 True),
             ('slide_challenges', 'CHALLENGES FACED',
                 self._bullets('pptx_challenges_bullets',
-                              re.split(r'(?<=[.!?])\s+', content.get('challenges', '')),
+                              _split_sentences(content.get('challenges', '')),
                               max_items=2),
                 True),
+
+            # ── FIX: Observation + Recommendation fallback now uses the real
+            #         'recommendations' key (2 sentences) instead of the dead
+            #         'facility_recs' / 'academic_recs' keys that never existed
+            #         in the report content. This yields a full 4-bullet slide:
+            #         2 observations + 2 recommendations.
             ('slide_observation', 'OBSERVATION AND RECOMMENDATION',
-                self._bullets('pptx_observation_recommendation_bullets',
-                              re.split(r'(?<=[.!?])\s+', content.get('observation', ''))[:2]
-                              + self._clean_list(content.get('facility_recs', ''))[:1]
-                              + self._clean_list(content.get('academic_recs', ''))[:1],
-                              max_items=4),
+                self._bullets(
+                    'pptx_observation_recommendation_bullets',
+                    _split_sentences(content.get('observation', ''), limit=2)
+                    + _split_sentences(content.get('recommendations', ''), limit=2),
+                    max_items=4,
+                ),
                 True),
+
             ('slide_conclusion', 'CONCLUSION',
                 self._bullets('pptx_conclusion_bullets',
-                              re.split(r'(?<=[.!?])\s+', content.get('conclusion', ''))),
+                              _split_sentences(content.get('conclusion', ''))),
                 True),
         ]
 
@@ -652,7 +672,7 @@ class PracticumPptxBuilder:
                     'items': len(items),
                     'font_size': body_size,
                     'estimated_pt': round(est_height_pt),
-                    'available_pt': round(box_height_pt),
+                    'available_pt': round(body_height_pt) if False else round(box_height_pt),
                     'overflow_pct': round(100 * (est_height_pt - box_height_pt) / box_height_pt),
                 })
         except Exception:

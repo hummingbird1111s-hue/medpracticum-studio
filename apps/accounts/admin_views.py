@@ -41,7 +41,7 @@ MESSAGE_PRESETS = [
               'Please make sure all logs and workshops are complete.')},
     {'label': '🎉 Invitation — Become an Ambassador',
      'text': ('Congratulations! We would like to invite you to join our Ambassador '
-              'Program. As an ambassador, you earn ₵2.50 for every person you refer '
+              'Program. As an ambassador, you earn ₵5.00 for every person you refer '
               'who subscribes to our service. Reply to this message for more details.')},
     {'label': '✉️ Custom request',
      'text': ('We have a personal request for you. Please reply to this message so '

@@ -17,23 +17,23 @@ class Subscription(models.Model):
         unsubscribed   → no access (default)
         pending        → user submitted a MoMo reference, waiting for admin
         subscribed     → active access, expires at `expires_at`
-        partial        → paid ₵60, first period used, waiting for next period
+        partial        → paid ₵65, first period used, waiting for next period
 
     Plans:
-        single (₵30)   → one practicum period (attachment end + 5 days)
-        double (₵60)   → both practicum periods for the level
+        single (₵35)   → one practicum period (attachment end + 5 days)
+        double (₵65)   → both practicum periods for the level
 
     Admin controls all transitions via Django admin actions. No automated
     payments — payment is manual Mobile Money, verified by the admin.
 
     Referral discount:
         Referred users (via ambassador code at signup) pay ₵5 less per plan
-        (₵25 / ₵55) on their FIRST subscription. The discount is consumed
+        (₵30 / ₵60) on their FIRST subscription. The discount is consumed
         when activate_subscription() runs — Referral.is_subscribed flips to
-        True and the ambassador earns ₵2.50.
+        True and the ambassador earns ₵5.00.
     """
-    PLAN_SINGLE = 'single'   # ₵30 — one practicum period
-    PLAN_DOUBLE = 'double'   # ₵60 — both practicum periods
+    PLAN_SINGLE = 'single'   # ₵35 — one practicum period
+    PLAN_DOUBLE = 'double'   # ₵65 — both practicum periods
 
     STATUS_UNSUBSCRIBED = 'unsubscribed'
     STATUS_PENDING      = 'pending'
@@ -41,8 +41,8 @@ class Subscription(models.Model):
     STATUS_PARTIAL      = 'partial'
 
     PLAN_CHOICES = [
-        (PLAN_SINGLE, 'Single Practicum Period (₵30)'),
-        (PLAN_DOUBLE, 'Both Practicum Periods (₵60)'),
+        (PLAN_SINGLE, 'Single Practicum Period (₵35)'),
+        (PLAN_DOUBLE, 'Both Practicum Periods (₵65)'),
     ]
     STATUS_CHOICES = [
         (STATUS_UNSUBSCRIBED, 'Unsubscribed'),
@@ -51,11 +51,11 @@ class Subscription(models.Model):
         (STATUS_PARTIAL,      'Partially subscribed (between periods)'),
     ]
 
-    PRICE_SINGLE = 30
-    PRICE_DOUBLE = 60
+    PRICE_SINGLE = 35
+    PRICE_DOUBLE = 65
 
     REFERRAL_DISCOUNT = Decimal('5.00')      # ₵5 off for referred users
-    AMBASSADOR_COMMISSION = Decimal('2.50')  # ₵2.50 to referring ambassador
+    AMBASSADOR_COMMISSION = Decimal('5.00')  # ₵5.00 to referring ambassador
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -208,7 +208,7 @@ def _maybe_credit_ambassador(user):
     """
     Fires once per referral:
       1. Marks Referral.is_subscribed = True (consumes the discount)
-      2. Credits the ambassador ₵2.50 via record_earning()
+      2. Credits the ambassador ₵5.00 via record_earning()
 
     Idempotent — a second call for the same user is a no-op.
     Never raises — a commission failure must not undo subscription activation.
@@ -317,7 +317,7 @@ def activate_subscription(user, plan=Subscription.PLAN_SINGLE, reference='',
 
 
 def mark_partial(user):
-    """Transition to 'partial' — paid ₵60, first period done, waiting for next."""
+    """Transition to 'partial' — paid ₵65, first period done, waiting for next."""
     sub, _ = Subscription.objects.get_or_create(user=user)
     sub.status = Subscription.STATUS_PARTIAL
     sub.save()

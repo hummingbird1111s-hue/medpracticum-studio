@@ -1076,8 +1076,12 @@ class PracticumReportBuilder:
             'report_title': report_title, 'course_code': course_code, 'semester': semester,
             'content': content,
 
+            # ── List projections (one bullet per item) ─────────────
             'content_skills_acquired': _clean_list_lines(content.get('skills_acquired', '')),
-            'content_lessons_learnt': _lines(content.get('lessons_learnt', '')),
+            # CHANGED: use _clean_list_lines so stray •/-/* are stripped even
+            # if the AI (or a legacy default) mixed paragraph and bullet styles.
+            'content_lessons_learnt': _clean_list_lines(content.get('lessons_learnt', '')),
+            # Kept for backward-compat with the old paragraph-based template.
             'lessons_learnt_paras': _paragraphs(content.get('lessons_learnt', '')),
             'activities_blocks': activities_blocks,
 
@@ -1478,9 +1482,27 @@ class PracticumReportBuilder:
         else:
             self._add_rich_paragraph(doc, "No formal workshop was attended during the practicum period.")
 
+        # ════════════════════════════════════════════════════════════
+        # LESSONS LEARNT — CHANGED: bullets (matches Skills Acquired)
+        # ════════════════════════════════════════════════════════════
+        # The AI prompt and local drafter now emit ONE lesson per line.
+        # The previous _paragraphs() call merged single-newline lines into
+        # one giant paragraph — so the docx showed prose while the PDF
+        # showed bullets. _clean_list_lines + 'List Bullet' fixes it.
         add_heading('LESSONS LEARNT')
-        for para in _paragraphs(content.get('lessons_learnt', '')):
-            self._add_rich_paragraph(doc, para)
+        lessons_lines = _clean_list_lines(content.get('lessons_learnt', ''))
+        if lessons_lines:
+            for line in lessons_lines:
+                self._add_rich_paragraph(doc, line, style='List Bullet')
+        else:
+            # Safety net: if lessons somehow arrives as one big paragraph,
+            # fall back to paragraph rendering instead of one huge bullet.
+            fallback_paras = _paragraphs(content.get('lessons_learnt', ''))
+            if fallback_paras:
+                for para in fallback_paras:
+                    self._add_rich_paragraph(doc, para)
+            else:
+                self._add_rich_paragraph(doc, "Lessons learnt will be updated by the student.")
 
         add_heading('OBSERVATIONS')
         if content.get('observation'):

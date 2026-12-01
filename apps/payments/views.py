@@ -28,7 +28,7 @@ def _get_referral_discount(user):
     """
     Return (discount_amount, has_discount) for a referred user.
 
-    The ₵5 discount applies while:
+    The discount applies while:
       - the user has a Referral record (was referred via a valid code)
       - their referral record has NOT yet been marked subscribed
 
@@ -45,7 +45,7 @@ def _get_referral_discount(user):
         return (ZERO, False)
     if ref.is_subscribed:
         return (ZERO, False)
-    return (Decimal('5.00'), True)
+    return (Subscription.REFERRAL_DISCOUNT, True)
 
 
 # ============================================================
@@ -186,7 +186,7 @@ def subscribe(request):
                     'Both Periods' if plan == Subscription.PLAN_DOUBLE
                     else 'Single Period'
                 )
-                discount_suffix = ' (₵5 referral discount)' if has_referral_discount else ''
+                discount_suffix = f' (₵{discount_amount:.0f} referral discount)' if has_referral_discount else ''
                 staff_msg = (
                     f'💳 {request.user.username} submitted a payment · '
                     f'{plan_label} · {amount_label}{discount_suffix} · ref {ref}'
@@ -225,7 +225,7 @@ def subscribe(request):
         'price_single': display_single,
         'price_double': display_double,
 
-        # Prices — base values (for strikethrough / "was ₵30" labels)
+        # Prices — base values (for strikethrough / "was ₵35" labels)
         'base_price_single': base_single,
         'base_price_double': base_double,
 

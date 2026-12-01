@@ -5,9 +5,13 @@ When the AI providers are unavailable (rate limit, network, quota), every
 report section must still be drafted — never raw log copy, never empty.
 
 Design:
-  * Section-level templates, not line-level — produces file-8-style prose
-  * Random variation from 2-3 templates per section → different English
-    on every regeneration without changing facts
+  * Section-level templates for prose sections
+  * Line-level bullets for lessons_learnt (one lesson per line, each
+    connecting a real skill/activity to a Health Information Management
+    principle — matches the AI prompt format exactly)
+  * 4-sentence cap for conclusion (matches the AI prompt format)
+  * Compositional randomisation → different English on every regeneration
+    without changing facts
   * All helpers (past-tense, capitalisation, unit labels) are self-contained
   * Fast: a full report is drafted in < 200 ms
 """
@@ -366,7 +370,6 @@ def _draft_activities(session):
 
     parts = []
     for unit, lines in by_unit.items():
-        # dedupe within unit
         seen, uniq = set(), []
         for l in lines:
             if l.lower() not in seen:
@@ -389,7 +392,6 @@ def _draft_skills(session):
         raw = (getattr(log, 'skills_acquired', '') or '').strip()
         if not raw:
             continue
-        # 'i registered patients and booked appointments'
         text = ' '.join(raw.split()).rstrip('.').strip()
         text = re.sub(r'^(?:i\s+(?:was able to|learnt how to|learned how to|gained)\s+)', '', text, flags=re.IGNORECASE)
         text = re.sub(r'^(?:i\s+)', '', text, flags=re.IGNORECASE)
@@ -410,7 +412,6 @@ def _draft_skills(session):
         seen.add(key)
         lines.append(line)
 
-    # fallback: derive skills from activities if none logged
     if not lines:
         for log in logs[:6]:
             raw = (getattr(log, 'activity_summary', '') or '').strip()
@@ -454,48 +455,183 @@ def _draft_workshops(session):
     return '\n\n'.join(paras)
 
 
+# ------------------------------------------------------------
+# Lessons Learnt — BULLET format (matches AI prompt v15)
+# ------------------------------------------------------------
+# Each bullet is one full sentence connecting a real skill/activity
+# in the logs to a specific Health Information Management principle.
+# The library below maps a keyword found in the logs to a pre-written,
+# natural-sounding lesson so the bullet is always grounded in the
+# student's actual work.
+
+_LESSON_OPENERS = (
+    "I learnt that",
+    "I realised that",
+    "I understood that",
+    "I came to appreciate that",
+    "I came to understand that",
+)
+
+_LESSON_PAIRS = (
+    # (keyword in log text, concept phrase, him_effect)
+    ('regist',
+     'accurate patient registration at the point of entry',
+     "directly protects the integrity of the hospital's health records"),
+
+    ('book',
+     'careful appointment scheduling',
+     "supports smooth patient flow and continuity of care"),
+
+    ('schedul',
+     'careful appointment scheduling',
+     "supports smooth patient flow and continuity of care"),
+
+    ('appoint',
+     'careful appointment scheduling',
+     "supports smooth patient flow and continuity of care"),
+
+    ('fil',
+     'proper filing and record management practices',
+     "safeguard patient information across the care pathway"),
+
+    ('retriev',
+     'proper record retrieval practices',
+     "safeguard patient information across the care pathway"),
+
+    ('archiv',
+     'proper archiving practices',
+     "preserve the integrity of patient information over time"),
+
+    ('updat',
+     'timely updating of patient records',
+     "supports accurate clinical decision-making and patient safety"),
+
+    ('verif',
+     'verifying patient information against existing records',
+     "prevents duplication and protects data quality"),
+
+    ('check',
+     'verifying patient information against existing records',
+     "prevents duplication and protects data quality"),
+
+    ('confiden',
+     'patient confidentiality',
+     "is a professional duty that every health information officer must uphold"),
+
+    ('privacy',
+     'patient confidentiality',
+     "is a professional duty that every health information officer must uphold"),
+
+    ('report',
+     'accurate compilation of hospital reports',
+     "reflects the quality of the data collected at the point of care"),
+
+    ('compil',
+     'accurate compilation of hospital reports',
+     "reflects the quality of the data collected at the point of care"),
+
+    ('lhims',
+     'using electronic health information systems',
+     "strengthens continuity of care when used correctly"),
+
+    ('hams',
+     'using electronic health information systems',
+     "strengthens continuity of care when used correctly"),
+
+    ('dhims',
+     'using electronic health information systems',
+     "strengthens continuity of care when used correctly"),
+
+    ('record',
+     'careful record management',
+     "preserves the integrity of patient information across the care pathway"),
+
+    ('claim',
+     'NHIS claims processing',
+     "supports both patient access to care and the facility's revenue cycle"),
+
+    ('insurance',
+     'NHIS claims processing',
+     "supports both patient access to care and the facility's revenue cycle"),
+
+    ('cod',
+     'medical coding for diagnoses and procedures',
+     "ensures accurate clinical documentation and health statistics"),
+)
+
+_LESSON_GENERIC = (
+    "I learnt that accurate patient data capture at registration directly protects the integrity of the hospital's health records.",
+    "I came to appreciate that patient confidentiality is a professional duty every health information officer must uphold.",
+    "I understood that classroom theory on health information management becomes practical only through supervised hands-on experience.",
+    "I realised that timely and complete data capture supports clinical decision-making and patient safety.",
+    "I came to understand that proper filing and retrieval practices safeguard patient information across the care pathway.",
+    "I realised that electronic health information systems strengthen continuity of care when used correctly.",
+)
+
+
 def _draft_lessons(session):
-    u = _user_info(session)
-    units = _units(session)
-    comps = _competencies(session)
+    """
+    Produce 4–6 bullet lines, one lesson per line.
+
+    Each bullet is one complete sentence that STARTS with a lesson opener
+    ('I learnt that' / 'I realised that' / ...) and CONNECTS a real skill
+    or activity from the logs to a specific Health Information Management
+    principle. Nothing is fabricated — matched lessons only fire when the
+    corresponding keyword appears in the student's logs or competencies,
+    and generic fallbacks are universal HIM truths.
+    """
     logs = _logs(session)
+    comps = _competencies(session)
 
-    has_challenges = any((getattr(l, 'challenges_faced', '') or '').strip() for l in logs)
-    unit_summary = (units[0][0] if len(units) == 1 else 'the various units I rotated through')
-    comp_summary = ', '.join(comps[:2]) if comps else 'accurate data capture and patient confidentiality'
+    # Build the full searchable text from skills, activities and competencies
+    signal_parts = []
+    for log in logs:
+        for field in ('skills_acquired', 'activity_summary'):
+            val = (getattr(log, field, '') or '').strip().lower()
+            if val:
+                signal_parts.append(val)
+    for c in comps:
+        if c:
+            signal_parts.append(str(c).lower())
+    signal_text = ' | '.join(signal_parts)
 
-    templates = [
-        f"The practicum at {_facility_info(session)['name']} gave me a clear picture of how "
-        f"health information work is carried out in a real hospital. Through my rotations in "
-        f"{unit_summary}, I came to appreciate that the accuracy of patient information "
-        f"recorded at the point of registration affects every subsequent stage of care — from "
-        f"booking to clinical decision-making and, ultimately, to how the facility reports on "
-        f"the services it provides. I also came to understand that confidentiality is not an "
-        f"abstract rule but a daily discipline. Classroom theory on {comp_summary} came alive "
-        f"as I saw how these principles guide practice. I leave the attachment with a stronger "
-        f"commitment to data integrity and a clearer sense of what professional practice in "
-        f"health information management demands.",
+    # Match keyword → lesson
+    bullets = []
+    seen_concepts = set()
 
-        f"My time at {_facility_info(session)['name']} deepened my understanding of how the "
-        f"principles taught in the classroom translate into hospital practice. Working in "
-        f"{unit_summary}, I learnt that accurate patient information is not just a clerical "
-        f"task — it determines the quality of care, the reliability of reports, and the trust "
-        f"that patients place in the health system. I also saw how electronic systems such as "
-        f"LHIMS support data integrity when used with care. What stood out most to me was the "
-        f"importance of confidentiality: patient records carry sensitive personal information, "
-        f"and handling them with discretion is part of the professional responsibility of every "
-        f"health information officer.",
+    pairs = list(_LESSON_PAIRS)
+    random.shuffle(pairs)
 
-        f"Reflecting on my practicum at {_facility_info(session)['name']}, I can see how the "
-        f"work in {unit_summary} bridged the gap between the theory I studied in class and the "
-        f"actual delivery of health services. Each activity — from registering patients to "
-        f"updating records and compiling reports — taught me something about the discipline "
-        f"that health information management requires. I learnt that careful attention to detail "
-        f"in data capture prevents errors later, and that confidentiality, when practised "
-        f"consistently, protects both the patient and the facility. The attachment confirmed my "
-        f"interest in the field and gave me practical confidence for future roles.",
-    ]
-    return random.choice(templates)
+    for keyword, concept, effect in pairs:
+        if keyword not in signal_text:
+            continue
+        if concept in seen_concepts:
+            continue
+        seen_concepts.add(concept)
+        opener = random.choice(_LESSON_OPENERS)
+        bullet = f"{opener} {concept} {effect}."
+        bullets.append(bullet)
+        if len(bullets) >= 5:
+            break
+
+    # Fill with universal HIM principles if we still need bullets
+    generics = list(_LESSON_GENERIC)
+    random.shuffle(generics)
+    for g in generics:
+        if len(bullets) >= 4:
+            break
+        if g.lower() not in {b.lower() for b in bullets}:
+            bullets.append(g)
+
+    # Absolute guarantee: at least 4 bullets
+    if len(bullets) < 4:
+        for g in _LESSON_GENERIC:
+            if len(bullets) >= 4:
+                break
+            if g.lower() not in {b.lower() for b in bullets}:
+                bullets.append(g)
+
+    return '\n'.join(bullets[:6])
 
 
 def _draft_observation(session):
@@ -592,28 +728,61 @@ def _draft_recommendations(session):
     return '\n\n'.join(paras)
 
 
+# ------------------------------------------------------------
+# Conclusion — EXACTLY 4 short sentences on 4 lines
+# ------------------------------------------------------------
+# Compositional randomisation: four independent "slots" each with 4
+# variants → 4 × 4 × 4 × 4 = 256 possible conclusions. This guarantees
+# that the local fallback produces different output on regeneration
+# (within the RNG's randomness), while every combination stays in the
+# 40–55 word range and covers the required four points:
+#   1. experience + facility   2. skills gained
+#   3. preparation for practice 4. thanks to staff.
+
 def _draft_conclusion(session):
     f = _facility_info(session)
-    units = _units(session)
-    unit_names = ', '.join(u[0] for u in units) if units else 'the health information units'
+    comps = _competencies(session)
+    facility = f['name']
 
-    templates = [
-        f"The practicum at {f['name']} was a valuable step in my professional development. "
-        f"Through my rotations in {unit_names}, I applied the principles of health information "
-        f"management to real hospital situations and developed practical skills in patient "
-        f"registration, records management and data reporting. The experience connected "
-        f"classroom knowledge to actual practice and gave me a clearer picture of what a career "
-        f"in this field requires. I am grateful to the staff of {f['name']} for their guidance, "
-        f"patience and support throughout the attachment.",
+    if comps:
+        skills_text = ', '.join(comps[:2])
+    else:
+        skills_text = 'patient registration, records management and data reporting'
 
-        f"My attachment at {f['name']} was both instructive and rewarding. The time I spent in "
-        f"{unit_names} allowed me to translate theory into practice and to appreciate the "
-        f"discipline required in health information work. I now feel better prepared for "
-        f"professional practice, and I leave with a stronger commitment to accuracy, "
-        f"confidentiality and data integrity. I extend my sincere thanks to the staff of "
-        f"{f['name']} for their mentorship and encouragement.",
+    sentence_1_options = [
+        f"I completed my practicum at {facility} over the attachment period.",
+        f"My attachment at {facility} was both instructive and rewarding.",
+        f"The practicum at {facility} was a valuable step in my professional growth.",
+        f"I undertook my clinical attachment at {facility} with focus and commitment.",
     ]
-    return random.choice(templates)
+
+    sentence_2_options = [
+        f"I gained practical skills in {skills_text}.",
+        f"I developed hands-on experience in {skills_text}.",
+        f"I acquired valuable practical skills in {skills_text}.",
+        f"I built practical competence in {skills_text}.",
+    ]
+
+    sentence_3_options = [
+        "The experience prepared me for professional practice in health information management.",
+        "I now feel confident to contribute to professional health information practice.",
+        "The experience connected classroom theory to real hospital practice.",
+        "I am better prepared for a career in health information management.",
+    ]
+
+    sentence_4_options = [
+        f"I sincerely thank the staff of {facility} for their guidance and support.",
+        f"I am grateful to the staff of {facility} for their mentorship and encouragement.",
+        f"I extend my sincere thanks to the staff of {facility} for their guidance.",
+        f"I thank the management and staff of {facility} for the opportunity and support.",
+    ]
+
+    return '\n'.join([
+        random.choice(sentence_1_options),
+        random.choice(sentence_2_options),
+        random.choice(sentence_3_options),
+        random.choice(sentence_4_options),
+    ])
 
 
 def _draft_abstract(session):

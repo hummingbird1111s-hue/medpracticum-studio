@@ -35,7 +35,6 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         initial=300,
     )
 
-    # ✅ NEW: optional ambassador referral code
     referral_code = forms.CharField(
         required=False,
         max_length=16,
@@ -56,7 +55,7 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         fields = (
             'first_name', 'last_name', 'username', 'email',
             'index_number', 'department', 'level', 'phone_number',
-            'referral_code',   # ✅ NEW
+            'referral_code',
         )
 
     def __init__(self, *args, **kwargs):
@@ -68,13 +67,50 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
             'Format: 0244123456 or +233244123456.'
         )
 
+        # ── ✅ Loosen username validation ────────────────────────────────
+        # Accept ANY characters the user types — no letters-only, no
+        # restricted-symbol set. The only rule we keep is uniqueness
+        # (enforced case-insensitively in clean_username below).
+        self.fields['username'].validators = []
+        self.fields['username'].help_text = (
+            "Choose any username you like. You'll use this to log in."
+        )
+        self.fields['username'].label = "Username"
+
+    def _get_validation_exclusions(self):
+        """
+        Skip the User model's UnicodeUsernameValidator during full_clean().
+        Without this, the model-level validator would still reject names
+        containing spaces or non-standard characters even though the form
+        field allows them.
+        """
+        exclude = super()._get_validation_exclusions()
+        exclude.add('username')
+        return exclude
+
+    def validate_unique(self):
+        """
+        Re-enable the model's unique check for username — we only wanted
+        to skip its *format* validators, not its uniqueness constraint.
+        This keeps the nice form-level "username already taken" error
+        instead of an IntegrityError at save time.
+        """
+        exclude = self._get_validation_exclusions()
+        exclude.discard('username')
+        try:
+            self.instance.validate_unique(exclude=exclude)
+        except forms.ValidationError as e:
+            self._update_errors(e)
+
     def clean_username(self):
         """Check for duplicate usernames case-insensitively."""
         username = self.cleaned_data.get('username')
         if username:
             cleaned_username = username.strip()
             if User.objects.filter(username__iexact=cleaned_username).exists():
-                raise forms.ValidationError("This username is already taken. Please choose another.")
+                raise forms.ValidationError(
+                    "This username is already taken. Please choose another."
+                )
             return cleaned_username
         return username
 
@@ -84,7 +120,9 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         if email:
             cleaned_email = email.strip()
             if User.objects.filter(email__iexact=cleaned_email).exists():
-                raise forms.ValidationError("An account with this email already exists.")
+                raise forms.ValidationError(
+                    "An account with this email already exists."
+                )
             return cleaned_email
         return email
 
@@ -93,7 +131,9 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         if index_number:
             cleaned_index = index_number.strip()
             if User.objects.filter(index_number__iexact=cleaned_index).exists():
-                raise forms.ValidationError("A student with this Index Number is already registered.")
+                raise forms.ValidationError(
+                    "A student with this Index Number is already registered."
+                )
             return cleaned_index
         return index_number
 
@@ -103,16 +143,17 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         if not cleaned:
             raise forms.ValidationError("Phone number is required.")
         if len(_normalize_phone(cleaned)) < 10:
-            raise forms.ValidationError("Enter a valid phone number (at least 10 digits).")
+            raise forms.ValidationError(
+                "Enter a valid phone number (at least 10 digits)."
+            )
         if User.objects.filter(phone_number=cleaned).exists():
-            raise forms.ValidationError("An account with this phone number already exists.")
+            raise forms.ValidationError(
+                "An account with this phone number already exists."
+            )
         return cleaned
 
     def clean_referral_code(self):
-        """
-        Validate the optional ambassador code. Lazy import to avoid a
-        circular import while apps are still loading.
-        """
+        """Validate the optional ambassador code."""
         code = (self.cleaned_data.get('referral_code') or '').strip().upper()
         if not code:
             return ''
@@ -153,7 +194,6 @@ class LoginForm(StyledFormMixin, AuthenticationForm):
             if User.objects.filter(username=username).exists():
                 return super().clean()
 
-            # Try email (case-insensitive), then phone, then username (case-insensitive)
             phone = _normalize_phone(username)
             candidates = [{'email__iexact': username}]
             if phone:
@@ -231,7 +271,7 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = (
-            'username',                    # ✅ NEW: allow editing own username
+            'username',
             'first_name', 'last_name', 'email',
             'phone_number', 'level', 'department',
             'index_number',
@@ -241,9 +281,10 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
 
-        # ✅ NEW: friendlier help text than Django's default for the username field
+        # ── ✅ Loosen username validation (same policy as registration) ──
+        self.fields['username'].validators = []
         self.fields['username'].help_text = (
-            'You log in with this. Letters, digits, and @/./+/-/_ only.'
+            "You log in with this. Choose anything you like."
         )
 
         self.fields['level'].widget = forms.Select(
@@ -263,7 +304,21 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
                 'Contact an administrator if your department needs to change.'
             )
 
-    # ✅ NEW: case-insensitive uniqueness check that excludes the current user
+    def _get_validation_exclusions(self):
+        """Skip the User model's UnicodeUsernameValidator during full_clean()."""
+        exclude = super()._get_validation_exclusions()
+        exclude.add('username')
+        return exclude
+
+    def validate_unique(self):
+        """Keep username uniqueness enforced (only skip its format validators)."""
+        exclude = self._get_validation_exclusions()
+        exclude.discard('username')
+        try:
+            self.instance.validate_unique(exclude=exclude)
+        except forms.ValidationError as e:
+            self._update_errors(e)
+
     def clean_username(self):
         """
         Prevent two users from claiming the same username — but exclude
@@ -283,7 +338,6 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
         email = (self.cleaned_data.get('email') or '').strip()
         if not email:
             return email
-        # Exclude the current user's ID so they can save without changing their email
         qs = User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk)
         if qs.exists():
             raise forms.ValidationError(
@@ -293,10 +347,6 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
         return email
 
     def clean_index_number(self):
-        """
-        Prevent two users from claiming the same index number — but exclude
-        THIS user's pk so an unchanged save passes.
-        """
         index_number = (self.cleaned_data.get('index_number') or '').strip()
         if not index_number:
             return index_number

@@ -163,7 +163,19 @@
     text-align: justify;
   }
 
-  /* ============= LESSONS (v10: paragraphs, not bullets) ============= */
+  /* ============= LESSONS LEARNT (v15: now BULLETS, matching Skills Acquired) ============= */
+  .ai-content .lesson-bullets {
+    margin-top: 0;
+    margin-bottom: 1.2em;
+    padding-left: 20px;
+    list-style: disc;
+  }
+  .ai-content .lesson-bullets li {
+    margin-bottom: 8px;
+    text-align: justify;
+  }
+
+  /* Kept for the rare fallback where the builder only supplies raw prose */
   .ai-content .lesson-para {
     margin-bottom: 0.8em;
     text-align: justify;
@@ -398,14 +410,25 @@
 
   <!-- ============================================================
        LESSONS LEARNT
-       v10: paragraphs, NOT bullets. Each lesson paragraph block is its own <p>.
+       v15: now BULLETS (matching Skills Acquired), because the AI prompt
+       and local drafter were changed to emit one lesson per line.
+         - 'content_lessons_learnt'  → pre-split list of bullet strings
+         - 'lessons_learnt_paras'    → legacy paragraph split (kept as fallback)
        ============================================================ -->
   <h1 id="ch6" class="chapter-title">Lessons Learnt</h1>
   <div class="ai-content">
-    {% if lessons_learnt_paras %}
-      {% for para in lessons_learnt_paras %}
-        <p class="lesson-para">{{ para|safe }}</p>
-      {% endfor %}
+    {% if content_lessons_learnt %}
+      <ul class="lesson-bullets">
+        {% for line in content_lessons_learnt %}
+          <li>{{ line|safe }}</li>
+        {% endfor %}
+      </ul>
+    {% elif lessons_learnt_paras %}
+      <ul class="lesson-bullets">
+        {% for para in lessons_learnt_paras %}
+          <li>{{ para|safe }}</li>
+        {% endfor %}
+      </ul>
     {% else %}
       <p class="lesson-para">Lessons learnt will be updated by the student.</p>
     {% endif %}

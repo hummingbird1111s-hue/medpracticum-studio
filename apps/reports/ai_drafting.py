@@ -1,22 +1,20 @@
 """
 AI drafting with per-section local fallback and serialized calls.
 
-v14 (Phase A — timing + fallback)
----------------------------------
-* AI calls are SERIALIZED (one at a time, with a configurable delay) instead
-  of parallel, so rate-limit windows are respected.
-* When AI fails for a section, the LOCAL DRAFTER fills it — no section is ever
-  raw log copy, no section is ever empty.
-* Per-section temperature varies prose sections so regenerations differ.
-* Returns `_section_status` {key: 'ai'|'local'} so the UI can show what was
-  AI-drafted vs what was locally drafted, and can offer a one-click retry.
-* `retry_keys` param → retry only the sections the user chose to re-try.
+v15 (Phase C — unique intros + bulleted lessons + short conclusions)
+--------------------------------------------------------------------
+* Introduction uses 6 rotating structural variants + seed jitter + a
+  regeneration-ban block so EVERY user gets a distinct opening/sentence
+  flow and every regeneration produces a fresh draft.
+* Lessons Learnt is now a BULLET section (same layout as Skills Acquired).
+* Conclusion is capped at 4 sentences / 40–55 words on 4 tight lines.
 
-Unchanged from v13:
-* Prompts (DRAFT_SECTIONS, PPTX_DRAFT_SECTIONS, _COMMON_RULES, ...)
-* All text polish helpers
-* _build_context, source_fingerprint, refine_user_content
-* draft_presentation_with_ai (still parallel — separate phase)
+Carried forward from v14:
+* AI calls SERIALISED with delay (rate-limit safe).
+* Per-section local fallback — no section is ever empty or raw log copy.
+* Per-section temperature varies prose on regeneration.
+* _section_status {key: 'ai'|'local'} for UI retry.
+* retry_keys param → retry only selected sections.
 """
 
 import concurrent.futures as cf
@@ -24,6 +22,7 @@ import hashlib
 import json
 import logging
 import os
+import random
 import re
 import time
 
@@ -36,8 +35,8 @@ from . import ai_gateway
 logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = 'v15'
-DEFAULT_MAX_SECONDS = 120           # raised from 90 — serial takes longer
-DEFAULT_INTER_CALL_DELAY = 0.8      # seconds between AI calls (rate-limit safe)
+DEFAULT_MAX_SECONDS = 120
+DEFAULT_INTER_CALL_DELAY = 0.8
 
 
 # ============================================================
@@ -74,18 +73,124 @@ _STYLE_EXAMPLES_NOTE = (
 )
 
 
+# ============================================================
+# Introduction structural variants (hardened uniqueness)
+# ============================================================
+
+_INTRO_VARIANTS = [
+    # 0 — start with self
+    ("Write ONE paragraph of 80 to 130 words. OPEN with your name, level and "
+     "department, for example 'I am Ama Mensah, a Level 100 Health Information "
+     "Management student.' Then state the facility name and location, the period, "
+     "the units you worked in, and the practical areas from your competency areas. "
+     "End with one sentence stating the work was carried out under the support and "
+     "supervision of the staff."),
+
+    # 1 — start with facility
+    ("Write ONE paragraph of 80 to 130 words. OPEN with the facility and its "
+     "location, for example 'My attachment took place at Example Hospital, a "
+     "district hospital in the Central Region.' Then introduce yourself (name, "
+     "level, department), the period, the units you rotated through, and the "
+     "practical areas from your competency areas. End with a sentence thanking the "
+     "staff for their supervision."),
+
+    # 2 — start with purpose
+    ("Write ONE paragraph of 80 to 130 words. OPEN with the purpose of the "
+     "attachment, for example 'The purpose of my practicum was to apply Health "
+     "Information Management theory in a real clinical setting.' Then name "
+     "yourself, the facility and location, the period, the units you worked in, "
+     "and the practical areas from your competency areas. End with a sentence on "
+     "the support you received from staff."),
+
+    # 3 — start with period
+    ("Write ONE paragraph of 80 to 130 words. OPEN with the period of the "
+     "attachment, for example 'From January to February 2026, I completed my "
+     "clinical attachment at Example Hospital.' Then introduce yourself, the "
+     "facility location, the units you worked in, and the practical areas from "
+     "your competency areas. End with a sentence acknowledging the staff's "
+     "supervision."),
+
+    # 4 — start with units
+    ("Write ONE paragraph of 80 to 130 words. OPEN with the units you rotated "
+     "through, for example 'During my practicum at Example Hospital, I rotated "
+     "through the Records Unit, the OPD and the RCH Unit.' Then introduce "
+     "yourself, the facility location, the period, and the practical areas from "
+     "your competency areas. End with a sentence on the supervision received."),
+
+    # 5 — start with a defining statement
+    ("Write ONE paragraph of 80 to 130 words. OPEN with a one-sentence framing "
+     "statement about the practicum as a bridge between classroom theory and "
+     "hospital practice. Then introduce yourself (name, level, department), the "
+     "facility and location, the period, the units you worked in, and the "
+     "practical areas from your competency areas. End with a sentence on the "
+     "support of the staff."),
+]
+
+
+def _pick_intro_variant(session, previous_intro=''):
+    """Choose a structural variant; avoid repeating the previous opener."""
+    if not previous_intro:
+        return random.choice(_INTRO_VARIANTS)
+
+    prev = previous_intro.strip().lower()
+    head = prev[:120]
+
+    skip = set()
+    if head.startswith('i am ') or 'my name is' in prev[:80]:
+        skip.add(0)
+    if 'my attachment took place' in prev[:120] or 'attachment was at' in prev[:120]:
+        skip.add(1)
+    if 'the purpose of my practicum' in prev[:120] or 'purpose of this attachment' in prev[:120]:
+        skip.add(2)
+    if re.match(r'^(from|between)\s+\w+\s+(to|and)\s', prev):
+        skip.add(3)
+    if 'i rotated through' in prev[:120] or 'rotated through the' in prev[:120]:
+        skip.add(4)
+
+    candidates = [v for i, v in enumerate(_INTRO_VARIANTS) if i not in skip] or list(_INTRO_VARIANTS)
+    return random.choice(candidates)
+
+
+def _intro_uniqueness_block(previous_intro=''):
+    """Force different sampling + ban repeated openings/sentences."""
+    parts = []
+    parts.append(f"[uniqueness-seed: {random.randint(10000, 99999)}]")
+
+    if previous_intro:
+        words = previous_intro.split()
+        if len(words) >= 6:
+            opening = ' '.join(words[:6])
+            prev_sentences = [
+                s.strip()[:70] for s in re.split(r'[.!?]', previous_intro)
+                if len(s.strip()) > 15
+            ][:3]
+            block = (
+                f"REGENERATION - CRITICAL: The previous draft of this section "
+                f"began with '{opening}'. Your new draft MUST start with a "
+                f"COMPLETELY DIFFERENT opening phrase and use different sentence "
+                f"structure. Do NOT reuse any of these sentences: "
+                f"{' | '.join(prev_sentences) if prev_sentences else '(none)'}"
+            )
+            parts.append(block)
+
+    parts.append(
+        "SENTENCE VARIETY: deliberately vary sentence length (short and long). "
+        "Avoid starting more than one sentence with the same word. Do NOT use "
+        "stock phrases such as 'In this regard', 'Furthermore', 'Moreover', "
+        "'It is worth noting that', 'Through this experience', "
+        "'In the context of this attachment'."
+    )
+    return '\n'.join(parts)
+
+
+# ============================================================
+# Section prompts
+# ============================================================
+
 DRAFT_SECTIONS = [
-    ('introduction', 'Introduction',
-     "Write ONE paragraph of 80 to 130 words. Say who you are (name, level and "
-     "department), where you did the attachment (facility name and location), the "
-     "period, the units you worked in, and the practical areas you gained experience "
-     "in (take these from the competency areas). End with one sentence saying the "
-     "work was carried out with the support and supervision of the staff.\n"
-     + _STYLE_EXAMPLES_NOTE +
-     "Style example: 'I am Ama Mensah, a Level 100 Health Information Management "
-     "student. I undertook my second semester clinical attachment at Example Hospital. "
-     "The practicum gave me practical experience in patient registration, appointment "
-     "booking and the use of LHIMS.'"),
+    # introduction — instruction is REPLACED at call time with a variant.
+    # The value here is a fallback if _pick_intro_variant is bypassed.
+    ('introduction', 'Introduction', _INTRO_VARIANTS[0]),
 
     ('activities_performed', 'Activities Performed',
      "Write the activities as BULLET LINES grouped under plain UNIT HEADINGS, "
@@ -132,17 +237,24 @@ DRAFT_SECTIONS = [
      "workshop was attended and that you received practical guidance from the staff "
      "while working."),
 
+    # ── Lessons Learnt is now BULLETS ──────────────────────
     ('lessons_learnt', 'Lessons Learnt',
-     "Write 1 or 2 paragraphs (100 to 170 words in total). Explain in clear detail "
-     "what you learnt from your experience: connect your activities, the skills you "
-     "acquired and any workshops to Health Information Management principles such as "
-     "accurate data capture at registration, patient confidentiality, record "
-     "integrity, the value of electronic systems, and how classroom theory applies in "
-     "the hospital. Do not list or restate the activities.\n"
+     "Write 4 to 6 BULLET LINES, one lesson per line. Each bullet is ONE sentence "
+     "of 10 to 22 words that starts with 'I learnt that', 'I realised that', "
+     "'I understood that' or 'I came to appreciate that' (vary the openers). "
+     "Each bullet must CONNECT a real activity or skill from the logs to a "
+     "Health Information Management principle such as accurate data capture at "
+     "registration, patient confidentiality, record integrity, the value of "
+     "electronic health information systems, or how classroom theory applies in "
+     "the hospital. Do NOT restate activities or skills - state what you gained "
+     "from them. Every bullet must trace back to a real event in the logs.\n"
+     "Output ONLY the bullet lines, ONE per line, no bullet symbols, no numbering, "
+     "no introduction, no closing sentence, no obstacles.\n"
      + _STYLE_EXAMPLES_NOTE +
-     "Style example: 'The practicum helped me to understand how electronic health "
-     "information systems are used in the hospital. I learnt that accurate patient "
-     "information is important for proper service delivery and record keeping.'"),
+     "Style examples: 'I learnt that accurate patient data capture at registration "
+     "directly protects the integrity of the hospital's health records.' / "
+     "'I came to appreciate that patient confidentiality is a duty every health "
+     "information officer carries into every task.'"),
 
     ('observation', 'Observations',
      "Write 1 or 2 short paragraphs (80 to 140 words in total) describing HOW the "
@@ -172,11 +284,20 @@ DRAFT_SECTIONS = [
      "internet connectivity and enough computers for the Health Information "
      "Department.'"),
 
+    # ── Conclusion is hard-capped at 4 short sentences ─
     ('conclusion', 'Conclusion',
-     "Write 1 or 2 paragraphs (90 to 150 words in total). Summarise the experience "
-     "(facility, units, main skills), say how it prepared you for professional "
-     "practice and connected classroom knowledge to the hospital, and end with "
-     "thanks to the staff of the facility for their guidance and support."),
+     "Write EXACTLY 4 SHORT SENTENCES on FOUR lines (total 40 to 55 words, never "
+     "more than 4 lines). The four sentences must:\n"
+     "  (1) summarise the experience and the facility,\n"
+     "  (2) name the main skills you gained,\n"
+     "  (3) state how the practicum prepared you for professional practice,\n"
+     "  (4) thank the staff of the facility for their guidance.\n"
+     "Each line is one complete, grammatically correct, first-person English "
+     "sentence. Do NOT write a flowing paragraph. Do NOT merge two points into one "
+     "sentence. Do NOT add a fifth sentence. Do NOT use filler.\n"
+     + _STYLE_EXAMPLES_NOTE +
+     "Style example line 1: 'I completed my practicum at Example Hospital over a "
+     "period of eight weeks.'"),
 
     ('abstract', 'Abstract',
      "Write ONE academic paragraph of 90 to 130 words in the THIRD person "
@@ -190,17 +311,23 @@ DRAFT_SECTIONS = [
 ]
 
 
+# ── lessons_learnt moved into _BULLET_KEYS ───────────────
+# (conclusion is still listed in _PROSE_KEYS so its fallback never becomes
+#  a no-op — the dedicated branch in finalize_section() runs FIRST though.)
 _PROSE_KEYS = frozenset({
-    'introduction', 'workshops', 'lessons_learnt', 'observation', 'observations',
+    'introduction', 'workshops', 'observation', 'observations',
     'challenges', 'recommendations', 'conclusion', 'abstract', 'acknowledgments',
     'facility_profile',
 })
-_BULLET_KEYS = frozenset({'skills_acquired'})
+_BULLET_KEYS = frozenset({'skills_acquired', 'lessons_learnt'})
 
 _SECTION_MAX_TOKENS = {
     'activities_performed': 1100,
     'skills_acquired': 600,
+    'lessons_learnt': 400,
     'abstract': 400,
+    'conclusion': 300,
+    'introduction': 500,
 }
 _DEFAULT_MAX_TOKENS = 700
 
@@ -209,27 +336,25 @@ _SECTION_FLOORS = {
     'activities_performed': 40,
     'skills_acquired': 40,
     'workshops': 25,
-    'lessons_learnt': 70,
+    'lessons_learnt': 40,
     'observation': 50,
     'challenges': 25,
     'recommendations': 50,
-    'conclusion': 60,
+    'conclusion': 30,
     'abstract': 60,
     'acknowledgments': 40,
 }
 
-# Per-section temperature: high for prose that should vary on regeneration,
-# low for factual sections that must stay stable.
 _SECTION_TEMPERATURE = {
-    'introduction':         0.75,
+    'introduction':         0.88,
     'activities_performed': 0.50,
     'skills_acquired':      0.60,
     'workshops':            0.50,
-    'lessons_learnt':       0.80,
+    'lessons_learnt':       0.75,
     'observation':          0.75,
     'challenges':           0.60,
     'recommendations':      0.70,
-    'conclusion':           0.75,
+    'conclusion':           0.85,
     'abstract':             0.70,
     'acknowledgments':      0.60,
 }
@@ -241,26 +366,22 @@ _BUDGET_DISTRIBUTION = {
     'activities_performed':  0.150,
     'skills_acquired':       0.090,
     'workshops':             0.030,
-    'lessons_learnt':        0.090,
+    'lessons_learnt':        0.070,
     'observation':           0.080,
     'challenges':            0.075,
     'recommendations':       0.075,
-    'conclusion':            0.055,
+    'conclusion':            0.035,
 }
 
 
 # ============================================================
-# Presentation drafting (unchanged from v13)
+# Presentation drafting
 # ============================================================
 
 PPTX_SLIDE_TITLES = (
-    'Introduction',
-    'Facility Profile',
-    'Activities Performed',
-    'Skills Acquired',
-    'Challenges Faced',
-    'Observation and Recommendation',
-    'Conclusion',
+    'Introduction', 'Facility Profile', 'Activities Performed',
+    'Skills Acquired', 'Challenges Faced',
+    'Observation and Recommendation', 'Conclusion',
 )
 
 _PPTX_RULES = (
@@ -286,45 +407,36 @@ PPTX_DRAFT_SECTIONS = [
      "the purpose of the attachment, the facility name and location, and the units "
      "worked in.\n"
      "Style example: 'Completed a one month attachment at Example Hospital'"),
-
     ('pptx_facility_bullets', 'Slide: Facility Profile',
      "Write 3 bullets, each 12 words or fewer, describing the FACILITY (not the "
      "student): type and location, main role or services, and how it uses health "
-     "information systems. Use only the FACILITY facts in the data. Do not use "
-     "'I'."),
-
+     "information systems. Use only the FACILITY facts in the data. Do not use 'I'."),
     ('pptx_activities_bullets', 'Slide: Activities Performed',
      "Write 4 to 6 bullets, each 10 words or fewer, in the form 'Unit: key "
      "activity' using ONLY the ACTIVITY entries of the logs.\n"
      "Style example: 'Records: registered new patients in LHIMS'"),
-
     ('pptx_skills_bullets', 'Slide: Skills Acquired',
      "Write 4 or 5 bullets, each 8 words or fewer, naming skills gained from the "
      "logged activities.\n"
      "Style example: 'Patient registration using LHIMS'"),
-
     ('pptx_challenges_bullets', 'Slide: Challenges Faced',
      "Write 1 to 3 bullets, each 12 words or fewer, one per distinct CHALLENGE in "
      "the logs, in clean English. If the logs record no challenge, write one bullet: "
      "'No major challenges were recorded'. Challenges only: no activities and no "
      "solutions."),
-
     ('pptx_observation_recommendation_bullets', 'Slide: Observation and Recommendation',
      "Write exactly 4 bullets, each 14 words or fewer. The first 2 are observations "
      "about workflows, staff support or record systems (from the OBSERVATION text). "
      "The last 2 are actionable recommendations for the facility or the College "
      "(from the RECOMMENDATIONS text)."),
-
     ('pptx_conclusion_bullets', 'Slide: Conclusion',
      "Write 3 bullets, each 12 words or fewer, in the first person and past tense: "
      "the overall experience, the key skills or lesson gained, and readiness for "
      "professional practice."),
-
     ('pptx_speaker_notes', 'Speaker Notes for All Slides',
      "Write 2 short sentences of speaker notes (what the presenter says aloud) for "
      "each of these 7 slides, using EXACTLY these slide names, one slide per line, "
-     "in this order: "
-     + ', '.join(PPTX_SLIDE_TITLES) + ".\n"
+     "in this order: " + ', '.join(PPTX_SLIDE_TITLES) + ".\n"
      "Format of each line: 'Slide Name: sentence one. sentence two.'\n"
      "Exactly 7 lines. No bullets, no markdown."),
 ]
@@ -341,7 +453,7 @@ _PPTX_MAX_BULLETS = {
 
 
 # ============================================================
-# Quality enforcement constants (unchanged)
+# Quality enforcement constants
 # ============================================================
 
 _VERBATIM_NGRAM_SIZE = 7
@@ -396,7 +508,7 @@ _LOWER_I_RE = re.compile(r'\bi\b')
 
 
 # ============================================================
-# Text polish helpers (unchanged — re-exported for services.py)
+# Text polish helpers
 # ============================================================
 
 def _polish_english(text):
@@ -441,7 +553,7 @@ def fallback_activity_line(raw):
 
 
 def fallback_skill_line(raw):
-    return local_drafter._draft_skills.__wrapped__ if False else _fallback_skill_line_impl(raw)
+    return _fallback_skill_line_impl(raw)
 
 
 def _fallback_skill_line_impl(raw):
@@ -458,29 +570,66 @@ def _fallback_skill_line_impl(raw):
     return _ensure_period(f"I learnt about {text[0].lower() + text[1:]}")
 
 
-def fallback_lessons_text(skill_lines):
-    phrases = []
+def fallback_lessons_bullets(skill_lines, comp_areas=None):
+    """
+    Produce bullet-format lessons from the skill lines and competency areas.
+    Each bullet connects one skill to a Health Information Management principle.
+    """
+    bullets = []
+    seen = set()
+
     for line in skill_lines or []:
-        m = re.match(r'^I learnt how to\s+(.*?)\.?$', (line or '').strip(), flags=re.IGNORECASE)
-        if m and m.group(1):
-            phrases.append(m.group(1).strip())
-    para = (
-        "The practicum helped me to understand how health information work is carried "
-        "out in a real hospital and how the knowledge gained in the classroom is "
-        "applied in practice."
-    )
-    if phrases:
-        shown = phrases[:3]
-        joined = shown[0] if len(shown) == 1 else ', '.join(shown[:-1]) + ' and ' + shown[-1]
-        para += f" In practice, I learnt how to {joined}."
-    para += (
-        " I also learnt that accurate patient information is important for proper "
-        "service delivery and record keeping."
-    )
-    return para
+        m = re.match(r'^I learnt (?:how to|to)\s+(.*?)\.?$', (line or '').strip(), re.IGNORECASE)
+        if not m or not m.group(1):
+            continue
+        skill = m.group(1).strip()
+        key = skill.lower()[:40]
+        if key in seen:
+            continue
+        seen.add(key)
+        bullet = _ensure_period(
+            f"I learnt that {skill} is important for accurate patient records"
+        )
+        bullets.append(bullet)
+        if len(bullets) >= 3:
+            break
+
+    if comp_areas:
+        for area in comp_areas[:2]:
+            area_clean = ' '.join((area or '').split()).strip().rstrip('.')
+            if not area_clean:
+                continue
+            key = area_clean.lower()[:40]
+            if key in seen:
+                continue
+            seen.add(key)
+            bullets.append(_ensure_period(
+                f"I came to appreciate that {area_clean[0].lower() + area_clean[1:]} "
+                f"is central to quality health information management"
+            ))
+            if len(bullets) >= 5:
+                break
+
+    if not bullets:
+        bullets = [
+            "I learnt that accurate patient data capture at registration protects the "
+            "integrity of the hospital's health records.",
+            "I came to appreciate that patient confidentiality is a duty every health "
+            "information officer carries into every task.",
+            "I understood that electronic health information systems improve continuity "
+            "of care when used correctly.",
+            "I realised that classroom theory becomes practical only through supervised "
+            "hands-on hospital work.",
+        ]
+    return '\n'.join(bullets[:6])
 
 
-# ---------------- unit canonicalisation (delegates to local_drafter) ----------------
+# Kept for backward compatibility
+def fallback_lessons_text(skill_lines):
+    return fallback_lessons_bullets(skill_lines).replace('\n', ' ')
+
+
+# ---------------- unit canonicalisation ----------------
 
 def canonical_unit_key(name):
     return local_drafter._canonical_unit_key(name)
@@ -491,7 +640,7 @@ def canonical_unit_label(name):
 
 
 # ============================================================
-# Structure normalisers (unchanged)
+# Structure normalisers
 # ============================================================
 
 _UNICODE_FIXES = {
@@ -591,7 +740,7 @@ def _normalize_prose(text):
 
 
 def _strip_obstacle_content(text, section_key):
-    if section_key not in ('activities_performed', 'skills_acquired'):
+    if section_key not in ('activities_performed', 'skills_acquired', 'lessons_learnt'):
         return text, []
     if not text:
         return text, []
@@ -654,13 +803,22 @@ def finalize_section(key, text, fallback_unit='', section_title=''):
         return _normalize_activities(text, fallback_unit)
     if key in _BULLET_KEYS:
         return _normalize_bullets(text)
+    # ── PATCH B: conclusion must stay as ≤4 tight lines (single newlines),
+    #    never converted to blank-line-separated paragraphs.
+    if key == 'conclusion':
+        lines = [
+            _ensure_period(_capitalise_first(l.strip()))
+            for l in text.splitlines()
+            if l.strip()
+        ]
+        return '\n'.join(lines[:4])
     if key in _PROSE_KEYS:
         return _normalize_prose(text)
     return text.strip()
 
 
 # ============================================================
-# AI client (temperature now configurable)
+# AI client
 # ============================================================
 
 def _ai_setting(name, default=None):
@@ -699,7 +857,7 @@ def _http_json(url, headers, payload, timeout):
             continue
         if resp.status_code in (429, 500, 502, 503, 529) and attempt == 0:
             logger.warning('AI HTTP %s — retrying once after 5s', resp.status_code)
-            time.sleep(5.0)   # raised from 2.0 — gives 429 windows time to reset
+            time.sleep(5.0)
             continue
         if resp.status_code >= 400:
             logger.error('AI HTTP %s: %s', resp.status_code, resp.text[:300])
@@ -715,7 +873,6 @@ def _http_json(url, headers, payload, timeout):
 
 
 def _call_ai(prompt, max_tokens=None, temperature=None):
-    """Send one prompt, return the reply text or None. Temperature defaults per section caller."""
     max_tokens = max_tokens or _DEFAULT_MAX_TOKENS
     if temperature is None:
         temperature = _DEFAULT_TEMPERATURE
@@ -813,7 +970,7 @@ def _call_ai(prompt, max_tokens=None, temperature=None):
 
 
 # ============================================================
-# Student-data context (unchanged)
+# Student-data context
 # ============================================================
 
 def _clean_workshop_topic(text):
@@ -851,9 +1008,14 @@ def _build_context(session, include_report=False):
         lines.append(f"FACILITY TYPE: {getattr(facility, 'facility_type', '')}")
         lines.append(f"FACILITY LOCATION: {getattr(facility, 'district', '')}, "
                      f"{getattr(facility, 'region', '')} Region, Ghana")
-        for attr, label in (('history_and_background', 'FACILITY BACKGROUND'),
-                            ('vision_mission', 'FACILITY VISION AND MISSION'),
-                            ('organogram_description', 'FACILITY STRUCTURE')):
+        for attr, label in (
+            ('history_and_background', 'FACILITY BACKGROUND'),
+            ('vision_mission', 'FACILITY VISION AND MISSION'),
+            ('organogram_description', 'FACILITY STRUCTURE'),
+            # AI-profiled facility data flows in automatically when present
+            ('departments_text', 'FACILITY DEPARTMENTS'),
+            ('services_offered_text', 'FACILITY SERVICES'),
+        ):
             val = (getattr(facility, attr, '') or '').strip()
             if val:
                 lines.append(f"{label}: {val[:600]}")
@@ -866,17 +1028,20 @@ def _build_context(session, include_report=False):
 
     units = _session_units(session)
     if units:
-        lines.append("UNITS ROTATED: " + '; '.join(f"{u} ({d} day{'s' if d != 1 else ''})" for u, d in units))
+        lines.append("UNITS ROTATED: " + '; '.join(
+            f"{u} ({d} day{'s' if d != 1 else ''})" for u, d in units))
 
     logs = list(session.daily_logs.filter(is_deleted=False).order_by('date'))
     if logs:
         lines.append("\nDAILY LOGS:")
     for i, log in enumerate(logs, start=1):
         parts = [f"Log {i} | {_fmt_date(log.date)} | UNIT: {canonical_unit_label(log.unit_sub_department or '')}"]
-        for attr, label in (('activity_summary', 'ACTIVITY'),
-                            ('skills_acquired', 'SKILL'),
-                            ('challenges_faced', 'CHALLENGE'),
-                            ('solutions_applied', 'SOLUTION')):
+        for attr, label in (
+            ('activity_summary', 'ACTIVITY'),
+            ('skills_acquired', 'SKILL'),
+            ('challenges_faced', 'CHALLENGE'),
+            ('solutions_applied', 'SOLUTION'),
+        ):
             val = (getattr(log, attr, '') or '').strip()
             if val:
                 parts.append(f"{label}: {val}")
@@ -891,8 +1056,7 @@ def _build_context(session, include_report=False):
         for w in workshops:
             lines.append(
                 f"{_fmt_date(w.date)} | TYPE: {(getattr(w, 'type', '') or '').strip() or 'session'} "
-                f"| TOPIC: {_clean_workshop_topic(getattr(w, 'activity', ''))}"
-            )
+                f"| TOPIC: {_clean_workshop_topic(getattr(w, 'activity', ''))}")
     else:
         lines.append("\nWORKSHOPS: none recorded")
 
@@ -911,10 +1075,12 @@ def _build_context(session, include_report=False):
             content = (report.content or {}) if report else {}
         except Exception:
             content = {}
-        for key, label in (('observation', 'OBSERVATION'),
-                           ('recommendations', 'RECOMMENDATIONS'),
-                           ('challenges', 'REPORT CHALLENGES'),
-                           ('conclusion', 'REPORT CONCLUSION')):
+        for key, label in (
+            ('observation', 'OBSERVATION'),
+            ('recommendations', 'RECOMMENDATIONS'),
+            ('challenges', 'REPORT CHALLENGES'),
+            ('conclusion', 'REPORT CONCLUSION'),
+        ):
             val = (content.get(key) or '').strip()
             if val:
                 lines.append(f"\n{label} (from the written report):\n{val[:1200]}")
@@ -923,7 +1089,7 @@ def _build_context(session, include_report=False):
 
 
 # ============================================================
-# Fingerprint + quality gates (unchanged)
+# Fingerprint + quality gates
 # ============================================================
 
 def source_fingerprint(session):
@@ -931,11 +1097,8 @@ def source_fingerprint(session):
         logs = list(session.daily_logs.filter(is_deleted=False).order_by('date'))
         competencies = list(session.competencies.values_list('text', flat=True))
         workshops = [
-            {
-                'date': str(w.date),
-                'activity': w.activity or '',
-                'type': getattr(w, 'type', '') or '',
-            }
+            {'date': str(w.date), 'activity': w.activity or '',
+             'type': getattr(w, 'type', '') or ''}
             for w in session.workshops.all().order_by('date')
         ]
         payload = {
@@ -1029,6 +1192,12 @@ def _quality_issues(section_key, text, log_ngrams, min_word_floor=0, max_word=0)
         issues.append(('bad_structure',
                        'needs a unit heading line followed by activity lines'))
 
+    # conclusion must be <= 4 lines
+    if section_key == 'conclusion':
+        line_count = len([l for l in text.splitlines() if l.strip()])
+        if line_count > 4:
+            issues.append(('too_long', f'{line_count} lines (max 4)'))
+
     return issues
 
 
@@ -1115,10 +1284,13 @@ def _section_prompt(title, instruction, context, extras):
 # ============================================================
 
 def _draft_one_section(
-    session, key, title, instruction, context, extras, budgets, log_ngrams, fallback_unit,
+    session, key, title, instruction, context, extras, budgets, log_ngrams,
+    fallback_unit, previous_text='',
 ):
     """
     Try AI for one section; fall back to local drafter on ANY failure.
+    For 'introduction' the instruction is replaced with a structural
+    variant and a uniqueness block (seed + regen-ban) is appended to extras.
     Returns (text, source) where source is 'ai' or 'local'.
     """
     budget = budgets.get(key, 0)
@@ -1126,6 +1298,20 @@ def _draft_one_section(
     if budget:
         hint = (f"LENGTH: aim for roughly {int(budget * 0.8)} to {int(budget * 1.2)} "
                 f"words, no more than the source material supports.\n")
+
+    # ---- Introduction: rotate variant + append uniqueness block ----
+    if key == 'introduction':
+        instruction = _pick_intro_variant(session, previous_intro=previous_text)
+        extras = _intro_uniqueness_block(previous_text) + '\n' + extras
+    elif previous_text and key in ('lessons_learnt', 'conclusion', 'abstract'):
+        opening_words = ' '.join(previous_text.split()[:8])
+        if opening_words:
+            extras = extras + (
+                f"\nREGENERATION RULE: The previous draft started with "
+                f"'{opening_words}'. Do not start your new draft the same way - "
+                f"use different opening words and different sentence flow."
+            )
+
     prompt = _section_prompt(title, instruction, context, extras + hint)
     max_tokens = _SECTION_MAX_TOKENS.get(key, _DEFAULT_MAX_TOKENS)
     floor = _SECTION_FLOORS.get(key, 0)
@@ -1144,7 +1330,6 @@ def _draft_one_section(
                   if i[0] != 'too_long']
         if text and not issues:
             return text, 'ai'
-        # Quality retry once (only if we still have a valid text to fall back on)
         retry_reply = _call_ai(
             _build_retry_prompt(prompt, title, issues),
             max_tokens=max_tokens,
@@ -1161,10 +1346,20 @@ def _draft_one_section(
         if text:
             return text, 'ai'
 
-    # AI failed — local drafter
+    # ---- Local fallback ----
     local_text = local_drafter.draft_local_section(session, key)
+
+    # Enforce correct format even for local drafts on bullet/short sections
+    if local_text and key in _BULLET_KEYS:
+        local_text = finalize_section(key, local_text, fallback_unit, title)
+    elif local_text and key == 'conclusion':
+        # Keep each of the 4 sentences on its own line
+        sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', local_text.strip()) if s.strip()]
+        local_text = '\n'.join(sentences[:4])
+
     if local_text:
         return local_text, 'local'
+
     logger.error('Both AI and local drafting failed for section %s', key)
     return None, None
 
@@ -1191,30 +1386,31 @@ def _status_note(section_status):
     )
 
 
-def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=None):
+def draft_sections_with_ai(
+    session, samples=None, target_pages=None, retry_keys=None,
+    previous_content=None,
+):
     """
     Draft all report sections. AI first, local fallback per section.
 
-    Returns:
-        {
-            'introduction': 'text',
-            ...
-            '_ai_note': 'Human summary of what was AI-drafted vs locally-drafted',
-            '_section_status': {'introduction': 'ai', 'skills_acquired': 'local', ...},
-            '_failed_keys': ['skills_acquired', ...],   # retry candidates
-            '_source_hash': '...',
-        }
-
-    When `retry_keys` is given, only those sections are drafted (the caller is
-    expected to merge results into existing content).
+    `previous_content`: dict of {section_key: existing_text}. When supplied
+    (e.g. on regeneration), previous opening phrases are banned so the new
+    draft cannot start the same way. This is what makes every regeneration
+    of the introduction produce a structurally different draft.
     """
     enabled = getattr(settings, 'REPORT_AI_DRAFTING_ENABLED', True)
     ai_ok = _ai_configured()
+    previous_content = previous_content or {}
 
     # If AI is off entirely → produce a full local report, never empty.
     if not enabled or not ai_ok:
         keys = retry_keys or [k for k, _t, _i in DRAFT_SECTIONS]
         local_drafts = local_drafter.draft_local_sections(session, keys)
+        for k in list(local_drafts.keys()):
+            if k in _BULLET_KEYS:
+                local_drafts[k] = finalize_section(k, local_drafts[k])
+            elif k == 'conclusion':
+                local_drafts[k] = finalize_section(k, local_drafts[k])
         section_status = {k: 'local' for k in local_drafts}
         reason = ('AI drafting is disabled on the server.' if not enabled
                   else 'No AI provider is configured on the server.')
@@ -1229,6 +1425,11 @@ def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=
     context = _build_context(session)
     if not context.strip():
         local_drafts = local_drafter.draft_local_sections(session, retry_keys)
+        for k in list(local_drafts.keys()):
+            if k in _BULLET_KEYS:
+                local_drafts[k] = finalize_section(k, local_drafts[k])
+            elif k == 'conclusion':
+                local_drafts[k] = finalize_section(k, local_drafts[k])
         return {
             **local_drafts,
             '_ai_note': 'No student data was available — sections drafted with placeholders.',
@@ -1251,8 +1452,7 @@ def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=
     if competencies:
         extras += (
             "COMPETENCY RULE: where natural, let each section support at least one "
-            "of the listed competency areas.\n"
-        )
+            "of the listed competency areas.\n")
     if samples:
         notes = [s.style_notes.strip() for s in samples if getattr(s, 'style_notes', '')]
         if notes:
@@ -1264,8 +1464,7 @@ def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=
             "with invented activities, units, workshops or numbers. Refine and "
             "enrich each REAL activity with true professional context (the system "
             "used, the data-quality check applied, the competency supported). A "
-            "shorter, accurate section is better than an invented one.\n"
-        )
+            "shorter, accurate section is better than an invented one.\n")
     elif log_count < 15:
         extras += ("NOTE: synthesise the logs; do not add units or activities that "
                    "are not in them.\n")
@@ -1284,6 +1483,7 @@ def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=
         from . import ai_batch
         return ai_batch.draft_report(session, sections_to_run, context, extras,
                                      budgets, log_ngrams, fallback_unit, log_count)
+
     section_status = {}
     drafts = {}
 
@@ -1292,22 +1492,30 @@ def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=
         if key not in sections_to_run:
             continue
 
-        # Serial pacing — sleep between calls so we don't hit TPM
         if first_call_done and inter_delay > 0:
             time.sleep(inter_delay)
 
-        # Time budget check
         if time.time() >= deadline:
             local_text = local_drafter.draft_local_section(session, key)
             if local_text:
+                if key in _BULLET_KEYS:
+                    local_text = finalize_section(key, local_text, fallback_unit, title)
+                elif key == 'conclusion':
+                    # PATCH A: keep the 4 sentences on their own lines.
+                    sentences = [
+                        s.strip() for s in re.split(r'(?<=[.!?])\s+', local_text.strip())
+                        if s.strip()
+                    ]
+                    local_text = '\n'.join(sentences[:4])
                 drafts[key] = local_text
                 section_status[key] = 'local'
                 logger.warning('Time budget hit — %s drafted locally', key)
             continue
 
+        prev_text = previous_content.get(key, '')
         text, source = _draft_one_section(
             session, key, title, instruction, context, extras, budgets,
-            log_ngrams, fallback_unit,
+            log_ngrams, fallback_unit, previous_text=prev_text,
         )
         first_call_done = True
 
@@ -1315,7 +1523,6 @@ def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=
             drafts[key] = text
             section_status[key] = source
         else:
-            # Both AI and local failed — log loudly, but never leave the section out
             logger.error('Section %s could not be drafted at all', key)
 
     failed_keys = [k for k, v in section_status.items() if v == 'local']
@@ -1340,7 +1547,7 @@ def draft_sections_with_ai(session, samples=None, target_pages=None, retry_keys=
 
 
 # ============================================================
-# Presentation drafting (unchanged from v13 — Phase B will fix)
+# Presentation drafting (unchanged)
 # ============================================================
 
 def _clean_pptx_text(text):
@@ -1400,23 +1607,8 @@ def _finalize_pptx(key, text):
 
 
 def draft_presentation_with_ai(session, target_slides=7, retry_keys=None):
-    """
-    Draft PPTX slide content. Serial (like report drafting). AI first,
-    local fallback per slide (derived from the already-generated report).
-
-    Returns a dict with:
-      - the slide bullet keys (pptx_intro_bullets, ..., pptx_speaker_notes)
-      - '_pptx_section_status': {key: 'ai'|'local'}
-      - '_pptx_failed_keys': [key, ...]        # retry candidates
-      - '_pptx_ai_note': human-readable summary
-      - '_source_hash': fingerprint
-
-    When `retry_keys` is given, only those slides are re-drafted (the caller
-    is expected to merge the results into existing pptx_content).
-    """
     enabled = getattr(settings, 'REPORT_AI_DRAFTING_ENABLED', True)
 
-    # Fetch the already-generated report (guaranteed complete after Phase A).
     try:
         from .models import GeneratedReport
         report = GeneratedReport.objects.filter(attachment=session).first()
@@ -1426,11 +1618,9 @@ def draft_presentation_with_ai(session, target_slides=7, retry_keys=None):
 
     keys_to_run = retry_keys or [k for k, _t, _i in PPTX_DRAFT_SECTIONS]
 
-    # AI off entirely (or not configured) → full local PPTX.
     if not enabled or not _ai_configured():
         local_drafts = local_pptx_drafter.draft_local_pptx_sections(
-            session, report_content, keys_to_run,
-        )
+            session, report_content, keys_to_run)
         reason = ('AI drafting is disabled on the server.' if not enabled
                   else 'No AI provider is configured on the server.')
         return {
@@ -1444,8 +1634,7 @@ def draft_presentation_with_ai(session, target_slides=7, retry_keys=None):
     context = _build_context(session, include_report=True)
     if not context.strip():
         local_drafts = local_pptx_drafter.draft_local_pptx_sections(
-            session, report_content, keys_to_run,
-        )
+            session, report_content, keys_to_run)
         return {
             **local_drafts,
             '_pptx_ai_note': 'No student data available — slides drafted locally.',
@@ -1486,15 +1675,12 @@ def draft_presentation_with_ai(session, target_slides=7, retry_keys=None):
         if key not in keys_to_run:
             continue
 
-        # Serial pacing (rate-limit safe)
         if first_call_done and inter_delay > 0:
             time.sleep(inter_delay)
 
-        # Time budget check
         if time.time() >= deadline:
             local_text = local_pptx_drafter.draft_local_pptx_section(
-                session, key, report_content,
-            )
+                session, key, report_content)
             if local_text:
                 drafts[key] = local_text
                 section_status[key] = 'local'
@@ -1524,8 +1710,7 @@ def draft_presentation_with_ai(session, target_slides=7, retry_keys=None):
             section_status[key] = 'ai'
         else:
             local_text = local_pptx_drafter.draft_local_pptx_section(
-                session, key, report_content,
-            )
+                session, key, report_content)
             if local_text:
                 drafts[key] = local_text
                 section_status[key] = 'local'
@@ -1564,7 +1749,7 @@ def draft_presentation_with_ai(session, target_slides=7, retry_keys=None):
 
 
 # ============================================================
-# Manual-edit refinement (unchanged)
+# Manual-edit refinement
 # ============================================================
 
 _REFINE_INSTRUCTIONS = {
@@ -1572,13 +1757,13 @@ _REFINE_INSTRUCTIONS = {
     'facility_profile':     'Polish into third-person prose about the facility. Preserve all facts. Do NOT use "I". Fix grammar and flow.',
     'activities_performed': 'Keep the layout: a plain unit heading line (no < > or [ ]) followed by one past-tense sentence per line. Preserve every unit and activity. Fix grammar, capitalisation and full stops.',
     'skills_acquired':      'Keep one skill per line, each starting with "I learnt how to" or "I was able to" and naming the activity it came from. Preserve every skill. Fix grammar.',
+    'lessons_learnt':       'Keep one lesson per line, each starting with "I learnt that" / "I realised that" / "I understood that" / "I came to appreciate that" and connecting an activity to a Health Information Management principle. Preserve every lesson. Fix grammar.',
     'workshops':            'Polish into one short paragraph per workshop, in clear English without duplicate words. Preserve every workshop fact.',
-    'lessons_learnt':       'Polish into 1 or 2 cohesive first-person paragraphs. Preserve every point. Fix grammar and flow.',
     'observation':          'Polish into 1 or 2 first-person paragraphs. Preserve every observation. Fix grammar.',
     'observations':         'Polish into 1 or 2 first-person paragraphs. Preserve every observation. Fix grammar.',
     'challenges':           'Polish into short first-person paragraphs, one per challenge. Preserve every challenge. Fix grammar.',
     'recommendations':      'Polish into 1 or 2 professional paragraphs. Preserve every recommendation. Fix grammar.',
-    'conclusion':           'Polish into 1 or 2 first-person paragraphs. Preserve every point. Fix grammar and flow.',
+    'conclusion':           'Keep EXACTLY 4 short sentences on four lines, total 40-55 words. Preserve every point. Fix grammar.',
     'abstract':             'Polish into one third-person academic paragraph. Preserve every fact. Fix grammar and flow.',
     'acknowledgments':      'Polish into 1 or 2 formal first-person paragraphs. Preserve every name and thanks. Fix grammar.',
     'references':           'Preserve every reference. Fix punctuation and APA formatting only. Do NOT remove any reference.',

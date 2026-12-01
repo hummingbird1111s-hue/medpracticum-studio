@@ -572,7 +572,7 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
          class="bg-white text-emerald-800 font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-50 shadow-sm">
         ✏️ Edit slide text
       </a>
-      <a href="{% url 'download_pptx' %}?attachment_id={{ session.id }}"
+      <a href="{% url 'download_pptx' %}?attachment_id={{ session.id }}" data-no-loading
          class="pptx-download-btn bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm">
         Download PowerPoint
       </a>

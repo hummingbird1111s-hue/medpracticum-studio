@@ -643,14 +643,14 @@ so they know the cover will fall back to their username.
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-      <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank" class="mp-download-link bg-white text-emerald-800 font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-50 transition-colors shadow-sm">
+      <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank" data-no-loading class="mp-download-link bg-white text-emerald-800 font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-50 transition-colors shadow-sm">
         View / Print PDF
       </a>
-      <a href="{% url 'download_report' %}?attachment_id={{ session.id }}" class="mp-download-link bg-emerald-800 border border-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-900 transition-colors shadow-sm">
+      <a href="{% url 'download_report' %}?attachment_id={{ session.id }}" data-no-loading class="mp-download-link bg-emerald-800 border border-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-900 transition-colors shadow-sm">
         Download PDF
       </a>
       {% if session.report.docx_file %}
-      <a href="{% url 'download_docx' %}?attachment_id={{ session.id }}" class="mp-download-link bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
+      <a href="{% url 'download_docx' %}?attachment_id={{ session.id }}" data-no-loading class="mp-download-link bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
         Download Word
       </a>
       {% endif %}

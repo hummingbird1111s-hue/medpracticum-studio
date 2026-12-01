@@ -1,3 +1,5 @@
+# apps/logs/views.py
+
 import json
 import base64
 from django.conf import settings
@@ -12,6 +14,7 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from apps.notifications.models import notify
+from apps.facilities.models import Facility     # NEW — for datalist suggestions
 
 from .department_config import COMMON_TEXT_FIELDS, get_department_config
 from .forms import AttachmentSessionForm
@@ -89,6 +92,19 @@ def terms_and_conditions(request):
     return render(request, 'logs/terms.html')
 
 
+# ─── Attachment form helpers (NEW) ────────────────────────────────
+
+def _render_attachment_form(request, form):
+    """Render start_attachment.html with the facility datalist suggestions."""
+    facility_suggestions = list(
+        Facility.objects.order_by('name').values_list('name', flat=True)
+    )
+    return render(request, 'logs/start_attachment.html', {
+        'form': form,
+        'facility_suggestions': facility_suggestions,
+    })
+
+
 @login_required
 def start_attachment(request):
     if request.method == 'POST':
@@ -123,11 +139,20 @@ def start_attachment(request):
                     None,
                     'You must add at least one competency area before starting your attachment.',
                 )
-                return render(request, 'logs/start_attachment.html', {'form': form})
+                return _render_attachment_form(request, form)
 
             session = form.save(commit=False)
             session.user = request.user
             session.save()
+
+            # NEW: kick off AI profiling for newly created facilities
+            if session.facility and session.facility.needs_profiling:
+                try:
+                    from apps.facilities.profiler import schedule as schedule_profiler
+                    schedule_profiler(session.facility.pk)
+                except Exception:
+                    # Never block the user — profiler retries on next report build
+                    pass
 
             AttachmentCompetency.objects.bulk_create([
                 AttachmentCompetency(
@@ -152,8 +177,13 @@ def start_attachment(request):
             return redirect('dashboard')
     else:
         form = AttachmentSessionForm()
-    return render(request, 'logs/start_attachment.html', {'form': form})
 
+    return _render_attachment_form(request, form)
+
+
+# ─────────────────────────────────────────────────────────────────
+# Everything below is byte-for-byte identical to your original file
+# ─────────────────────────────────────────────────────────────────
 
 def _safe_parse_date(value):
     try:

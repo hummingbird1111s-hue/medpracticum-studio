@@ -622,7 +622,7 @@
           <p class="mp-plan-card__name">One Practicum Period</p>
           <div class="mp-plan-card__price">
             <span class="mp-plan-card__currency">₵</span>
-            <span class="mp-plan-card__amount">{{ price_single|default:"30" }}</span>
+            <span class="mp-plan-card__amount">{{ price_single|default:"35" }}</span>
             {% if has_referral_discount %}
             <span class="mp-plan-card__old-price">₵{{ base_price_single|floatformat:0 }}</span>
             {% endif %}
@@ -643,7 +643,7 @@
           <p class="mp-plan-card__name">Both Practicum Periods</p>
           <div class="mp-plan-card__price">
             <span class="mp-plan-card__currency">₵</span>
-            <span class="mp-plan-card__amount">{{ price_double|default:"60" }}</span>
+            <span class="mp-plan-card__amount">{{ price_double|default:"65" }}</span>
             {% if has_referral_discount %}
             <span class="mp-plan-card__old-price">₵{{ base_price_double|floatformat:0 }}</span>
             {% endif %}
@@ -733,7 +733,7 @@
         <div>
           <p class="mp-momo-row__label">Amount to Send</p>
           <p class="mp-momo-row__value" id="mp-amount-to-send">
-            ₵{{ price_single|default:"30" }}
+            ₵{{ price_single|default:"35" }}
           </p>
           {% if has_referral_discount %}
           <p class="mp-discount-note">
@@ -908,8 +908,8 @@
 
 {# CONFIG BLOCK: server-rendered values the page JavaScript needs. All Django tags for the JS live here in data attributes, so the JavaScript below has no template syntax. #}
 <div id="mp-subscribe-config" hidden
-     data-price-single="{{ price_single|default:'30' }}"
-     data-price-double="{{ price_double|default:'60' }}"
+     data-price-single="{{ price_single|default:'35' }}"
+     data-price-double="{{ price_double|default:'65' }}"
      data-has-discount="{{ has_referral_discount|yesno:'true,false' }}"
      data-discount-amount="{{ discount_amount|default:'0' }}"
      data-username="{{ user.username|default:'' }}"
@@ -942,8 +942,8 @@
   var ADMIN_WHATSAPP_PRIMARY   = '233533052562';   // Agyei Osborn Frimpong
   var ADMIN_WHATSAPP_SECONDARY = '233556025786';   // Abraham Divine Diame
 
-  var PRICE_SINGLE     = parseFloat(ds.priceSingle    || '30');
-  var PRICE_DOUBLE     = parseFloat(ds.priceDouble    || '60');
+  var PRICE_SINGLE     = parseFloat(ds.priceSingle    || '35');
+  var PRICE_DOUBLE     = parseFloat(ds.priceDouble    || '65');
   var HAS_DISCOUNT     = (ds.hasDiscount === 'true');
   var DISCOUNT_AMOUNT  = parseFloat(ds.discountAmount || '0');
 
