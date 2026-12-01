@@ -1241,53 +1241,150 @@ class PracticumReportBuilder:
                 pass
 
         # --- COVER PAGE ---
+                # --- COVER PAGE (styled to match the PDF cover exactly) ---
         school_info = self._school()
 
         title = doc.add_paragraph()
         title.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = title.add_run(school_info['name'].upper())
         run.bold = True
-        run.font.size = Pt(16)
+        run.font.size = Pt(14)
+        run.font.name = 'Times New Roman'
 
         dept = doc.add_paragraph()
         dept.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = dept.add_run(f"DEPARTMENT OF {self.user.get_department_display().upper()}")
         run.bold = True
-        run.font.size = Pt(13)
+        run.font.size = Pt(12)
+        run.font.name = 'Times New Roman'
 
-        doc.add_paragraph("\n")
-
+        # Logo — own centered paragraph, explicit spacing, clear logging
         logo_uri = school_info.get('title_logo')
-        if logo_uri and logo_uri.startswith('data:image'):
+        if logo_uri and logo_uri.startswith('data:image') and ',' in logo_uri:
             try:
-                b64_data = logo_uri.split(',')[1]
+                b64_data = logo_uri.split(',', 1)[1]
                 image_bytes = base64.b64decode(b64_data)
-                image_stream = io.BytesIO(image_bytes)
-                doc.add_picture(image_stream, width=Inches(1.3))
-                doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+                if image_bytes:
+                    image_stream = io.BytesIO(image_bytes)
+                    logo_para = doc.add_paragraph()
+                    logo_para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    logo_para.paragraph_format.space_before = Pt(12)
+                    logo_para.paragraph_format.space_after = Pt(12)
+                    logo_para.add_run().add_picture(image_stream, width=Inches(1.3))
             except Exception as e:
-                logger.error("Failed to insert logo in DOCX: %s", e)
+                logger.warning("Failed to insert logo in DOCX: %s", e)
+        else:
+            logger.info("DOCX cover: no title_logo available (logo_uri=%r)", logo_uri)
 
-        doc.add_paragraph("\n")
+        # Report title — mirror the preview: "VACATION PRACTICUM II" (no " REPORT")
+        report_title = (self.attachment.report_title or '').strip()
+        if not report_title:
+            level_val = str(getattr(self.user, 'level', '') or '').strip()
+            roman = {'100': 'I', '200': 'II', '300': 'III', '400': 'IV',
+                     '1': 'I', '2': 'II', '3': 'III', '4': 'IV'}.get(level_val, 'I')
+            report_title = f'VACATION PRACTICUM {roman}'
 
-        report_title = (self.attachment.report_title or '').strip() or self._default_report_title()
         rt = doc.add_paragraph()
         rt.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = rt.add_run(report_title)
         run.bold = True
-        run.font.size = Pt(14)
+        run.font.size = Pt(12)
+        run.font.name = 'Times New Roman'
 
-        doc.add_paragraph("\n")
+        course_code = (self.attachment.course_code or '').strip() or self._default_course_code()
+        if course_code:
+            cc = doc.add_paragraph()
+            cc.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = cc.add_run(course_code)
+            run.bold = True
+            run.font.size = Pt(12)
+            run.font.name = 'Times New Roman'
+
+        semester = (self.attachment.semester or '').strip() or 'FIRST SEMESTER'
+        level_str = str(getattr(self.user, 'level', '') or '').strip()
+        level_line = f"LEVEL {level_str} {semester}".strip() if level_str else semester
+        if level_line:
+            lv = doc.add_paragraph()
+            lv.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            run = lv.add_run(level_line)
+            run.bold = True
+            run.font.size = Pt(12)
+            run.font.name = 'Times New Roman'
+
+        # Visual gap before student block (matches PDF layout)
+        spacer = doc.add_paragraph()
+        spacer.paragraph_format.space_before = Pt(0)
+        spacer.paragraph_format.space_after = Pt(48)
+
+                # Resolve the student name — full name first, then username fallback.
+        # Mirrors build_context()'s `d['name']` so the DOCX cover and the PDF
+        # cover always show the same value.
+        _d = self._prepare()
+        student_name = (
+            _d.get('name')
+            or getattr(self.user, 'full_name', '').strip()
+            or self.user.get_full_name().strip()
+            or self.user.username
+        )
 
         name = doc.add_paragraph()
         name.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        run = name.add_run(self.user.get_full_name() or self.user.username)
+        run = name.add_run(student_name.upper())
         run.bold = True
-        run.font.size = Pt(14)
-
+        run.font.size = Pt(12)
+        run.font.name = 'Times New Roman'
+        
         idx = doc.add_paragraph()
         idx.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        idx.add_run(self.user.index_number)
+        run = idx.add_run(self.user.index_number or '')
+        run.bold = True
+        run.font.size = Pt(12)
+        run.font.name = 'Times New Roman'
+
+        doc.add_page_break()
+
+        # --- TABLE OF CONTENTS ---
+        # A real Word TOC field (TOC \o "1-1" \h \z \u) that Word populates
+        # from the eleven Heading 1 sections rendered below. We pre-set
+        # w:updateFields=true further down (before doc.save) so the field
+        # is rebuilt automatically the first time the student opens the file.
+        toc_heading = doc.add_paragraph()
+        toc_heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = toc_heading.add_run("TABLE OF CONTENTS")
+        run.bold = True
+        run.font.size = Pt(14)
+        run.font.name = 'Times New Roman'
+
+        doc.add_paragraph("\n")
+
+        toc_para = doc.add_paragraph()
+        toc_run = toc_para.add_run()
+        toc_run.font.name = 'Times New Roman'
+        toc_run.font.size = Pt(12)
+
+        toc_begin = OxmlElement('w:fldChar')
+        toc_begin.set(qn('w:fldCharType'), 'begin')
+
+        toc_instr = OxmlElement('w:instrText')
+        toc_instr.set(qn('xml:space'), 'preserve')
+        toc_instr.text = 'TOC \\o "1-1" \\h \\z \\u'
+
+        toc_sep = OxmlElement('w:fldChar')
+        toc_sep.set(qn('w:fldCharType'), 'separate')
+
+        toc_placeholder = OxmlElement('w:t')
+        toc_placeholder.text = (
+            'Right-click and choose "Update Field" to build the Table of Contents.'
+        )
+
+        toc_end = OxmlElement('w:fldChar')
+        toc_end.set(qn('w:fldCharType'), 'end')
+
+        toc_run._r.append(toc_begin)
+        toc_run._r.append(toc_instr)
+        toc_run._r.append(toc_sep)
+        toc_run._r.append(toc_placeholder)
+        toc_run._r.append(toc_end)
 
         doc.add_page_break()
 
@@ -1453,6 +1550,18 @@ class PracticumReportBuilder:
             if first_footer.paragraphs:
                 for r in list(first_footer.paragraphs[0].runs):
                     r._r.getparent().remove(r._r)
+
+        # Ask Word to rebuild the TOC field the first time the file opens,
+        # so the student never sees the placeholder text.
+        try:
+            settings_el = doc.settings.element
+            upd = settings_el.find(qn('w:updateFields'))
+            if upd is None:
+                upd = OxmlElement('w:updateFields')
+                settings_el.append(upd)
+            upd.set(qn('w:val'), 'true')
+        except Exception as e:
+            logger.warning("Could not set w:updateFields on DOCX settings: %s", e)
 
         buffer = io.BytesIO()
         doc.save(buffer)

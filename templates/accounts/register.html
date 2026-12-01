@@ -143,10 +143,13 @@
           <div class="flex items-start gap-3 mb-3">
             <div class="text-2xl flex-shrink-0">🎁</div>
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-bold text-emerald-900 mb-1">Have a referral code?</p>
+              <p class="text-sm font-bold text-emerald-900 mb-1">
+                Got a referral code? Save GH₵5
+              </p>
               <p class="text-xs text-emerald-700 leading-relaxed">
-                If someone referred you, enter their code below. You can also
-                leave this blank if you don't have one.
+                If an ambassador gave you a code, enter it below and get
+                <strong>GH₵5 off your first subscription</strong>.
+                No code? Just leave this blank — it's completely optional.
               </p>
             </div>
           </div>
@@ -214,7 +217,7 @@
         if (data.valid) {
           showStatus('valid',
             '✓ Referral code recognised — referred by <strong>' +
-            escapeHtml(data.display_name) + '</strong>');
+            escapeHtml(data.display_name) + '</strong>. You\'ll get GH₵5 off your first subscription.');
           input.style.borderColor = '#059669';
           input.style.background = '#ecfdf5';
         } else {

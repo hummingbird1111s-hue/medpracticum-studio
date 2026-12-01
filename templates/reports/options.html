@@ -41,10 +41,6 @@
 
   /* ============================================================
      PAGE-IN-PAGE MESSAGES (v9)
-     Replaces the removed global base.html messages block.
-     Shows success / error / warning / info with matching icons,
-     auto-dismisses success & info after 12s with a slow 1.2s fade,
-     keeps warnings and errors until the user dismisses them.
      ============================================================ */
   .mp-page-messages {
     display: flex;
@@ -118,8 +114,7 @@
   }
 
   /* ============================================================
-     "YOUR REPORT IS READY" CARD — slow auto-dismiss of info block
-     Keeps title + download buttons visible at all times.
+     "YOUR REPORT IS READY" CARD
      ============================================================ */
   .mp-report-ready-info {
     overflow: hidden;
@@ -240,6 +235,62 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
   #switch-overlay p { color: #fff; font-size: 16px; font-weight: 500; text-align: center; }
+
+  /* ============================================================
+     Download TOAST (v11)
+     Non-blocking confirmation shown after a download click.
+     No spinner, no backdrop, no page-blocking — the browser
+     handles the actual file download natively in the background
+     (the click does NOT navigate the user away from this page).
+     ============================================================ */
+  #download-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 1000001;
+    background: #059669;
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 12px 22px 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 12px 32px rgba(5, 150, 105, 0.35);
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateX(-50%) translateY(24px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+    max-width: calc(100vw - 32px);
+  }
+  #download-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  #download-toast .toast-icon {
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #download-toast .toast-msg {
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 480px) {
+    #download-toast {
+      bottom: 16px;
+      padding: 11px 18px 11px 14px;
+      font-size: 13px;
+      gap: 8px;
+    }
+    #download-toast .toast-icon { font-size: 16px; }
+  }
 
   /* ============================================================
      Sample report preview (6 pages, vertical auto-swipe)
@@ -382,13 +433,25 @@
 
 {% comment %}
 ============================================================
-PAGE-LEVEL MESSAGES (v9)
-Base.html no longer renders messages globally — the report-
-options page now shows them in a dedicated, dismissible banner
-block right beneath the page title. Success and info banners
-auto-dismiss after 12s with a slow 1.2s fade.
+MISSING NAME WARNING (v10)
+Warns the user if their first_name and last_name are empty
+so they know the cover will fall back to their username.
 ============================================================
 {% endcomment %}
+{% if not user.first_name and not user.last_name %}
+<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-4 shadow-sm">
+  <div class="flex items-start gap-3">
+    <div class="text-2xl flex-shrink-0">⚠️</div>
+    <div class="flex-1 min-w-0">
+      <p class="font-semibold text-amber-900 mb-1">Your full name is missing</p>
+      <p class="text-sm text-amber-800">
+        You haven't set your first or last name on your profile. The generated report cover will display your <strong>username</strong> instead of your real name. To fix this, please <a href="{% url 'profile' %}" class="underline font-bold">update your profile details</a> before generating.
+      </p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
 {% if messages %}
 <div class="mp-page-messages" aria-live="polite" aria-atomic="false">
   {% for message in messages %}
@@ -423,16 +486,6 @@ auto-dismiss after 12s with a slow 1.2s fade.
 </div>
 {% endif %}
 
-{% comment %}
-============================================================
-PHASE B3 — AI STATUS BANNER + RETRY
-Shown when report.content._ai_note exists (i.e. a report has
-been drafted at least once). Renders the human summary that
-draft_sections_with_ai() produced. If any sections are still
-'local' (AI was unavailable), a retry button appears —
-disabled for 60s from page load, then clickable.
-============================================================
-{% endcomment %}
 {% if ai_note %}
   {% if failed_keys %}
     {% if failed_keys|length < section_status|length %}
@@ -540,9 +593,7 @@ disabled for 60s from page load, then clickable.
 {% endif %}
 <!-- END PHASE 3 GATE -->
 
-<!-- ===== EXISTING REPORT ACTIONS =====
-     Info block auto-fades after 12s. Title and download buttons
-     stay visible so the user never loses download access. -->
+<!-- ===== EXISTING REPORT ACTIONS ===== -->
 {% if session.report.pdf_file %}
 <div class="bg-emerald-600 text-white rounded-2xl shadow-md p-5 mb-4">
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -592,14 +643,14 @@ disabled for 60s from page load, then clickable.
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-      <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank" class="bg-white text-emerald-800 font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-50 transition-colors shadow-sm">
+      <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank" class="mp-download-link bg-white text-emerald-800 font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-50 transition-colors shadow-sm">
         View / Print PDF
       </a>
-      <a href="{% url 'download_report' %}?attachment_id={{ session.id }}" class="bg-emerald-800 border border-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-900 transition-colors shadow-sm">
+      <a href="{% url 'download_report' %}?attachment_id={{ session.id }}" class="mp-download-link bg-emerald-800 border border-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-900 transition-colors shadow-sm">
         Download PDF
       </a>
       {% if session.report.docx_file %}
-      <a href="{% url 'download_docx' %}?attachment_id={{ session.id }}" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
+      <a href="{% url 'download_docx' %}?attachment_id={{ session.id }}" class="mp-download-link bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
         Download Word
       </a>
       {% endif %}
@@ -882,6 +933,12 @@ disabled for 60s from page load, then clickable.
   <p>Setting report engine to read all data from this attachment...</p>
 </div>
 
+{# Download toast — brief non-blocking "your download has started" message. #}
+<div id="download-toast" role="status" aria-live="polite" aria-hidden="true">
+  <span class="toast-icon" aria-hidden="true">✅</span>
+  <span class="toast-msg">Your download has started</span>
+</div>
+
 {# Sample report preview: 6 pages, vertical auto-swipe. #}
 {% if not generated %}
 <div id="report-preview-overlay" data-auto-open="1" aria-hidden="true" role="dialog">
@@ -1064,7 +1121,6 @@ disabled for 60s from page load, then clickable.
   })();
 
   // 0b) "Your report is ready" — slow auto-dismiss of the info block.
-  //     Keeps title and download buttons visible at all times.
   window.mpDismissReportReady = function () {
     var el = document.getElementById('mp-report-ready-info');
     if (!el) return;
@@ -1312,6 +1368,34 @@ disabled for 60s from page load, then clickable.
 
     ov.addEventListener('mouseenter', function () { paused = true; });
     ov.addEventListener('mouseleave', function () { paused = false; });
+  })();
+
+  // ============================================================
+  // 5) Download TOAST (v11)
+  // The download is handled natively by the browser — the page
+  // does NOT navigate away. So we just show a friendly, non-
+  // blocking confirmation at the bottom of the screen and
+  // auto-hide it after ~3.5s. No spinner, no full-screen overlay.
+  // ============================================================
+  (function () {
+    var toast = document.getElementById('download-toast');
+    if (!toast) return;
+    var hideTimer = null;
+
+    document.querySelectorAll('.mp-download-link').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        // Show the toast
+        toast.classList.add('show');
+        toast.setAttribute('aria-hidden', 'false');
+
+        // Rapid clicks reset the auto-hide timer
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () {
+          toast.classList.remove('show');
+          toast.setAttribute('aria-hidden', 'true');
+        }, 3500);
+      });
+    });
   })();
 </script>
 {% endblock %}
