@@ -82,7 +82,7 @@ def _report_prompt(sections, context, extras, budgets):
         "separate paragraphs with \\n\\n; skills_acquired has one skill per line; "
         "activities_performed uses a heading line, then one activity per line, with "
         "\\n\\n between units. Use the person and layout each section's instruction "
-        "asks for (the abstract is third person, all others first person).\n\n"
+        "asks for (the abstract and the facility_profile are third person, all others first person).\n\n"
         "SECTION INSTRUCTIONS (authoritative):\n\n" + '\n\n'.join(spec) +
         f"\n\n--- STUDENT DATA ---\n{context}\n-------------------\n"
     )
@@ -103,7 +103,9 @@ def _accept_section(key, title, raw, fallback_unit, log_ngrams):
 
 def draft_report(session, keys, context, extras, budgets, log_ngrams,
                  fallback_unit, log_count):
-    pending = [s for s in ai.DRAFT_SECTIONS if s[0] in keys]
+    # The introduction is NOT batched: ai_drafting drafts it on its own so the
+    # uniqueness plan, similarity gate and cross-user memory can run.
+    pending = [s for s in ai.DRAFT_SECTIONS if s[0] in keys and s[0] != 'introduction']
     drafts, status = {}, {}
 
     for _attempt in range(2):                       # initial call + one repair call

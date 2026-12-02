@@ -399,6 +399,44 @@ def _build_recommendations_text(dynamic_facility_recs, recs):
     return '\n'.join(lines)
 
 
+_LOWER_WORDS = {'of', 'and', 'the', 'for', 'in', 'at', 'on', 'de'}
+
+
+def _tidy_name(name):
+    """'diaso health centre' -> 'Diaso Health Centre'. Mixed-case names are untouched."""
+    name = ' '.join((name or '').split())
+    if not name or name != name.lower():
+        return name
+    words = name.split(' ')
+    return ' '.join(
+        w if (i > 0 and w in _LOWER_WORDS) else w[:1].upper() + w[1:]
+        for i, w in enumerate(words)
+    )
+
+
+def _region_label(region):
+    r = re.sub(r'\s*region\s*$', '', (region or '').strip(), flags=re.IGNORECASE).strip()
+    return f'{r} Region' if r else ''
+
+
+def _natural_list(text, lower_first=False):
+    """Newline / semicolon separated text -> 'A, B and C' (de-duplicated)."""
+    items, seen = [], set()
+    for line in re.split(r'[\n;]+', text or ''):
+        line = re.sub(r'^\s*[-*•\d.)]+\s*', '', line).strip().rstrip('.')
+        if not line or line.lower() in seen:
+            continue
+        seen.add(line.lower())
+        if lower_first:
+            line = ' '.join(w if (len(w) > 1 and w.isupper()) else w.lower() for w in line.split())
+        items.append(line)
+    if not items:
+        return ''
+    if len(items) == 1:
+        return items[0]
+    return ', '.join(items[:-1]) + ' and ' + items[-1]
+
+
 class PracticumReportBuilder:
     def __init__(self, attachment):
         self.attachment = attachment
@@ -511,35 +549,55 @@ class PracticumReportBuilder:
     # ---------- facility profile (DB-only) ----------
     def _build_facility_profile(self):
         """
-        Facility Profile is built PURELY from the facility record stored in
-        the database. No student activities, no first-person narrative.
+        Facility Profile built PURELY from the facility record in the database
+        (third person, no student narrative). Uses every profiled field:
+        type, ownership, location, history, departments, services, vision and
+        mission, and structure. Missing fields are simply left out.
         """
         if not self.facility:
             return "The practicum was undertaken at a health facility."
 
         fac = self.facility
+        name = _tidy_name(fac.name)
         parts = []
 
-        opening = f"{fac.name} is a "
-        opening += f"{fac.facility_type.strip().lower()}" if (fac.facility_type and fac.facility_type.strip()) else "health facility"
-        if fac.district and fac.region:
-            opening += f" located in the {fac.district} of the {fac.region} Region, Ghana."
-        elif fac.district:
-            opening += f" located in the {fac.district}."
-        elif fac.region:
-            opening += f" located in the {fac.region} Region, Ghana."
-        else:
-            opening += "."
-        parts.append(opening)
+        ftype = (fac.facility_type or '').strip().lower() or 'health facility'
+        article = 'an' if ftype[:1] in 'aeiou' else 'a'
+        opening = f"{name} is {article} {ftype}"
 
-        if getattr(fac, 'history_and_background', '') and fac.history_and_background.strip():
-            parts.append(fac.history_and_background.strip())
+        ownership = (getattr(fac, 'ownership', '') or '').strip()
+        town = (getattr(fac, 'town', '') or '').strip()
+        district = (fac.district or '').strip()
+        region = _region_label(fac.region)
+        if town and district and town.lower() in district.lower():
+            town = ''
+        place = ', '.join(p for p in (town, district, region) if p)
+        opening += f" located in {place}, Ghana" if place else " in Ghana"
+        if ownership:
+            opening += f". It is a {ownership} facility"
+        parts.append(opening + '.')
 
-        if getattr(fac, 'vision_mission', '') and fac.vision_mission.strip():
-            parts.append(f"Vision and Mission: {fac.vision_mission.strip()}")
+        history = (getattr(fac, 'history_and_background', '') or '').strip()
+        if history:
+            parts.append(history)
 
-        if getattr(fac, 'organogram_description', '') and fac.organogram_description.strip():
-            parts.append(f"Organisational Structure: {fac.organogram_description.strip()}")
+        departments = _natural_list(getattr(fac, 'departments_text', ''))
+        services = _natural_list(getattr(fac, 'services_offered_text', ''), lower_first=True)
+        ops = []
+        if departments:
+            ops.append(f"The facility runs the following departments and units: {departments}.")
+        if services:
+            ops.append(f"The services it offers include {services}.")
+        if ops:
+            parts.append(' '.join(ops))
+
+        vision = (getattr(fac, 'vision_mission', '') or '').strip()
+        if vision:
+            parts.append(f"Vision and Mission: {vision}")
+
+        structure = (getattr(fac, 'organogram_description', '') or '').strip()
+        if structure:
+            parts.append(f"Organisational Structure: {structure}")
 
         return '\n\n'.join(parts)
 
@@ -656,7 +714,7 @@ class PracticumReportBuilder:
         s = self.attachment
         user = self.user
         dept_name = user.get_department_display()
-        facility_name = self.facility.name if self.facility else 'the attachment facility'
+        facility_name = _tidy_name(self.facility.name) if self.facility else 'the attachment facility'
         start = s.start_date.strftime('%d %B %Y').lstrip('0')
         end = s.end_date.strftime('%d %B %Y').lstrip('0')
         name = user.get_full_name() or user.username
@@ -1420,11 +1478,8 @@ class PracticumReportBuilder:
                 self._add_rich_paragraph(doc, para)
         else:
             if self.facility:
-                self._add_rich_paragraph(
-                    doc,
-                    f"{self.facility.name} is a {self.facility.facility_type} located in the "
-                    f"{self.facility.district} of the {self.facility.region} Region.",
-                )
+                for para in _paragraphs(self._build_facility_profile()):
+                    self._add_rich_paragraph(doc, para)
 
         # ════════════════════════════════════════════════════════════
         # ACTIVITIES PERFORMED — v11: bullet-per-unit rendering

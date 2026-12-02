@@ -9,6 +9,16 @@ v15 (Phase C — unique intros + bulleted lessons + short conclusions)
 * Lessons Learnt is now a BULLET section (same layout as Skills Acquired).
 * Conclusion is capped at 4 sentences / 40–55 words on 4 tight lines.
 
+v16 (robust uniqueness + web-profiled facilities)
+-------------------------------------------------
+* Introductions come from intro_variety: a random plan per call, cross-user
+  memory of recent openings, a similarity gate, a stock-phrase ban and a
+  combinatorial local fallback.
+* New 'facility_profile' AI section built from the FACILITY lines, which
+  apps.facilities.profiler now fills from live web research.
+* _build_context runs profiler.ensure_profiled(), builds the location
+  without empty parts, and computes ATTACHMENT DURATION in code.
+
 Carried forward from v14:
 * AI calls SERIALISED with delay (rate-limit safe).
 * Per-section local fallback — no section is ever empty or raw log copy.
@@ -31,10 +41,11 @@ from django.conf import settings
 from . import local_drafter
 from . import local_pptx_drafter
 from . import ai_gateway
+from . import intro_variety
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = 'v15'
+PROMPT_VERSION = 'v16'
 DEFAULT_MAX_SECONDS = 120
 DEFAULT_INTER_CALL_DELAY = 0.8
 
@@ -46,9 +57,9 @@ DEFAULT_INTER_CALL_DELAY = 0.8
 _COMMON_RULES = (
     "RULES (apply to every section):\n"
     "1. Write as the student, in the first person ('I'). Never say 'the student' "
-    "or 'the intern' (the Abstract is the only exception).\n"
+    "or 'the intern' (the Abstract and the Facility Profile are the only exceptions).\n"
     "2. The daily logs, workshops and competency areas in the STUDENT DATA are the "
-    "ONLY source of facts. Never invent units, activities, workshops, dates, patient "
+    "ONLY source of facts (for the Facility Profile the FACILITY lines also count). Never invent units, activities, workshops, dates, patient "
     "numbers, systems or people.\n"
     "3. NEVER copy log text. Rewrite every item into polished, official English. "
     "Every sentence and every bullet starts with a capital letter, 'I' is always a "
@@ -83,8 +94,8 @@ _INTRO_VARIANTS = [
      "department, for example 'I am Ama Mensah, a Level 100 Health Information "
      "Management student.' Then state the facility name and location, the period, "
      "the units you worked in, and the practical areas from your competency areas. "
-     "End with one sentence stating the work was carried out under the support and "
-     "supervision of the staff."),
+     "End with one fresh sentence on the guidance and supervision you received "
+     "from the staff, in your own words."),
 
     # 1 — start with facility
     ("Write ONE paragraph of 80 to 130 words. OPEN with the facility and its "
@@ -191,6 +202,22 @@ DRAFT_SECTIONS = [
     # introduction — instruction is REPLACED at call time with a variant.
     # The value here is a fallback if _pick_intro_variant is bypassed.
     ('introduction', 'Introduction', _INTRO_VARIANTS[0]),
+
+    ('facility_profile', 'Facility Profile',
+     "Write the Facility Profile in the THIRD person (this section describes the "
+     "facility, so do not use 'I'). Use ONLY the FACILITY lines in the STUDENT DATA "
+     "(name, type, ownership, location, background, vision and mission, structure, "
+     "departments, services). Write 2 to 4 short paragraphs:\n"
+     "  (1) what the facility is: its type, ownership if given, and where it is;\n"
+     "  (2) its history and background;\n"
+     "  (3) the departments it runs and the services it offers, as flowing prose "
+     "(no bullets, no lists);\n"
+     "  (4) ONLY if FACILITY VISION AND MISSION is present, a paragraph starting "
+     "'Vision and Mission:'; ONLY if FACILITY STRUCTURE is present, a paragraph "
+     "starting 'Organisational Structure:'.\n"
+     "If a fact is missing, leave it out. Never invent a date, founder, number, "
+     "department or service. Rewrite in your own words and vary your sentence "
+     "openings."),
 
     ('activities_performed', 'Activities Performed',
      "Write the activities as BULLET LINES grouped under plain UNIT HEADINGS, "
@@ -328,11 +355,16 @@ _SECTION_MAX_TOKENS = {
     'abstract': 400,
     'conclusion': 300,
     'introduction': 500,
+    'facility_profile': 800,
 }
 _DEFAULT_MAX_TOKENS = 700
 
+# Prose sections that get a light random style directive on every call.
+_VARIETY_KEYS = frozenset({'observation', 'recommendations', 'acknowledgments'})
+
 _SECTION_FLOORS = {
     'introduction': 60,
+    'facility_profile': 30,
     'activities_performed': 40,
     'skills_acquired': 40,
     'workshops': 25,
@@ -347,6 +379,7 @@ _SECTION_FLOORS = {
 
 _SECTION_TEMPERATURE = {
     'introduction':         0.88,
+    'facility_profile':     0.70,
     'activities_performed': 0.50,
     'skills_acquired':      0.60,
     'workshops':            0.50,
@@ -363,6 +396,7 @@ _DEFAULT_TEMPERATURE = 0.65
 _BUDGET_DISTRIBUTION = {
     'acknowledgments':       0.030,
     'introduction':          0.065,
+    'facility_profile':      0.080,
     'activities_performed':  0.150,
     'skills_acquired':       0.090,
     'workshops':             0.030,
@@ -409,8 +443,10 @@ PPTX_DRAFT_SECTIONS = [
      "Style example: 'Completed a one month attachment at Example Hospital'"),
     ('pptx_facility_bullets', 'Slide: Facility Profile',
      "Write 3 bullets, each 12 words or fewer, describing the FACILITY (not the "
-     "student): type and location, main role or services, and how it uses health "
-     "information systems. Use only the FACILITY facts in the data. Do not use 'I'."),
+     "student). Bullet 1: type and location. Bullet 2: the main departments or "
+     "units (FACILITY DEPARTMENTS). Bullet 3: the main services (FACILITY SERVICES). "
+     "If a list is missing, use the FACILITY background, structure or vision instead. "
+     "Use only the FACILITY facts in the data. Do not use 'I'."),
     ('pptx_activities_bullets', 'Slide: Activities Performed',
      "Write 4 to 6 bullets, each 10 words or fewer, in the form 'Unit: key "
      "activity' using ONLY the ACTIVITY entries of the logs.\n"
@@ -988,6 +1024,83 @@ def _session_units(session):
     return local_drafter._units(session)
 
 
+_LOWER_WORDS = {'of', 'and', 'the', 'for', 'in', 'at', 'on', 'de'}
+
+
+def _tidy_name(name):
+    """'diaso health centre' -> 'Diaso Health Centre'. Mixed-case names are untouched."""
+    name = ' '.join((name or '').split())
+    if not name or name != name.lower():
+        return name
+    return ' '.join(
+        w if (i > 0 and w in _LOWER_WORDS) else w[:1].upper() + w[1:]
+        for i, w in enumerate(name.split(' '))
+    )
+
+
+def _location_text(facility):
+    """'Town, District, Region, Ghana' with no empty or doubled parts."""
+    if facility is None:
+        return 'Ghana'
+    region = (getattr(facility, 'region', '') or '').strip()
+    region = re.sub(r'\s*region\s*$', '', region, flags=re.IGNORECASE).strip()
+    parts = [
+        (getattr(facility, 'town', '') or '').strip(),
+        (getattr(facility, 'district', '') or '').strip(),
+        f'{region} Region' if region else '',
+    ]
+    seen, out = set(), []
+    for p in parts:
+        if p and p.lower() not in seen:
+            seen.add(p.lower())
+            out.append(p)
+    return ', '.join(out + ['Ghana'])
+
+
+def _intro_facts(session):
+    """Facts for the combinatorial local introduction."""
+    user = getattr(session, 'user', None)
+    facility = getattr(session, 'facility', None)
+    name = dept = level = ''
+    if user is not None:
+        name = (user.get_full_name() or user.username) if hasattr(user, 'get_full_name') else str(user)
+        try:
+            dept = user.get_department_display()
+        except Exception:
+            dept = getattr(user, 'department', '') or ''
+        level = str(getattr(user, 'level', '') or '').strip()
+        if level and not level.lower().startswith('level'):
+            level = f'Level {level}'
+    try:
+        competencies = list(session.competencies.values_list('text', flat=True))[:3]
+    except Exception:
+        competencies = []
+    return {
+        'name': name, 'level': level, 'dept': dept,
+        'facility': _tidy_name(getattr(facility, 'name', '')) if facility is not None else '',
+        'location': _location_text(facility) if facility is not None else '',
+        'period': (f"{_fmt_date(getattr(session, 'start_date', ''))} to "
+                   f"{_fmt_date(getattr(session, 'end_date', ''))}"),
+        'units': [u for u, _d in _session_units(session)],
+        'competencies': competencies,
+    }
+
+
+def _vary_local_intro(session, drafts, previous_content):
+    """Swap a stock local introduction for a unique combinatorial one."""
+    if 'introduction' not in drafts:
+        return
+    try:
+        ign = intro_variety.name_tokens(session)
+        fresh = intro_variety.local_intro(
+            _intro_facts(session), (previous_content or {}).get('introduction', ''), ign)
+        if fresh:
+            drafts['introduction'] = fresh
+            intro_variety.register(fresh, ign)
+    except Exception:
+        logger.exception('Could not vary the local introduction')
+
+
 def _build_context(session, include_report=False):
     lines = []
     user = getattr(session, 'user', None)
@@ -1004,10 +1117,18 @@ def _build_context(session, include_report=False):
         lines.append(f"DEPARTMENT: {dept}")
 
     if facility is not None:
-        lines.append(f"FACILITY NAME: {getattr(facility, 'name', '')}")
+        # Safety net: profile a new/thin facility from live web research now.
+        try:
+            from apps.facilities import profiler
+            facility = profiler.ensure_profiled(facility)
+        except Exception:
+            logger.exception('Facility profiling safety net failed')
+        lines.append(f"FACILITY NAME: {_tidy_name(getattr(facility, 'name', ''))}")
         lines.append(f"FACILITY TYPE: {getattr(facility, 'facility_type', '')}")
-        lines.append(f"FACILITY LOCATION: {getattr(facility, 'district', '')}, "
-                     f"{getattr(facility, 'region', '')} Region, Ghana")
+        ownership = (getattr(facility, 'ownership', '') or '').strip()
+        if ownership:
+            lines.append(f"FACILITY OWNERSHIP: {ownership}")
+        lines.append(f"FACILITY LOCATION: {_location_text(facility)}")
         for attr, label in (
             ('history_and_background', 'FACILITY BACKGROUND'),
             ('vision_mission', 'FACILITY VISION AND MISSION'),
@@ -1018,10 +1139,17 @@ def _build_context(session, include_report=False):
         ):
             val = (getattr(facility, attr, '') or '').strip()
             if val:
-                lines.append(f"{label}: {val[:600]}")
+                lines.append(f"{label}: {val[:1500]}")
 
     lines.append(f"ATTACHMENT PERIOD: {_fmt_date(getattr(session, 'start_date', ''))} "
                  f"to {_fmt_date(getattr(session, 'end_date', ''))}")
+    try:
+        _days = (session.end_date - session.start_date).days + 1
+        _weeks = max(1, round(_days / 7))
+        lines.append(f"ATTACHMENT DURATION: about {_weeks} week{'s' if _weeks != 1 else ''} "
+                     f"({_days} days). Use exactly this when stating the length; never work it out yourself.")
+    except Exception:
+        pass
     supervisor = (getattr(session, 'assigned_supervisor_name', '') or '').strip()
     if supervisor:
         lines.append(f"CLINICAL SUPERVISOR: {supervisor}")
@@ -1101,9 +1229,17 @@ def source_fingerprint(session):
              'type': getattr(w, 'type', '') or ''}
             for w in session.workshops.all().order_by('date')
         ]
+        fac = getattr(session, 'facility', None)
+        facility_sig = [
+            str(getattr(fac, f, '') or '') for f in (
+                'name', 'facility_type', 'ownership', 'town', 'district', 'region',
+                'history_and_background', 'vision_mission', 'organogram_description',
+                'departments_text', 'services_offered_text')
+        ] if fac is not None else []
         payload = {
             'prompt_version': PROMPT_VERSION,
             'facility': session.facility_id,
+            'facility_data': facility_sig,
             'start': str(session.start_date),
             'end': str(session.end_date),
             'logs': [
@@ -1300,10 +1436,17 @@ def _draft_one_section(
                 f"words, no more than the source material supports.\n")
 
     # ---- Introduction: rotate variant + append uniqueness block ----
+    ign = ()
+    temperature_override = None
     if key == 'introduction':
-        instruction = _pick_intro_variant(session, previous_intro=previous_text)
-        extras = _intro_uniqueness_block(previous_text) + '\n' + extras
-    elif previous_text and key in ('lessons_learnt', 'conclusion', 'abstract'):
+        ign = intro_variety.name_tokens(session)
+        plan = intro_variety.make_plan(previous_text, ign, seed=getattr(session, 'pk', 0) or 0)
+        instruction = plan['instruction']
+        extras = plan['extras'] + '\n' + extras
+        temperature_override = plan['temperature']
+    elif key in _VARIETY_KEYS:
+        extras = extras + intro_variety.variety_block(key)
+    if previous_text and key in ('lessons_learnt', 'conclusion', 'abstract'):
         opening_words = ' '.join(previous_text.split()[:8])
         if opening_words:
             extras = extras + (
@@ -1316,7 +1459,19 @@ def _draft_one_section(
     max_tokens = _SECTION_MAX_TOKENS.get(key, _DEFAULT_MAX_TOKENS)
     floor = _SECTION_FLOORS.get(key, 0)
     max_word = int(budget * 1.5) if budget else 0
-    temperature = _SECTION_TEMPERATURE.get(key, _DEFAULT_TEMPERATURE)
+    temperature = temperature_override or _SECTION_TEMPERATURE.get(key, _DEFAULT_TEMPERATURE)
+
+    def _all_issues(txt):
+        found = [i for i in _quality_issues(key, txt, log_ngrams, floor, max_word)
+                 if i[0] != 'too_long']
+        if key == 'introduction' and txt:
+            found += intro_variety.issues(txt, previous_text, ign)
+        return found
+
+    def _accept(txt):
+        if key == 'introduction':
+            intro_variety.register(txt, ign)
+        return txt
 
     try:
         reply = _call_ai(prompt, max_tokens=max_tokens, temperature=temperature)
@@ -1326,27 +1481,48 @@ def _draft_one_section(
 
     if reply is not None:
         text = finalize_section(key, reply, fallback_unit, title)
-        issues = [i for i in _quality_issues(key, text, log_ngrams, floor, max_word)
-                  if i[0] != 'too_long']
+        issues = _all_issues(text)
         if text and not issues:
-            return text, 'ai'
-        retry_reply = _call_ai(
-            _build_retry_prompt(prompt, title, issues),
-            max_tokens=max_tokens,
-            temperature=temperature,
-        )
+            return _accept(text), 'ai'
+
+        retry_prompt = _build_retry_prompt(prompt, title, issues)
+        retry_temp = temperature
+        if key == 'introduction':
+            # Retry with a brand-new plan, banning the rejected draft's opening.
+            plan2 = intro_variety.make_plan(text or previous_text, ign,
+                                            seed=getattr(session, 'pk', 0) or 0)
+            retry_prompt = _build_retry_prompt(
+                _section_prompt(title, plan2['instruction'], context,
+                                plan2['extras'] + '\\n' + extras + hint),
+                title, issues)
+            retry_temp = min(1.0, plan2['temperature'] + 0.05)
+        retry_reply = _call_ai(retry_prompt, max_tokens=max_tokens, temperature=retry_temp)
         if retry_reply is not None:
             retry_text = finalize_section(key, retry_reply, fallback_unit, title)
-            retry_issues = [i for i in _quality_issues(key, retry_text, log_ngrams, floor, max_word)
-                            if i[0] != 'too_long']
+            retry_issues = _all_issues(retry_text)
             if retry_text and not retry_issues:
-                return retry_text, 'ai'
-            if retry_text and (not text or len(retry_text) > len(text)):
+                return _accept(retry_text), 'ai'
+            if retry_text and (not text or len(retry_issues) < len(issues)
+                               or (len(retry_issues) == len(issues)
+                                   and len(retry_text) > len(text))):
                 text = retry_text
         if text:
-            return text, 'ai'
+            final_issues = _all_issues(text)
+            if key == 'introduction' and any(
+                    c in ('too_similar', 'same_opening') for c, _d in final_issues):
+                logger.warning('Introduction still too similar after retry; using local variant')
+            else:
+                return _accept(text), 'ai'
 
     # ---- Local fallback ----
+    if key == 'introduction':
+        try:
+            fresh = intro_variety.local_intro(_intro_facts(session), previous_text, ign)
+            if fresh:
+                intro_variety.register(fresh, ign)
+                return fresh, 'local'
+        except Exception:
+            logger.exception('Combinatorial local introduction failed')
     local_text = local_drafter.draft_local_section(session, key)
 
     # Enforce correct format even for local drafts on bullet/short sections
@@ -1411,6 +1587,7 @@ def draft_sections_with_ai(
                 local_drafts[k] = finalize_section(k, local_drafts[k])
             elif k == 'conclusion':
                 local_drafts[k] = finalize_section(k, local_drafts[k])
+        _vary_local_intro(session, local_drafts, previous_content)
         section_status = {k: 'local' for k in local_drafts}
         reason = ('AI drafting is disabled on the server.' if not enabled
                   else 'No AI provider is configured on the server.')
@@ -1430,6 +1607,7 @@ def draft_sections_with_ai(
                 local_drafts[k] = finalize_section(k, local_drafts[k])
             elif k == 'conclusion':
                 local_drafts[k] = finalize_section(k, local_drafts[k])
+        _vary_local_intro(session, local_drafts, previous_content)
         return {
             **local_drafts,
             '_ai_note': 'No student data was available — sections drafted with placeholders.',
@@ -1481,8 +1659,26 @@ def draft_sections_with_ai(
 
     if ai_gateway.configured():
         from . import ai_batch
-        return ai_batch.draft_report(session, sections_to_run, context, extras,
-                                     budgets, log_ngrams, fallback_unit, log_count)
+        result = ai_batch.draft_report(session, sections_to_run, context, extras,
+                                       budgets, log_ngrams, fallback_unit, log_count)
+        if isinstance(result, dict):
+            for _key, _title, _instr in DRAFT_SECTIONS:
+                if _key not in ('introduction', 'facility_profile') or _key not in sections_to_run:
+                    continue
+                if _key == 'facility_profile' and (result.get(_key) or '').strip():
+                    continue
+                try:
+                    _text, _src = _draft_one_section(
+                        session, _key, _title, _instr, context, extras, budgets,
+                        log_ngrams, fallback_unit,
+                        previous_text=previous_content.get(_key, ''))
+                except Exception:
+                    logger.exception('Post-batch %s drafting failed', _key)
+                    continue
+                if _text:
+                    result[_key] = _text
+                    result.setdefault('_section_status', {})[_key] = _src
+        return result
 
     section_status = {}
     drafts = {}

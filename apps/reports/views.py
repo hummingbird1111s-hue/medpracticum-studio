@@ -141,6 +141,24 @@ def _save_content_with_regen_tracking(report, field_name, new_value, *, is_regen
 # Rebuild-from-saved-content (no AI)
 # ============================================================
 
+def _previous_sections(content):
+    """Existing section text (no _meta keys) so a regeneration can avoid repeating it."""
+    return {k: v for k, v in (content or {}).items()
+            if not str(k).startswith('_') and isinstance(v, str)}
+
+
+def _ensure_facility_profile(session):
+    """Profile a new/thin facility from live web research before drafting."""
+    try:
+        from apps.facilities import profiler
+        facility = getattr(session, 'facility', None)
+        if facility is not None:
+            profiler.ensure_profiled(facility)
+    except Exception:
+        logger.exception('Facility profile safety net failed for session %s',
+                         getattr(session, 'pk', '?'))
+
+
 def _rebuild_report_files(request, session):
     try:
         builder = PracticumReportBuilder(session)
@@ -164,6 +182,8 @@ def _build(request, session, use_ai=True, force_ai=False):
     # ✅ Capture BEFORE force_ai blanks the field, so the regen counter fires
     # correctly on a rebuild of content that already existed.
     had_real_content = _has_real_sections(report.content)
+    # Keep the old text BEFORE force_ai blanks it, so the new draft can avoid it.
+    previous_content = _previous_sections(report.content)
 
     if force_ai:
         _save_content_with_regen_tracking(report, 'content', {}, is_regeneration=False)
@@ -186,7 +206,11 @@ def _build(request, session, use_ai=True, force_ai=False):
                     ReportFormatSample.objects.filter(department=request.user.department)
                 )
                 target_pages = report.options.get('target_pages')
-                drafts = draft_sections_with_ai(session, samples, target_pages=target_pages)
+                _ensure_facility_profile(session)
+                drafts = draft_sections_with_ai(
+                    session, samples, target_pages=target_pages,
+                    previous_content=previous_content,
+                )
                 if drafts:
                     # Phase B3: keep _ai_note / _section_status / _failed_keys
                     # inside content so the options template can render the
@@ -732,6 +756,7 @@ def _ensure_ai_content(request, session, force_ai=False):
 
     # ✅ Capture BEFORE force_ai blanks the field
     had_real_content = _has_real_sections(report.content)
+    previous_content = _previous_sections(report.content)
 
     if force_ai:
         _save_content_with_regen_tracking(report, 'content', {}, is_regeneration=False)
@@ -754,7 +779,11 @@ def _ensure_ai_content(request, session, force_ai=False):
             ReportFormatSample.objects.filter(department=request.user.department)
         )
         target_pages = report.options.get('target_pages')
-        drafts = draft_sections_with_ai(session, samples, target_pages=target_pages)
+        _ensure_facility_profile(session)
+        drafts = draft_sections_with_ai(
+            session, samples, target_pages=target_pages,
+            previous_content=previous_content,
+        )
         if drafts:
             # Phase B3: keep the metadata keys — the template needs them.
             _save_content_with_regen_tracking(
@@ -859,7 +888,10 @@ def retry_report_sections(request):
     from .ai_drafting import draft_sections_with_ai, source_fingerprint
 
     try:
-        fresh = draft_sections_with_ai(session, retry_keys=retry_keys)
+        fresh = draft_sections_with_ai(
+            session, retry_keys=retry_keys,
+            previous_content=_previous_sections(report.content),
+        )
     except Exception:
         logger.exception('Retry drafting failed for keys=%s', retry_keys)
         messages.error(

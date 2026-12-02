@@ -50,31 +50,75 @@ def _intro_bullets(session, content):
     bullets = _bullets_from(_text(content, 'introduction'), max_n=3, max_words=14)
     if len(bullets) < 3:
         fac = getattr(session, 'facility', None)
-        fac_name = getattr(fac, 'name', '') if fac else ''
+        fac_name = _tidy_name(getattr(fac, 'name', '')) if fac else ''
         if fac_name and not any(fac_name in b for b in bullets):
             bullets.append(_to_bullet(f"Attachment at {fac_name}", 14))
     return '\n'.join(bullets[:3])
 
 
+_LOWER_WORDS = {'of', 'and', 'the', 'for', 'in', 'at', 'on', 'de'}
+
+
+def _tidy_name(name):
+    """'diaso health centre' -> 'Diaso Health Centre'. Mixed-case names are untouched."""
+    name = ' '.join((name or '').split())
+    if not name or name != name.lower():
+        return name
+    return ' '.join(
+        w if (i > 0 and w in _LOWER_WORDS) else w[:1].upper() + w[1:]
+        for i, w in enumerate(name.split(' '))
+    )
+
+
+def _region_label(region):
+    r = re.sub(r'\s*region\s*$', '', (region or '').strip(), flags=re.IGNORECASE).strip()
+    return f'{r} Region' if r else ''
+
+
+def _short_list(text, n=3, lower=False):
+    items, seen = [], set()
+    for line in re.split(r'[\n;]+', text or ''):
+        line = re.sub(r'^\s*[-*\u2022\d.)]+\s*', '', line).strip().rstrip('.')
+        if not line or line.lower() in seen:
+            continue
+        seen.add(line.lower())
+        if lower:
+            line = ' '.join(w if (len(w) > 1 and w.isupper()) else w.lower() for w in line.split())
+        items.append(line)
+    items = items[:n]
+    if not items:
+        return ''
+    return items[0] if len(items) == 1 else ', '.join(items[:-1]) + ' and ' + items[-1]
+
+
 def _facility_bullets(session, content):
+    """3 bullets about the FACILITY: identity and place, departments, services."""
     fac = getattr(session, 'facility', None)
     bullets = []
     if fac:
-        name = getattr(fac, 'name', '') or ''
-        ftype = getattr(fac, 'facility_type', '') or ''
-        district = getattr(fac, 'district', '') or ''
-        region = getattr(fac, 'region', '') or ''
+        name = _tidy_name(getattr(fac, 'name', '') or '')
+        ftype = (getattr(fac, 'facility_type', '') or '').strip().lower() or 'health facility'
+        district = (getattr(fac, 'district', '') or '').strip()
+        place = district or _region_label(getattr(fac, 'region', ''))
         if name:
-            bullets.append(_to_bullet(f"Facility: {name}", 14))
-        if ftype:
-            bullets.append(_to_bullet(f"Type: {ftype}", 14))
-        if district or region:
-            loc = ', '.join(p for p in [district, region] if p)
-            bullets.append(_to_bullet(f"Located in {loc}", 14))
+            line = f"{name}: {ftype}" + (f" in {place}" if place else '')
+            bullets.append(_to_bullet(line, 16))
+        depts = _short_list(getattr(fac, 'departments_text', ''), 3)
+        if depts:
+            bullets.append(_to_bullet(f"Departments: {depts}", 16))
+        services = _short_list(getattr(fac, 'services_offered_text', ''), 3, lower=True)
+        if services:
+            bullets.append(_to_bullet(f"Services: {services}", 16))
     if len(bullets) < 3:
-        obs = _text(content, 'observation')
-        for s in _sentences(obs, 3 - len(bullets)):
-            bullets.append(_to_bullet(s, 14))
+        # Fill from the Facility Profile text itself (never from the student's observations).
+        for s in _sentences(_text(content, 'facility_profile'), 6):
+            if s.startswith(('Vision and Mission:', 'Organisational Structure:')):
+                s = s.split(':', 1)[1].strip()
+            b = _to_bullet(s, 14)
+            if b and not any(b[:25].lower() == x[:25].lower() for x in bullets):
+                bullets.append(b)
+            if len(bullets) >= 3:
+                break
     return '\n'.join(bullets[:3])
 
 
@@ -153,7 +197,7 @@ SLIDE_TITLES = (
 
 _NOTES_SOURCE = {
     'Introduction': 'introduction',
-    'Facility Profile': 'observation',
+    'Facility Profile': 'facility_profile',
     'Activities Performed': 'activities_performed',
     'Skills Acquired': 'skills_acquired',
     'Challenges Faced': 'challenges',
