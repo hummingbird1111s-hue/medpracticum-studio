@@ -1,5 +1,5 @@
 // {% load static %}
-const VERSION = 'v9.8'; // ⚠️ BUMP ON EVERY DEPLOY — browser detects updates via file bytes
+const VERSION = 'v9.9'; // ⚠️ BUMP ON EVERY DEPLOY — browser detects updates via file bytes
 const STATIC_CACHE = 'mp-static-' + VERSION;
 const PAGES_CACHE  = 'mp-pages-'  + VERSION;
 const OFFLINE_URL  = '/offline/';
@@ -44,6 +44,72 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
+});
+
+// ─────────────────────────────────────────────────────────────
+// PUSH — shows a system notification even when the app is
+// closed, minimised or the phone is locked. The sound is the
+// phone's own notification sound (web apps cannot pick it).
+//
+// Expected JSON payload from the server (all fields optional):
+//   { "title": "MedPracticum Studio",
+//     "body": "You have a new message",
+//     "url": "/dashboard/",
+//     "tag": "notif-123",
+//     "priority": "normal" | "important" | "urgent" }
+//
+// iOS requires every push to show a visible notification, so we
+// always call showNotification().
+// ─────────────────────────────────────────────────────────────
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+
+  const title = data.title || 'MedPracticum Studio';
+  const urgent = data.priority === 'urgent';
+  const important = data.priority === 'important';
+
+  const options = {
+    body: data.body || 'You have a new notification.',
+    icon: '{% static "icons/icon-192.png" %}',
+    badge: '{% static "icons/icon-192.png" %}',
+    tag: data.tag || undefined,
+    renotify: !!data.tag,
+    requireInteraction: urgent,
+    vibrate: urgent ? [200, 100, 200, 100, 200] : (important ? [150, 80, 150] : [120, 60, 120]),
+    data: { url: data.url || '/dashboard/' },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// ─────────────────────────────────────────────────────────────
+// NOTIFICATION CLICK — focus the open app window if there is
+// one, otherwise open the target page.
+// ─────────────────────────────────────────────────────────────
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const target = (event.notification.data && event.notification.data.url) || '/dashboard/';
+  const targetUrl = new URL(target, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if (w.url.startsWith(self.location.origin) && 'focus' in w) {
+          if ('navigate' in w && w.url !== targetUrl) {
+            return w.navigate(targetUrl).then((c) => (c || w).focus());
+          }
+          return w.focus();
+        }
+      }
+      return self.clients.openWindow(targetUrl);
+    })
+  );
 });
 
 // ─────────────────────────────────────────────────────────────

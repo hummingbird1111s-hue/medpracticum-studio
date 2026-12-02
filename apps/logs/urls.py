@@ -43,6 +43,18 @@ urlpatterns = [
     # 👇 Restore Attachment from Archive
     path('attachments/<int:pk>/restore/', views.restore_attachment, name='restore_attachment'),
 
+    # 👇 NEW: Permanent delete from Archive (cannot be undone)
+    path(
+        'archive/attachments/<int:pk>/permanent-delete/',
+        views.permanent_delete_attachment,
+        name='permanent_delete_attachment',
+    ),
+    path(
+        'archive/logs/<int:pk>/permanent-delete/',
+        views.permanent_delete_log,
+        name='permanent_delete_log',
+    ),
+
     path('archive/', views.archive_list, name='archive_list'),
 
     path('workshops/', views.workshops_list, name='workshops_list'),

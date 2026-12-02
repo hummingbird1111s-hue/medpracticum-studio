@@ -24,21 +24,137 @@
       background: #059669; color: #ffffff; border: 0;
       padding: 12px 24px; border-radius: 10px;
       font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: inherit;
+      min-width: 140px;
     }
     button:hover { background: #047857; }
-    .hint { margin-top: 16px; font-size: 12px; color: #9ca3af; }
+    button:disabled { opacity: 0.75; cursor: wait; }
+    .status {
+      margin: 14px 0 0;
+      min-height: 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #6b7280;
+    }
+    .status.is-ok { color: #047857; }
+    .status.is-fail { color: #b45309; }
+    .hint { margin-top: 12px; font-size: 12px; color: #9ca3af; }
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      vertical-align: -1px;
+      margin-right: 6px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="icon">📶</div>
-    <h1>You're offline</h1>
+    <div class="icon" id="icon">📶</div>
+    <h1 id="title">You're offline</h1>
     <p>MedPracticum Studio needs an internet connection. Check your network and try again.</p>
-    <button type="button" onclick="location.reload()">Try again</button>
+    <button type="button" id="retry">Try again</button>
+    <div class="status" id="status" role="status" aria-live="polite">We'll reconnect automatically.</div>
     <div class="hint">Any unsaved form data will be restored when you reconnect.</div>
   </div>
+
   <script>
-    window.addEventListener('online', function () { location.reload(); });
+    (function () {
+      'use strict';
+
+      var retryBtn = document.getElementById('retry');
+      var statusEl = document.getElementById('status');
+      var iconEl = document.getElementById('icon');
+      var titleEl = document.getElementById('title');
+
+      var CHECK_URL = '/api/notifications/';   // /api/ is never intercepted by the service worker
+      var AUTO_CHECK_MS = 4000;
+      var TIMEOUT_MS = 6000;
+
+      var checking = false;
+      var reloading = false;
+
+      /* When the service worker serves this page for a failed navigation,
+         the address bar still shows the page the user wanted, so a plain
+         reload returns them to it. If they opened /offline/ directly,
+         send them to the dashboard instead. */
+      var onOfflineUrl = /^\/offline(\/|$)/.test(window.location.pathname);
+
+      function setStatus(text, cls) {
+        statusEl.textContent = text;
+        statusEl.className = 'status' + (cls ? ' ' + cls : '');
+      }
+
+      function goBack() {
+        if (reloading) return;
+        reloading = true;
+        iconEl.textContent = '✅';
+        titleEl.textContent = "You're back online";
+        setStatus('Reconnected. Loading…', 'is-ok');
+        setTimeout(function () {
+          if (onOfflineUrl) {
+            window.location.replace('/dashboard/');
+          } else {
+            window.location.reload();
+          }
+        }, 350);
+      }
+
+      /* Real connectivity test: any HTTP answer from our server (even a
+         403 or redirect) means we are online. Only a network error or
+         timeout means we are still offline. */
+      function checkConnection(manual) {
+        if (checking || reloading) return;
+        checking = true;
+
+        if (manual) {
+          retryBtn.disabled = true;
+          retryBtn.innerHTML = '<span class="spinner"></span>Checking…';
+          setStatus('Checking your connection…', '');
+        }
+
+        var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, TIMEOUT_MS) : null;
+
+        var opts = { method: 'GET', cache: 'no-store', credentials: 'same-origin', redirect: 'manual' };
+        if (controller) opts.signal = controller.signal;
+
+        fetch(CHECK_URL + '?_=' + Date.now(), opts)
+          .then(function () {
+            if (timer) clearTimeout(timer);
+            checking = false;
+            goBack();
+          })
+          .catch(function () {
+            if (timer) clearTimeout(timer);
+            checking = false;
+            if (manual) {
+              retryBtn.disabled = false;
+              retryBtn.textContent = 'Try again';
+              setStatus('Still offline. We will keep trying.', 'is-fail');
+            }
+          });
+      }
+
+      retryBtn.addEventListener('click', function () { checkConnection(true); });
+
+      /* Browser says the network is back: verify, then reload */
+      window.addEventListener('online', function () { checkConnection(false); });
+
+      /* Coming back to the tab / app: check straight away */
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) checkConnection(false);
+      });
+
+      /* Quiet background check so the page recovers by itself */
+      setInterval(function () {
+        if (!document.hidden) checkConnection(false);
+      }, AUTO_CHECK_MS);
+    })();
   </script>
 </body>
 </html>

@@ -62,15 +62,13 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         super().__init__(*args, **kwargs)
         self.fields['first_name'].required = True
         self.fields['last_name'].required = True
+        self.fields['email'].required = True          # ← NEW: email is now required
         self.fields['phone_number'].required = True
         self.fields['phone_number'].help_text = (
             'Format: 0244123456 or +233244123456.'
         )
 
-        # ── ✅ Loosen username validation ────────────────────────────────
-        # Accept ANY characters the user types — no letters-only, no
-        # restricted-symbol set. The only rule we keep is uniqueness
-        # (enforced case-insensitively in clean_username below).
+        # Loosen username validation — accept any characters, only uniqueness matters.
         self.fields['username'].validators = []
         self.fields['username'].help_text = (
             "Choose any username you like. You'll use this to log in."
@@ -78,23 +76,11 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         self.fields['username'].label = "Username"
 
     def _get_validation_exclusions(self):
-        """
-        Skip the User model's UnicodeUsernameValidator during full_clean().
-        Without this, the model-level validator would still reject names
-        containing spaces or non-standard characters even though the form
-        field allows them.
-        """
         exclude = super()._get_validation_exclusions()
         exclude.add('username')
         return exclude
 
     def validate_unique(self):
-        """
-        Re-enable the model's unique check for username — we only wanted
-        to skip its *format* validators, not its uniqueness constraint.
-        This keeps the nice form-level "username already taken" error
-        instead of an IntegrityError at save time.
-        """
         exclude = self._get_validation_exclusions()
         exclude.discard('username')
         try:
@@ -103,7 +89,6 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
             self._update_errors(e)
 
     def clean_username(self):
-        """Check for duplicate usernames case-insensitively."""
         username = self.cleaned_data.get('username')
         if username:
             cleaned_username = username.strip()
@@ -115,10 +100,9 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         return username
 
     def clean_email(self):
-        """Check for duplicate emails case-insensitively."""
         email = self.cleaned_data.get('email')
         if email:
-            cleaned_email = email.strip()
+            cleaned_email = email.strip().lower()      # ← normalize case + whitespace
             if User.objects.filter(email__iexact=cleaned_email).exists():
                 raise forms.ValidationError(
                     "An account with this email already exists."
@@ -153,7 +137,6 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
         return cleaned
 
     def clean_referral_code(self):
-        """Validate the optional ambassador code."""
         code = (self.cleaned_data.get('referral_code') or '').strip().upper()
         if not code:
             return ''
@@ -165,6 +148,19 @@ class RegistrationForm(StyledFormMixin, UserCreationForm):
                 "Leave blank if you don't have one."
             )
         return code
+
+    # Passwords are advisory only — accept anything; only require the two
+    # fields to match. To re-enable real enforcement later: delete these two
+    # methods AND add validators back to AUTH_PASSWORD_VALIDATORS.
+    def clean_password1(self):
+        return self.cleaned_data.get('password1')
+
+    def clean_password2(self):
+        p1 = self.cleaned_data.get('password1')
+        p2 = self.cleaned_data.get('password2')
+        if p1 and p2 and p1 != p2:
+            raise forms.ValidationError("The two password fields didn't match.")
+        return p2
 
 
 # ============================================================
@@ -186,26 +182,48 @@ class LoginForm(StyledFormMixin, AuthenticationForm):
     }
 
     def clean(self):
-        username = self.cleaned_data.get('username')
+        identifier = self.cleaned_data.get('username')
         password = self.cleaned_data.get('password')
 
-        if username and password:
-            # Fast path: exact username match
-            if User.objects.filter(username=username).exists():
+        if identifier and password:
+            # Fast path: exact username match — trust that, no lookups needed.
+            if User.objects.filter(username=identifier).exists():
                 return super().clean()
 
-            phone = _normalize_phone(username)
-            candidates = [{'email__iexact': username}]
-            if phone:
-                candidates.append({'phone_number': username.strip()})
-                candidates.append({'phone_number': phone})
-            candidates.append({'username__iexact': username})
+            # Strip whitespace before any lookup — the main cause of
+            # "email login just fails silently" (pasted trailing space).
+            identifier = identifier.strip()
+            phone = _normalize_phone(identifier)
 
+            candidates = [
+                {'email__iexact': identifier},
+                {'username__iexact': identifier},
+            ]
+            if phone:
+                candidates.append({'phone_number': identifier})
+                candidates.append({'phone_number': phone})
+
+            # Try each lookup in order; take the FIRST candidate that hits.
+            matches = User.objects.none()
             for lookup in candidates:
                 qs = User.objects.filter(**lookup).distinct()
-                if qs.count() == 1:
-                    self.cleaned_data['username'] = qs.first().username
+                if qs.exists():
+                    matches = qs
                     break
+
+            count = matches.count()
+            if count == 1:
+                # Rewrite to the canonical username so ModelBackend finds it.
+                self.cleaned_data['username'] = matches.first().username
+            elif count > 1:
+                # Duplicate emails/usernames — better to fail loudly than
+                # silently mangle the login for every user sharing it.
+                raise forms.ValidationError(
+                    "This identifier is linked to more than one account. "
+                    "Please contact support so we can resolve it."
+                )
+            # count == 0 → fall through; super().clean() shows the normal
+            # "invalid login" error.
 
         return super().clean()
 
@@ -235,13 +253,13 @@ class PasswordResetConfirmForm(StyledFormMixin, forms.Form):
     new_password = forms.CharField(
         label="New password",
         widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
-        min_length=8,
+        min_length=1,
         help_text=password_validation.password_validators_help_text_html(),
     )
     new_password_confirm = forms.CharField(
         label="Confirm new password",
         widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
-        min_length=8,
+        min_length=1,
     )
 
     def clean(self):
@@ -251,12 +269,6 @@ class PasswordResetConfirmForm(StyledFormMixin, forms.Form):
 
         if p1 and p2 and p1 != p2:
             self.add_error('new_password_confirm', 'Passwords do not match.')
-
-        if p1:
-            try:
-                password_validation.validate_password(p1)
-            except forms.ValidationError as e:
-                self.add_error('new_password', e)
 
         return cleaned
 
@@ -281,7 +293,6 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
 
-        # ── ✅ Loosen username validation (same policy as registration) ──
         self.fields['username'].validators = []
         self.fields['username'].help_text = (
             "You log in with this. Choose anything you like."
@@ -305,13 +316,11 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
             )
 
     def _get_validation_exclusions(self):
-        """Skip the User model's UnicodeUsernameValidator during full_clean()."""
         exclude = super()._get_validation_exclusions()
         exclude.add('username')
         return exclude
 
     def validate_unique(self):
-        """Keep username uniqueness enforced (only skip its format validators)."""
         exclude = self._get_validation_exclusions()
         exclude.discard('username')
         try:
@@ -320,10 +329,6 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
             self._update_errors(e)
 
     def clean_username(self):
-        """
-        Prevent two users from claiming the same username — but exclude
-        THIS user's pk so an unchanged save passes.
-        """
         username = (self.cleaned_data.get('username') or '').strip()
         if not username:
             raise forms.ValidationError('Username is required.')
@@ -335,7 +340,7 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
         return username
 
     def clean_email(self):
-        email = (self.cleaned_data.get('email') or '').strip()
+        email = (self.cleaned_data.get('email') or '').strip().lower()
         if not email:
             return email
         qs = User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk)

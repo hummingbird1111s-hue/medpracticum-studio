@@ -18,12 +18,24 @@ Hybrid transcription (✅ FIX v3):
 - _tesseract_extract() extracts text via local Tesseract binary — no AI, no API.
 - get_ai_reply_with_image_or_ocr() tries AI first (better on handwriting) then
   falls back to Tesseract. Used by the competency upload endpoint.
+
+General-purpose chat (✅ FIX v4):
+- The chat assistant is no longer limited to practicum topics. It now behaves
+  like a general assistant (any subject), and uses the student's practicum
+  data only when the question is actually about it.
+- get_ai_reply() and friends accept optional `system`, `history` and
+  `max_tokens` arguments (all keyword-only, so existing callers such as the
+  report generator keep working unchanged).
+- get_ai_chat_reply() is the new one-call entry point for the chat endpoint:
+  it adds the system prompt, conversation history, optional student context
+  and an optional attachment, with a much larger output limit.
 """
 
 import logging
 import os
 import time
 import re
+from datetime import datetime
 
 from django.conf import settings
 
@@ -109,6 +121,11 @@ PREFERRED_MODELS = [
 GROQ_MODEL = 'openai/gpt-oss-120b'
 GROQ_FALLBACK_MODEL = 'openai/gpt-oss-20b'
 OPENROUTER_MODEL = 'openrouter/free'
+
+# Output limits. Legacy callers (reports etc.) keep the old 1024-token cap;
+# the chat uses a much larger limit so answers are no longer cut short.
+DEFAULT_MAX_TOKENS = 1024
+CHAT_MAX_TOKENS = 4096
 
 
 # ---------- MIME whitelist for Gemini vision ----------
@@ -243,20 +260,166 @@ def _is_transient(exc):
     return any(k in msg for k in ('500', '502', '503', '504', 'UNAVAILABLE', 'OVERLOADED'))
 
 
+# ============================================================
+# Conversation helpers (system prompt + history)
+# ============================================================
+
+_BOT_ROLES = {'bot', 'assistant', 'model', 'ai'}
+
+
+def _clean_history(history, max_turns=20, max_chars=4000):
+    """
+    Normalise history into [{'role': 'user'|'assistant', 'content': str}, ...].
+    Accepts dicts with 'role' + 'content' (or 'text'). Drops empty turns,
+    keeps only the most recent turns and trims very long messages.
+    """
+    cleaned = []
+    for h in (history or []):
+        if not isinstance(h, dict):
+            continue
+        content = h.get('content')
+        if content is None:
+            content = h.get('text')
+        content = str(content or '').strip()
+        if not content:
+            continue
+        role = 'assistant' if str(h.get('role', '')).lower() in _BOT_ROLES else 'user'
+        if len(content) > max_chars:
+            content = content[:max_chars] + ' […]'
+        cleaned.append({'role': role, 'content': content})
+    return cleaned[-max_turns:]
+
+
+def _openai_messages(prompt, system=None, history=None):
+    """Messages list for Groq / OpenRouter (OpenAI-style chat format)."""
+    msgs = []
+    if system:
+        msgs.append({'role': 'system', 'content': system})
+    for h in _clean_history(history):
+        msgs.append({'role': h['role'], 'content': h['content']})
+    msgs.append({'role': 'user', 'content': prompt})
+    return msgs
+
+
+def _flatten_for_plain_prompt(prompt, system=None, history=None):
+    """Fallback when the Gemini types module is unavailable: one big string."""
+    parts = []
+    if system:
+        parts.append(system)
+    for h in _clean_history(history):
+        who = 'Assistant' if h['role'] == 'assistant' else 'User'
+        parts.append(f'{who}: {h["content"]}')
+    parts.append(f'User: {prompt}')
+    parts.append('Assistant:')
+    return '\n\n'.join(parts)
+
+
+def _gemini_history_contents(history):
+    """History as Gemini Content objects (empty list if types unavailable)."""
+    if genai_types is None:
+        return []
+    out = []
+    for h in _clean_history(history):
+        role = 'model' if h['role'] == 'assistant' else 'user'
+        out.append(genai_types.Content(
+            role=role,
+            parts=[genai_types.Part.from_text(text=h['content'])],
+        ))
+    return out
+
+
+def _gemini_config(system=None, max_tokens=None):
+    if genai_types is None or not (system or max_tokens):
+        return None
+    kwargs = {}
+    if system:
+        kwargs['system_instruction'] = system
+    if max_tokens:
+        kwargs['max_output_tokens'] = int(max_tokens)
+    try:
+        return genai_types.GenerateContentConfig(**kwargs)
+    except Exception as exc:
+        logger.warning('Could not build Gemini config: %s', exc)
+        return None
+
+
+# ============================================================
+# Chat system prompt (general-purpose assistant)
+# ============================================================
+
+GENERAL_ASSISTANT_PROMPT = """You are the MedPracticum Studio AI Assistant: a friendly, highly knowledgeable general-purpose assistant, similar to ChatGPT or Claude.
+
+SCOPE
+- You can help with ANY topic: academics and study help, health and medical information, science, maths, writing and editing, languages and translation, coding, business, careers, technology, history, current concepts, everyday life questions, brainstorming, and casual conversation.
+- You are NOT limited to practicum or report writing. Never refuse or redirect a question just because it is unrelated to the practicum.
+- You are also this app's built-in helper. When the student asks about practicum logs, reports, attachments, presentations or competencies, help with those using the student background notes below (if any).
+
+HOW TO ANSWER
+- Answer the actual question directly and fully. Give real, useful detail; do not give vague or watered-down answers.
+- Match the length to the question: short and conversational for simple questions, thorough and structured for complex ones.
+- For writing tasks (essays, letters, emails, reports, summaries, abstracts) produce the finished text, not advice about how to write it.
+- Explain step by step for maths, science, coding and how-to questions. Give examples when helpful.
+- If a request is ambiguous, make a sensible assumption and answer, then briefly say what you assumed. Ask a short clarifying question only when you truly cannot proceed.
+- Be honest. If you are unsure or your knowledge may be out of date (news, prices, recent events), say so instead of guessing. Never invent facts, citations, statistics or quotes.
+- For health topics, give clear, accurate educational information and say when a doctor or qualified professional should be consulted.
+- Be warm, respectful and encouraging. Reply in the language the student writes in.
+
+FORMAT (the chat window shows simple formatting only)
+- Use plain paragraphs, short headings (## Heading), **bold** for key terms, and simple bullet (- item) or numbered (1. item) lists.
+- Do NOT use markdown tables, HTML or horizontal rules. For code, put it on its own lines with a short label before it.
+
+STUDENT DATA
+- Background notes about the student's practicum may be supplied below. Use them ONLY when the question is about the student's own logs, attachments, report or presentation. Never invent log entries or facts that are not in those notes. For unrelated questions, ignore them and do not mention them.
+- Never ask for or repeat real patient-identifying information. If the student shares any, remind them to anonymise it.
+
+SAFETY
+- Do not help with anything illegal or seriously harmful. If someone seems to be in crisis or danger, respond with care and encourage them to contact local emergency services or a trusted person."""
+
+
+def build_chat_system_prompt(context=''):
+    """System prompt for the chat assistant, with today's date and optional student data."""
+    today = datetime.now().strftime('%A, %d %B %Y')
+    prompt = f'{GENERAL_ASSISTANT_PROMPT}\n\nToday\'s date: {today}.'
+    context = (context or '').strip()
+    if context:
+        if len(context) > 12000:
+            context = context[:12000] + '\n[... truncated ...]'
+        prompt += (
+            '\n\n=== STUDENT BACKGROUND NOTES (use only when relevant) ===\n'
+            f'{context}\n'
+            '=== END OF NOTES ==='
+        )
+    return prompt
+
+
 # ---------- Calls ----------
-def _try_gemini(model_name, prompt):
-    return ai_client.models.generate_content(model=model_name, contents=prompt)
+def _try_gemini(model_name, prompt, system=None, history=None, max_tokens=None):
+    if genai_types is None:
+        plain = _flatten_for_plain_prompt(prompt, system, history) if (system or history) else prompt
+        return ai_client.models.generate_content(model=model_name, contents=plain)
+
+    if history:
+        contents = _gemini_history_contents(history) + [
+            genai_types.Content(role='user', parts=[genai_types.Part.from_text(text=prompt)])
+        ]
+    else:
+        contents = prompt
+
+    config = _gemini_config(system, max_tokens)
+    if config is not None:
+        return ai_client.models.generate_content(model=model_name, contents=contents, config=config)
+    return ai_client.models.generate_content(model=model_name, contents=contents)
 
 
-def _try_groq(prompt, model=GROQ_MODEL):
+def _try_groq(prompt, model=GROQ_MODEL, system=None, history=None, max_tokens=None):
     if not groq_client:
         return None
     try:
         response = groq_client.chat.completions.create(
             model=model,
-            messages=[{"role": "user", "content": prompt}],
+            messages=_openai_messages(prompt, system, history),
             temperature=0.7,
-            max_tokens=1024,
+            max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
         )
         return (response.choices[0].message.content or '').strip() or None
     except Exception as exc:
@@ -264,15 +427,15 @@ def _try_groq(prompt, model=GROQ_MODEL):
         return None
 
 
-def _try_openrouter(prompt, model=OPENROUTER_MODEL):
+def _try_openrouter(prompt, model=OPENROUTER_MODEL, system=None, history=None, max_tokens=None):
     if not openrouter_client:
         return None
     try:
         response = openrouter_client.chat.completions.create(
             model=model,
-            messages=[{"role": "user", "content": prompt}],
+            messages=_openai_messages(prompt, system, history),
             temperature=0.7,
-            max_tokens=1024,
+            max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
         )
         return (response.choices[0].message.content or '').strip() or None
     except Exception as exc:
@@ -280,7 +443,13 @@ def _try_openrouter(prompt, model=OPENROUTER_MODEL):
         return None
 
 
-def get_ai_reply(prompt, model=None):
+def get_ai_reply(prompt, model=None, *, system=None, history=None, max_tokens=None):
+    """
+    Text reply with provider fallback.
+
+    Existing callers pass just `prompt` (and optionally `model`) and behave
+    exactly as before. The chat passes `system`, `history` and `max_tokens`.
+    """
     if not prompt or not prompt.strip():
         return None
     if not ai_client and not groq_client and not openrouter_client:
@@ -300,7 +469,7 @@ def get_ai_reply(prompt, model=None):
                 continue
             tried_models.append(m)
             try:
-                response = _try_gemini(m, prompt)
+                response = _try_gemini(m, prompt, system, history, max_tokens)
                 text = (response.text or '').strip()
                 if text:
                     logger.info('Gemini succeeded (model=%s)', m)
@@ -329,18 +498,18 @@ def get_ai_reply(prompt, model=None):
         remaining = int(_gemini_down_until - time.time())
         logger.info('Skipping Gemini (cooling down for %ss) — using Groq', max(0, remaining))
 
-    groq_text = _try_groq(prompt, GROQ_MODEL)
+    groq_text = _try_groq(prompt, GROQ_MODEL, system, history, max_tokens)
     if groq_text:
         logger.info('Groq succeeded (model=%s)', GROQ_MODEL)
         return groq_text
 
-    groq_text = _try_groq(prompt, GROQ_FALLBACK_MODEL)
+    groq_text = _try_groq(prompt, GROQ_FALLBACK_MODEL, system, history, max_tokens)
     if groq_text:
         logger.info('Groq fallback succeeded (%s)', GROQ_FALLBACK_MODEL)
         return groq_text
 
     logger.info('Groq failed — falling back to OpenRouter')
-    openrouter_text = _try_openrouter(prompt, OPENROUTER_MODEL)
+    openrouter_text = _try_openrouter(prompt, OPENROUTER_MODEL, system, history, max_tokens)
     if openrouter_text:
         logger.info('OpenRouter succeeded (model=%s)', OPENROUTER_MODEL)
         return openrouter_text
@@ -353,21 +522,37 @@ def get_ai_reply(prompt, model=None):
 # Vision OCR (Gemini only)
 # ============================================================
 
-def _try_gemini_vision(model_name, prompt, image_bytes, mime):
+def _try_gemini_vision(model_name, prompt, image_bytes, mime, system=None, history=None, max_tokens=None):
     if genai_types is not None:
-        contents = [
-            genai_types.Part.from_text(text=prompt),
-            genai_types.Part.from_bytes(data=image_bytes, mime_type=mime),
-        ]
-    else:
-        contents = [
-            prompt,
-            {'mime_type': mime, 'data': image_bytes},
-        ]
+        final_content = genai_types.Content(
+            role='user',
+            parts=[
+                genai_types.Part.from_text(text=prompt),
+                genai_types.Part.from_bytes(data=image_bytes, mime_type=mime),
+            ],
+        )
+        if history:
+            contents = _gemini_history_contents(history) + [final_content]
+        else:
+            # Keep the original simple shape when there is no history
+            contents = [
+                genai_types.Part.from_text(text=prompt),
+                genai_types.Part.from_bytes(data=image_bytes, mime_type=mime),
+            ]
+        config = _gemini_config(system, max_tokens)
+        if config is not None:
+            return ai_client.models.generate_content(model=model_name, contents=contents, config=config)
+        return ai_client.models.generate_content(model=model_name, contents=contents)
+
+    full_prompt = f'{system}\n\n{prompt}' if system else prompt
+    contents = [
+        full_prompt,
+        {'mime_type': mime, 'data': image_bytes},
+    ]
     return ai_client.models.generate_content(model=model_name, contents=contents)
 
 
-def get_ai_reply_with_image(prompt, image_bytes, mime='image/jpeg'):
+def get_ai_reply_with_image(prompt, image_bytes, mime='image/jpeg', *, system=None, history=None, max_tokens=None):
     if not ai_client:
         logger.warning('get_ai_reply_with_image: no Gemini client configured')
         return None
@@ -396,7 +581,7 @@ def get_ai_reply_with_image(prompt, image_bytes, mime='image/jpeg'):
             logger.debug('Skipping vision model %s (in blacklist)', m)
             continue
         try:
-            response = _try_gemini_vision(m, prompt, image_bytes, mime)
+            response = _try_gemini_vision(m, prompt, image_bytes, mime, system, history, max_tokens)
             text = (response.text or '').strip()
             if text:
                 logger.info('Vision succeeded (model=%s, mime=%s)', m, mime)
@@ -536,7 +721,7 @@ def extract_text_from_attachment(mime, data):
     return None, f'Unsupported file type: {mime or "unknown"}. Please attach an image, PDF, .txt, or .docx.'
 
 
-def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename=''):
+def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *, system=None, history=None, max_tokens=None):
     """
     Unified entry point for AI chat and competency capture.
 
@@ -549,11 +734,12 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename=''):
       - .doc                       → clear error
       - unknown                    → clear error
 
+    `system`, `history` and `max_tokens` are optional (used by the chat).
     Returns (reply_text, error_message). Exactly one is non-None.
     """
     # No attachment — plain text prompt
     if not attachment_bytes:
-        text = get_ai_reply(prompt)
+        text = get_ai_reply(prompt, system=system, history=history, max_tokens=max_tokens)
         if text is None:
             return None, 'All AI providers are busy or unavailable. Please try again in a moment.'
         return text, None
@@ -562,7 +748,10 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename=''):
 
     # Images (not PDF) → straight to vision
     if m in SUPPORTED_VISION_MIMES and m != 'application/pdf':
-        text = get_ai_reply_with_image(prompt, attachment_bytes, mime=m)
+        text = get_ai_reply_with_image(
+            prompt, attachment_bytes, mime=m,
+            system=system, history=history, max_tokens=max_tokens,
+        )
         if text is None:
             return None, (
                 'The AI could not read this image. '
@@ -583,7 +772,7 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename=''):
                 f"ATTACHED FILE CONTENT ({filename or 'attachment'}):\n"
                 f"{extracted}"
             )
-            text = get_ai_reply(combined)
+            text = get_ai_reply(combined, system=system, history=history, max_tokens=max_tokens)
             if text is None:
                 return None, 'All AI providers are busy or unavailable. Please try again in a moment.'
             return text, None
@@ -591,7 +780,10 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename=''):
         # PDF with no text layer → vision fallback
         if m == 'application/pdf':
             logger.info('PDF has no text layer — trying Gemini vision')
-            text = get_ai_reply_with_image(prompt, attachment_bytes, mime=m)
+            text = get_ai_reply_with_image(
+                prompt, attachment_bytes, mime=m,
+                system=system, history=history, max_tokens=max_tokens,
+            )
             if text is None:
                 return None, (
                     'This PDF has no readable text layer and vision could not process it. '
@@ -601,6 +793,41 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename=''):
 
     # Fall-through: unsupported
     return None, f'Unsupported file type: {mime or "unknown"}. Please attach an image, PDF, .txt, or .docx.'
+
+
+# ============================================================
+# ✅ FIX v4 — General-purpose chat entry point
+# ============================================================
+
+def get_ai_chat_reply(message, history=None, context='', attachment_bytes=None, mime='', filename=''):
+    """
+    One call for the chat endpoint. Behaves like a general assistant that can
+    answer anything, and only draws on the student's practicum data when the
+    question is about it.
+
+    message          the student's new message
+    history          previous turns: [{'role': 'user'|'assistant', 'content': '...'}, ...]
+    context          optional plain-text summary of the student's logs/attachments
+                     (put it here, NOT inside `message`)
+    attachment_*     optional uploaded file (image / PDF / .docx / .txt)
+
+    Returns (reply_text, error_message). Exactly one is non-None.
+    """
+    message = (message or '').strip()
+    if not message and not attachment_bytes:
+        return None, 'Please type a message.'
+    if not message:
+        message = 'Describe or transcribe the contents of this file.'
+
+    return get_ai_reply_with_attachment(
+        message,
+        attachment_bytes,
+        mime,
+        filename,
+        system=build_chat_system_prompt(context),
+        history=history,
+        max_tokens=CHAT_MAX_TOKENS,
+    )
 
 
 # ============================================================

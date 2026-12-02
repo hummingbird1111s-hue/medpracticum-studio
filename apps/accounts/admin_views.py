@@ -153,6 +153,34 @@ def _count_direct(rel):
     return Coalesce(Subquery(sub, output_field=IntegerField()), Value(0))
 
 
+def _count_requests():
+    """Count notifications that are requests (request_type != '') sent to the user.
+
+    Mirrors the filter used in `admin_user_requests`, which powers the
+    per-row history modal — so the badge count and the modal's request
+    list are always consistent. Counts every request ever sent, regardless
+    of accepted/rejected/pending status.
+    """
+    relations = _reverse_relations()
+    rel = _find_relation('notifications', relations)
+    if rel is None:
+        return _zero()
+    model = rel.related_model
+    if not _has_field(model, 'request_type'):
+        return _zero()
+    fk = rel.field.name
+    sub = (
+        model.objects
+        .filter(**{fk: OuterRef('pk')})
+        .exclude(request_type='')
+        .order_by()
+        .values(fk)
+        .annotate(_agg=Count('pk'))
+        .values('_agg')
+    )
+    return Coalesce(Subquery(sub, output_field=IntegerField()), Value(0))
+
+
 def _count_via_attachment(model, attachment_fk_name, *, non_empty_fields=None):
     user_fk = _attachment_user_fk()
     if not user_fk or not attachment_fk_name:
@@ -244,6 +272,7 @@ def _annotate_counts(qs):
     return qs.annotate(
         attachments_count=_count_direct(_find_relation('attachments', relations)),
         notifications_count=_count_direct(_find_relation('notifications', relations)),
+        requests_count=_count_requests(),
         logs_count=_count_logs(),
         presentations_generated=_count_presentations_generated(),
         presentations_regenerated=_sum_regenerations('pptx_regeneration_count'),

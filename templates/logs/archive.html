@@ -3,14 +3,48 @@
 
 {% block content %}
 <style>
-  .modern-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-  .modern-table th { background: #f3f4f6; color: #374151; font-weight: 600; padding: 12px 16px; border-bottom: 2px solid #e5e7eb; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; }
+  .modern-table { width: 100%; min-width: 720px; border-collapse: collapse; text-align: left; font-size: 14px; }
+  .modern-table th { background: #f3f4f6; color: #374151; font-weight: 600; padding: 12px 16px; border-bottom: 2px solid #e5e7eb; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; position: sticky; top: 0; z-index: 2; }
   .modern-table td { padding: 16px; border-bottom: 1px solid #e5e7eb; vertical-align: middle; line-height: 1.5; color: #111827; }
   .modern-table tr:hover { background: #f9fafb; }
-  
+
+  /* Sticky first column (works with horizontal scroll) */
+  .modern-table th:first-child,
+  .modern-table td:first-child {
+    position: sticky;
+    left: 0;
+    background: #fff;
+  }
+  .modern-table th:first-child {
+    background: #f3f4f6;
+    z-index: 3;
+  }
+  .modern-table tr:hover td:first-child { background: #f9fafb; }
+
+  /* Scroll wrapper */
+  .table-scroll {
+    overflow: auto;
+    max-height: 70vh;
+    min-height: 200px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db #f3f4f6;
+  }
+  .table-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .table-scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+  .table-scroll::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+  .table-scroll::-webkit-scrollbar-track { background: #f3f4f6; }
+
   /* Restore Button */
   .btn-restore { color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s; display: inline-flex; align-items: center; gap: 4px; }
   .btn-restore:hover { background: #d1fae5; }
+
+  /* Permanent Delete Button */
+  .btn-delete { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; display: inline-flex; align-items: center; gap: 4px; }
+  .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
+
+  .action-cell { text-align: right; }
+  .action-cell .actions { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 </style>
 
 <div class="max-w-5xl mx-auto space-y-6">
@@ -19,8 +53,7 @@
       <h1 class="text-2xl font-bold text-gray-900">Archive</h1>
       <p class="text-sm text-gray-500">View deleted attachments and daily logs.</p>
     </div>
-    
-    <!-- Filter Dropdown -->
+
     <form method="get" action="{% url 'archive_list' %}" class="bg-white border border-gray-200 rounded-lg shadow-sm px-4 py-2">
       <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Show</label>
       <select name="type" onchange="this.form.submit()" class="w-full bg-transparent border-none text-sm font-semibold text-emerald-700 focus:ring-0 cursor-pointer p-0">
@@ -31,70 +64,93 @@
   </div>
 
   <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-800 mb-4">
-    <strong>Note:</strong> Items in the archive are hidden from the main app, but their data is still safely stored in the database.
+    <strong>Note:</strong> Items in the archive are hidden from the main app, but their data is still safely stored in the database. Use <strong>Delete Forever</strong> to remove an item from the database — this cannot be undone.
   </div>
 
   <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-    
+
     {% if view_type == 'attachments' %}
-      <!-- DELETED ATTACHMENTS TABLE -->
-      <table class="modern-table">
-        <thead>
-          <tr>
-            <th>Facility</th>
-            <th>Period</th>
-            <th>Logs Recorded</th>
-            <th>Academic Year</th>
-            <th style="text-align: right;">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for att in deleted_attachments %}
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
             <tr>
-              <td class="font-medium text-gray-900">{{ att.facility.name }}</td>
-              <td>{{ att.start_date|date:"j M Y" }} - {{ att.end_date|date:"j M Y" }}</td>
-              <td>{{ att.daily_logs.count }}</td>
-              <td>{{ att.academic_year }}</td>
-              <td style="text-align: right;">
-                <form method="post" action="{% url 'restore_attachment' att.id %}" style="display: inline-block;">
-                  {% csrf_token %}
-                  <button type="submit" class="btn-restore" onclick="return confirm('Restore this attachment and all its logs?');">
-                    <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-                    Restore
-                  </button>
-                </form>
-              </td>
+              <th>Facility</th>
+              <th>Period</th>
+              <th>Logs Recorded</th>
+              <th>Academic Year</th>
+              <th style="text-align: right;">Actions</th>
             </tr>
-          {% empty %}
-            <tr><td colspan="5" class="text-center py-8 text-gray-500 italic">No deleted attachments found.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for att in deleted_attachments %}
+              <tr>
+                <td class="font-medium text-gray-900">{{ att.facility.name }}</td>
+                <td>{{ att.start_date|date:"j M Y" }} - {{ att.end_date|date:"j M Y" }}</td>
+                <td>{{ att.daily_logs.count }}</td>
+                <td>{{ att.academic_year }}</td>
+                <td class="action-cell">
+                  <div class="actions">
+                    <form method="post" action="{% url 'restore_attachment' att.id %}" style="display: inline-block;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-restore" onclick="return confirm('Restore this attachment and all its logs?');">
+                        <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                        Restore
+                      </button>
+                    </form>
+                    <form method="post" action="{% url 'permanent_delete_attachment' att.id %}" style="display: inline-block;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-delete" onclick="return confirm('⚠️ PERMANENTLY DELETE this attachment? This will also delete ALL its daily logs, competencies, generated reports, and presentations. This CANNOT be undone. Click OK to confirm.');">
+                        <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                        Delete Forever
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center py-8 text-gray-500 italic">No deleted attachments found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
 
     {% else %}
-      <!-- DELETED LOGS TABLE -->
-      <table class="modern-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Attachment / Facility</th>
-            <th>Unit</th>
-            <th>Activity</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for log in deleted_logs %}
+      <div class="table-scroll">
+        <table class="modern-table">
+          <thead>
             <tr>
-              <td class="whitespace-nowrap font-medium">{{ log.date|date:"j M Y" }}</td>
-              <td class="text-emerald-700 font-medium">{{ log.attachment.facility.name }}</td>
-              <td>{{ log.unit_sub_department }}</td>
-              <td>{{ log.activity_summary|truncatechars:80 }}</td>
+              <th>Date</th>
+              <th>Attachment / Facility</th>
+              <th>Unit</th>
+              <th>Activity</th>
+              <th style="text-align: right;">Actions</th>
             </tr>
-          {% empty %}
-            <tr><td colspan="4" class="text-center py-8 text-gray-500 italic">No deleted logs found.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for log in deleted_logs %}
+              <tr>
+                <td class="whitespace-nowrap font-medium">{{ log.date|date:"j M Y" }}</td>
+                <td class="text-emerald-700 font-medium">{{ log.attachment.facility.name }}</td>
+                <td>{{ log.unit_sub_department }}</td>
+                <td>{{ log.activity_summary|truncatechars:80 }}</td>
+                <td class="action-cell">
+                  <div class="actions">
+                    <form method="post" action="{% url 'permanent_delete_log' log.id %}" style="display: inline-block;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-delete" onclick="return confirm('⚠️ PERMANENTLY DELETE this daily log? This CANNOT be undone. Click OK to confirm.');">
+                        <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                        Delete Forever
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center py-8 text-gray-500 italic">No deleted logs found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% endif %}
 
   </div>

@@ -59,7 +59,7 @@
   .share-backdrop.active { display:flex; }
   .share-modal { background:#fff; border-radius:16px; padding:20px; max-width:480px; width:100%; box-shadow:0 24px 80px rgba(0,0,0,0.4); max-height:calc(100vh - 32px); overflow-y:auto; }
   .share-modal h2 { margin:0 0 4px; font-size:18px; color:#111827; }
-  .share-modal .sub { margin:0 0 16px; font-size:13px; color:#6b7280; }
+  .share-modal .sub { margin:0 0 16px; font-size:13px; color:#6b7280; line-height:1.5; }
   .share-preview { background:#f3f4f6; border-radius:12px; padding:8px; margin-bottom:14px; text-align:center; }
   .share-preview img { max-width:100%; max-height:340px; border-radius:8px; display:block; margin:0 auto; }
   .share-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -74,6 +74,7 @@
   .share-btn.secondary { background:transparent; color:#6b7280; grid-column:1 / -1; }
   .share-btn.secondary:hover { color:#111827; }
   .share-helper { font-size:11px; color:#9ca3af; margin-top:12px; text-align:center; line-height:1.5; }
+  .share-hint { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.5; margin-bottom:14px; }
 
   @media (max-width: 640px) {
     .ref-btn-group { margin-left:0; width:100%; }
@@ -221,7 +222,11 @@
 <div class="share-backdrop" id="share-modal" role="dialog" aria-modal="true">
   <div class="share-modal">
     <h2>🚀 Share your flyer</h2>
-    <p class="sub">Pick how you want to send it. Download the image, or share the message directly.</p>
+    <p class="sub">The flyer includes a QR code that opens the registration page — so it works even when the caption text gets dropped by an app.</p>
+
+    <div class="share-hint">
+      💡 <strong>Tip:</strong> We already copied your caption to the clipboard. If the app drops the text when you share, just paste it in the message box.
+    </div>
 
     <div class="share-preview">
       <img id="share-preview-img" alt="Referral flyer preview">
@@ -235,7 +240,7 @@
         💬 WhatsApp
       </button>
       <button type="button" id="share-copy-msg" class="share-btn outline">
-        📋 Copy message
+        📋 Copy caption
       </button>
       <button type="button" id="share-close" class="share-btn secondary">
         Close
@@ -243,7 +248,7 @@
     </div>
 
     <p class="share-helper">
-      The flyer image has your code and username. The copy button gives you the exact text to paste — so it's always copyable, no matter where the recipient sees it.
+      The flyer image has your code, username, QR code, and registration URL. The caption button copies the exact text to paste — so the link is always shareable, no matter where the recipient sees it.
     </p>
   </div>
 </div>
@@ -258,24 +263,68 @@
   var REGISTER_URL = ds.registerUrl || (window.location.origin + '/accounts/register/');
   var LOGO_URL     = ds.logoUrl || '';
 
+  // Derive the host shown on the flyer from the actual register URL
+  var REGISTER_HOST = 'medpracticum-studio.onrender.com';
+  try {
+    var _u = new URL(REGISTER_URL);
+    if (_u.host) REGISTER_HOST = _u.host;
+  } catch (e) { /* keep fallback */ }
+
   var shareText = "You're invited to MedPracticum Studio! 🎉\n\n" +
     'Use my referral code to get ₵5 off your first subscription:\n' +
     CODE + ' (from ' + USERNAME + ')\n\n' +
     'Register at: ' + REGISTER_URL;
 
-  /* =============== CLIPBOARD HELPER =============== */
+  /* =============== SMALL HELPERS =============== */
   function fallbackCopy(text) {
     var ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
     ta.style.left = '-9999px';
+    ta.style.top = '0';
     document.body.appendChild(ta);
+    ta.focus();
     ta.select();
     try { document.execCommand('copy'); } catch (e) { /* ignore */ }
     document.body.removeChild(ta);
   }
 
-  /* =============== COPY CODE + USERNAME =============== */
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var existing = document.querySelector('script[src="' + src + '"]');
+      if (existing) { resolve(); return; }
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function showToast(msg) {
+    var t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);' +
+      'background:#111827;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;' +
+      'font-weight:600;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.3);max-width:90%;' +
+      'text-align:center;opacity:0;transition:opacity 0.25s;pointer-events:none;';
+    document.body.appendChild(t);
+    requestAnimationFrame(function () { t.style.opacity = '1'; });
+    setTimeout(function () {
+      t.style.opacity = '0';
+      setTimeout(function () { t.remove(); }, 300);
+    }, 3000);
+  }
+
+  /* =============== COPY CODE + USERNAME (top button) =============== */
   window.copyRefCode = function (btn) {
     var text = CODE + ' · ' + USERNAME;
     var done = function () {
@@ -283,18 +332,10 @@
       btn.innerHTML = '✓ Copied!';
       setTimeout(function () { btn.innerHTML = orig; }, 1600);
     };
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).then(done).catch(function () {
-        fallbackCopy(text);
-        done();
-      });
-    } else {
-      fallbackCopy(text);
-      done();
-    }
+    copyToClipboard(text).then(done).catch(function () { fallbackCopy(text); done(); });
   };
 
-  /* =============== CANVAS FLYER =============== */
+  /* =============== CANVAS HELPERS =============== */
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -319,6 +360,49 @@
     });
   }
 
+  /* =============== QR CODE (client-side, cached) =============== */
+  var qrPromise = null;
+
+  function getQRImage() {
+    if (qrPromise) return qrPromise;
+    qrPromise = (async function () {
+      try {
+        if (typeof QRCode === 'undefined') {
+          await loadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js');
+        }
+        if (typeof QRCode === 'undefined') {
+          throw new Error('QRCode library failed to load');
+        }
+        var holder = document.createElement('div');
+        new QRCode(holder, {
+          text: REGISTER_URL,
+          width: 256,
+          height: 256,
+          colorDark: '#047857',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+        var canvas = holder.querySelector('canvas');
+        var img = holder.querySelector('img');
+        if (canvas) {
+          return await loadImage(canvas.toDataURL('image/png'));
+        }
+        if (img) {
+          if (!img.complete) {
+            await new Promise(function (res) { img.onload = res; });
+          }
+          return img;
+        }
+        throw new Error('No QR output');
+      } catch (e) {
+        console.warn('QR generation failed:', e);
+        return null;
+      }
+    })();
+    return qrPromise;
+  }
+
+  /* =============== FLYER =============== */
   async function generateFlyer() {
     var W = 1080, H = 1080;
     var canvas = document.createElement('canvas');
@@ -401,23 +485,51 @@
     ctx.font = 'bold 78px ui-monospace, monospace';
     ctx.fillText(CODE, W / 2, codeBoxY + 122);
 
-    // Discount
+    // Discount line
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 52px system-ui';
-    ctx.fillText('Get ₵5 OFF', W / 2, 875);
+    ctx.font = 'bold 46px system-ui';
+    ctx.fillText('Get ₵5 OFF', W / 2, 810);
 
-    ctx.font = '500 30px system-ui';
+    ctx.font = '500 26px system-ui';
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.fillText('your first subscription', W / 2, 922);
+    ctx.fillText('your first subscription', W / 2, 855);
 
-    // Bottom URL strip
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    roundRect(ctx, 60, H - 132, W - 120, 92, 20);
-    ctx.fill();
+    /* =============== QR + URL section =============== */
+    var qrSize = 150;
+    var qrX = W - 260;   // 820
+    var qrY = 890;
+
+    var qrImg = await getQRImage();
+
+    if (qrImg) {
+      // White card behind QR
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, qrX - 12, qrY - 12, qrSize + 24, qrSize + 24, 14);
+      ctx.fill();
+      ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+      // Small label under the QR
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.font = '500 18px system-ui';
+      ctx.fillText('Scan to register', qrX + qrSize / 2, qrY + qrSize + 30);
+    }
+
+    // URL block on the left (vertically aligned with the QR)
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = '500 20px system-ui';
+    ctx.fillText('REGISTER AT', 60, qrY + 34);
+
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 28px system-ui';
-    ctx.fillText('Register at medpracticum-studio.onrender.com', W / 2, H - 82);
+    ctx.font = 'bold 32px system-ui';
+    ctx.fillText(REGISTER_HOST, 60, qrY + 78);
 
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = '500 24px system-ui';
+    ctx.fillText('or use code ' + CODE, 60, qrY + 122);
+
+    ctx.textAlign = 'center'; // restore for any future calls
     return canvas;
   }
 
@@ -442,19 +554,14 @@
 
     copyMsg.onclick = function () {
       var orig = copyMsg.innerHTML;
-      var done = function () {
-        copyMsg.innerHTML = '✓ Copied!';
+      copyToClipboard(shareText).then(function () {
+        copyMsg.innerHTML = '✓ Caption copied!';
         setTimeout(function () { copyMsg.innerHTML = orig; }, 1600);
-      };
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(shareText).then(done).catch(function () {
-          fallbackCopy(shareText);
-          done();
-        });
-      } else {
+      }).catch(function () {
         fallbackCopy(shareText);
-        done();
-      }
+        copyMsg.innerHTML = '✓ Caption copied!';
+        setTimeout(function () { copyMsg.innerHTML = orig; }, 1600);
+      });
     };
 
     close.onclick = function () { modal.classList.remove('active'); };
@@ -468,6 +575,11 @@
     btn.innerHTML = '⏳ Preparing…';
 
     try {
+      // 🔑 Auto-copy caption BEFORE sharing.
+      // Platforms that drop the text from Web Share leave the caption on the
+      // clipboard, so the sender can simply paste it in the receiving app.
+      try { await copyToClipboard(shareText); } catch (e) { /* best effort */ }
+
       var canvas = await generateFlyer();
       var blob = await new Promise(function (resolve) {
         canvas.toBlob(resolve, 'image/png', 0.95);
@@ -483,6 +595,7 @@
             title: 'Join MedPracticum Studio',
             text: shareText
           });
+          showToast('Caption copied — paste it if the app drops the text.');
           btn.disabled = false;
           btn.innerHTML = orig;
           return;
@@ -497,6 +610,7 @@
       }
 
       showShareModal(blob, filename);
+      showToast('Caption copied — use “Copy caption” in the modal if needed.');
       btn.disabled = false;
       btn.innerHTML = orig;
     } catch (err) {

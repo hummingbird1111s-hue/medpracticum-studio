@@ -124,6 +124,95 @@
   }
 
   /* ============================================================
+     "NOT SATISFIED? REBUILD" TIP (v12)
+     Shown whenever a built presentation exists, i.e. after the
+     first build and after every rebuild / reset. Stays visible
+     (no auto-dismiss) so users see it on return visits too.
+     ============================================================ */
+  .mp-regen-tip {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 18px;
+    border-radius: 16px;
+    margin-bottom: 16px;
+    border: 2px solid #c7d2fe;
+    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    box-shadow: 0 2px 10px rgba(99, 102, 241, 0.10);
+    animation: mpPageMessageIn 0.4s ease-out;
+  }
+  .mp-regen-tip__icon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: #e0e7ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    line-height: 1;
+  }
+  .mp-regen-tip__body { flex: 1; min-width: 0; }
+  .mp-regen-tip__title {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #3730a3;
+  }
+  .mp-regen-tip__text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: #4338ca;
+  }
+  .mp-regen-tip__text strong { color: #312e81; }
+  .mp-regen-tip__list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #4f46e5;
+  }
+  @media (min-width: 768px) {
+    .mp-regen-tip__list { grid-template-columns: 1fr 1fr; }
+  }
+  .mp-regen-tip__list li { display: flex; gap: 8px; align-items: flex-start; }
+  .mp-regen-tip__list li span.dot { flex-shrink: 0; }
+  .mp-regen-tip__actions {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mp-regen-tip__btn {
+    border: 0;
+    border-radius: 9px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.15s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .mp-regen-tip__btn--primary { background: #4f46e5; color: #ffffff; }
+  .mp-regen-tip__btn--primary:hover { background: #4338ca; }
+  .mp-regen-tip__btn--ghost { background: #ffffff; color: #4338ca; border: 1px solid #c7d2fe; }
+  .mp-regen-tip__btn--ghost:hover { background: #eef2ff; }
+  @media (max-width: 480px) {
+    .mp-regen-tip { padding: 14px; gap: 10px; }
+    .mp-regen-tip__icon { width: 34px; height: 34px; font-size: 17px; }
+  }
+
+  /* ============================================================
      Phase B3 — AI status banner + retry button
      ============================================================ */
   .mp-ai-status {
@@ -311,33 +400,54 @@
     flex: 0 0 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;
     padding: 20px;
+    min-width: 0;
   }
+
+  /* ------------------------------------------------------------
+     SLIDE SHEET (v12 — responsive scaling fix)
+     Every size inside the sheet is in `em`. The sheet's own
+     font-size is set by JS (fitPptxSheets) to width / 55, so the
+     slide is a true miniature at ANY screen width: nothing wraps
+     differently on phones and the cover text can no longer overlap.
+     The 15px here is only a fallback before JS runs.
+     ------------------------------------------------------------ */
   #pptx-preview-overlay .pptx-slide-sheet {
     background: #fff; width: 100%; max-width: 900px; aspect-ratio: 16 / 9;
     border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.35);
     position: relative; overflow: hidden;
     font-family: 'Times New Roman', Times, serif;
-    color: #1a1a1a; font-size: clamp(10px, 1.4vw + 4px, 15px); line-height: 1.4;
+    color: #1a1a1a; font-size: 15px; line-height: 1.4;
   }
   #pptx-preview-overlay .slide-deco { position: absolute; left: 0; right: 0; }
   #pptx-preview-overlay .slide-bot-wine  { bottom: 6%; height: 2.67%; background: #800000; }
   #pptx-preview-overlay .slide-bot-black { bottom: 3.33%; height: 1.33%; background: #000; }
   #pptx-preview-overlay .slide-bot-brown { bottom: 0; height: 4.67%; background: #8B4513; }
-  #pptx-preview-overlay .slide-cover-line1 { top: 28%; left: 5%; right: 5%; height: 1.07%; background: #800000; }
-  #pptx-preview-overlay .slide-cover-line2 { top: 45%; left: 5%; right: 5%; height: 1.07%; background: #800000; }
+  #pptx-preview-overlay .slide-cover-line1 { top: 27%; left: 5%; right: 5%; height: 1.07%; background: #800000; }
+  #pptx-preview-overlay .slide-cover-line2 { top: 47%; left: 5%; right: 5%; height: 1.07%; background: #800000; }
   #pptx-preview-overlay .slide-logo {
-    position: absolute; top: 6%; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 5%; left: 50%; transform: translateX(-50%);
     width: 12%; aspect-ratio: 1/1;
     border: 1.5px dashed #d1d5db; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     font-family: Arial, sans-serif; font-size: 0.6em; color: #9ca3af; letter-spacing: 0.1em;
   }
-  #pptx-preview-overlay .slide-cover-school { position: absolute; top: 30%; left: 5%; right: 5%; text-align: center; font-weight: 700; font-size: 2.4em; letter-spacing: 0.04em; }
-  #pptx-preview-overlay .slide-cover-dept { position: absolute; top: 38%; left: 5%; right: 5%; text-align: center; font-weight: 700; font-size: 1.5em; }
-  #pptx-preview-overlay .slide-cover-meta { position: absolute; top: 52%; left: 5%; right: 5%; text-align: center; color: #808080; }
-  #pptx-preview-overlay .slide-cover-name  { font-size: 1.9em; font-weight: 700; margin-bottom: 0.4em; }
-  #pptx-preview-overlay .slide-cover-index { font-size: 1.55em; margin-bottom: 0.3em; }
-  #pptx-preview-overlay .slide-cover-level { font-size: 1.55em; }
+  /* Cover text sits between the two maroon rules (27% → 47%) */
+  #pptx-preview-overlay .slide-cover-school {
+    position: absolute; top: 30%; left: 3%; right: 3%; text-align: center;
+    font-weight: 700; font-size: 2.2em; letter-spacing: 0.03em; line-height: 1.1;
+    white-space: nowrap;
+  }
+  #pptx-preview-overlay .slide-cover-dept {
+    position: absolute; top: 39%; left: 3%; right: 3%; text-align: center;
+    font-weight: 700; font-size: 1.3em; line-height: 1.1;
+    white-space: nowrap;
+  }
+  #pptx-preview-overlay .slide-cover-meta {
+    position: absolute; top: 53%; left: 5%; right: 5%; text-align: center; color: #808080;
+  }
+  #pptx-preview-overlay .slide-cover-name  { font-size: 1.9em; font-weight: 700; margin-bottom: 0.35em; line-height: 1.15; }
+  #pptx-preview-overlay .slide-cover-index { font-size: 1.5em; margin-bottom: 0.25em; line-height: 1.15; }
+  #pptx-preview-overlay .slide-cover-level { font-size: 1.5em; line-height: 1.15; }
   #pptx-preview-overlay .slide-corner-logo {
     position: absolute; top: 2%; width: 8%; aspect-ratio: 1/1;
     border: 1px dashed #d1d5db; border-radius: 50%;
@@ -347,8 +457,9 @@
   #pptx-preview-overlay .slide-corner-logo.left  { left: 3%; }
   #pptx-preview-overlay .slide-corner-logo.right { right: 3%; }
   #pptx-preview-overlay .slide-heading {
-    position: absolute; top: 4%; left: 15%; right: 15%;
-    text-align: center; font-weight: 700; font-size: 2.2em; letter-spacing: 0.06em;
+    position: absolute; top: 4%; left: 13%; right: 13%;
+    text-align: center; font-weight: 700; font-size: 2.1em; letter-spacing: 0.05em;
+    white-space: nowrap; line-height: 1.2;
   }
   #pptx-preview-overlay .slide-rule {
     position: absolute; top: 17%; left: 7%; right: 7%; height: 1%; background: #800000;
@@ -358,8 +469,8 @@
     display: flex; flex-direction: column; justify-content: flex-start; padding-left: 0.4em;
   }
   #pptx-preview-overlay .slide-body.v-center { justify-content: center; }
-  #pptx-preview-overlay .slide-body ul { list-style: disc; padding-left: 1em; margin: 0; }
-  #pptx-preview-overlay .slide-body li { font-size: 1em; margin-bottom: 0.55em; line-height: 1.4; }
+  #pptx-preview-overlay .slide-body ul { list-style: disc; padding-left: 1.1em; margin: 0; }
+  #pptx-preview-overlay .slide-body li { font-size: 1.15em; margin-bottom: 0.5em; line-height: 1.35; }
 
   #pptx-preview-overlay .preview-footer {
     padding: 10px 16px; background: #f9fafb; border-top: 1px solid #e5e7eb;
@@ -376,7 +487,8 @@
   @media (max-width: 640px) {
     #pptx-preview-overlay { padding: 0; }
     #pptx-preview-overlay .preview-shell { border-radius: 0; height: 100vh; max-width: 100%; }
-    #pptx-preview-overlay .pptx-slide { padding: 10px; }
+    #pptx-preview-overlay .pptx-slide { padding: 8px; }
+    #pptx-preview-overlay .pptx-slide-sheet { border-radius: 4px; }
   }
 </style>
 
@@ -579,6 +691,37 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
     </div>
   </div>
 </div>
+
+{# ===== NOT SATISFIED? REBUILD TIP (v12) =====
+   Appears after the first build and after every rebuild, because it
+   renders whenever a built presentation exists. #}
+<div class="mp-regen-tip" id="mp-regen-tip" role="note">
+  <div class="mp-regen-tip__icon" aria-hidden="true">🔄</div>
+  <div class="mp-regen-tip__body">
+    <p class="mp-regen-tip__title">Not fully happy with this deck? Build it again!</p>
+    <p class="mp-regen-tip__text">
+      You can <strong>rebuild or regenerate your presentation as many times as you like
+      until it looks and reads exactly the way you want</strong>. Try a different template, tweak the
+      font size and bullets, or reset the AI for a completely fresh draft.
+    </p>
+    <ul class="mp-regen-tip__list">
+      <li><span class="dot">🎨</span><span>Pick another template and rebuild to change the look.</span></li>
+      <li><span class="dot">🔠</span><span>Adjust font size, bullets per slide or characters per bullet.</span></li>
+      <li><span class="dot">✨</span><span>"Reset AI &amp; Rebuild" writes all slide text from scratch.</span></li>
+      <li><span class="dot">✏️</span><span>Only a few words to fix? Use "Edit slide text".</span></li>
+    </ul>
+    <div class="mp-regen-tip__actions">
+      {% if user_subscription_status == 'subscribed' %}
+        <button type="button" class="mp-regen-tip__btn mp-regen-tip__btn--primary" onclick="mpRegenerateNow()">
+          🔄 Reset AI &amp; Rebuild now
+        </button>
+      {% endif %}
+      <a href="{% url 'pptx_content' %}?attachment_id={{ session.id }}" class="mp-regen-tip__btn mp-regen-tip__btn--ghost">
+        ✏️ Edit slide text
+      </a>
+    </div>
+  </div>
+</div>
 {% endif %}
 
 {# ✅ PHASE 7: overflow warnings surfaced from the last build #}
@@ -715,6 +858,11 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
               class="w-full bg-white text-emerald-800 font-semibold rounded-lg py-2.5 hover:bg-emerald-50 transition disabled:opacity-70 disabled:cursor-wait">
         {% if has_pptx %}Rebuild Official Presentation{% else %}Build Official Presentation{% endif %}
       </button>
+      {% if has_pptx %}
+        <p class="text-xs text-emerald-100 mt-2 text-center">
+          Not satisfied? Rebuild as many times as you need until it looks just right.
+        </p>
+      {% endif %}
     {% else %}
       <div class="w-full bg-emerald-800 bg-opacity-50 text-emerald-50 font-semibold rounded-lg py-2.5 px-3 text-center text-sm border-2 border-emerald-400 border-dashed cursor-not-allowed"
            title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to build presentations{% endif %}">
@@ -824,7 +972,7 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
     {% if user_subscription_status == 'subscribed' %}
       <button type="submit" id="gen-custom-btn"
               class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5 transition-colors disabled:opacity-70 disabled:cursor-wait">
-        Build Custom Presentation
+        {% if has_pptx %}Rebuild Custom Presentation{% else %}Build Custom Presentation{% endif %}
       </button>
     {% else %}
       <div class="w-full bg-gray-100 text-gray-500 font-semibold rounded-lg py-2.5 px-3 text-center text-sm border border-gray-300 cursor-not-allowed"
@@ -847,6 +995,7 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
       <p class="text-sm font-semibold text-amber-900">Want a fresh AI draft?</p>
       <p class="text-xs text-amber-800 mt-0.5">
         Clears the current draft and re-runs the AI on your logs. Takes 1–3 minutes.
+        You can do this as many times as you like until you're happy with the result.
       </p>
     </div>
     <form method="post" id="regen-form" class="flex-shrink-0">
@@ -1095,6 +1244,14 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
       }, 12000);
     });
   })();
+
+  // 0c) "Reset AI & Rebuild now" button inside the not-satisfied tip (v12).
+  // Clicks the real regenerate button so the normal submit flow,
+  // overlay and progress bar all run exactly as usual.
+  window.mpRegenerateNow = function () {
+    var btn = document.getElementById('regen-btn');
+    if (btn && !btn.disabled) btn.click();
+  };
 
   document.querySelectorAll('.swatches[data-primary]').forEach(function (sw) {
     var p = sw.querySelector('.swatch-primary');
@@ -1357,6 +1514,23 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
     });
   })();
 
+  // ============================================================
+  // SAMPLE PRESENTATION PREVIEW
+  // ============================================================
+
+  // v12 — scale every slide as a true miniature. All sizes inside a
+  // slide are in `em`, so setting the sheet's font-size to width / 55
+  // makes text, spacing and wrapping identical at any screen width.
+  // This is what stops the cover text overlapping on phones.
+  function fitPptxSheets() {
+    document.querySelectorAll('#pptx-preview-overlay .pptx-slide-sheet').forEach(function (sheet) {
+      var w = sheet.clientWidth;
+      if (w > 0) sheet.style.fontSize = (w / 55) + 'px';
+    });
+  }
+  window.addEventListener('resize', fitPptxSheets);
+  window.addEventListener('orientationchange', function () { setTimeout(fitPptxSheets, 200); });
+
   window.closePptxPreview = function () {
     var ov = document.getElementById('pptx-preview-overlay');
     if (ov) {
@@ -1417,6 +1591,11 @@ PHASE B3 — PPTX AI STATUS BANNER + RETRY
 
     ov.classList.add('show');
     ov.setAttribute('aria-hidden', 'false');
+    // Size the slides now that the overlay is visible (and again once
+    // the layout has settled, e.g. after mobile browser bars resize).
+    fitPptxSheets();
+    setTimeout(fitPptxSheets, 100);
+    setTimeout(fitPptxSheets, 400);
     goto(0);
     startTimer();
 

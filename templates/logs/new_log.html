@@ -45,6 +45,10 @@
   .unit-dropdown .unit-option {
     padding: 9px 12px; cursor: pointer; font-size: 14px; color: #111827;
     border-bottom: 1px solid #f3f4f6;
+    /* Prevent text selection while tapping options */
+    -webkit-user-select: none; user-select: none;
+    /* Ensure pointer events always register on touch */
+    touch-action: manipulation;
   }
   .unit-dropdown .unit-option:last-child { border-bottom: none; }
   .unit-dropdown .unit-option:hover,
@@ -92,7 +96,7 @@
        :style="messageType === 'error' ? 'background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;' : 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;'"
        style="margin-bottom: 16px; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 500;" x-text="message"></div>
 
-  <!-- NEW: Mic Error Helper Banner -->
+  <!-- Mic Error Helper Banner -->
   <div x-show="showMicHelp" x-cloak
        style="background: #fff1f2; border-left: 4px solid #e11d48; padding: 16px; margin-bottom: 16px; border-radius: 0 8px 8px 0; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.05); color: #881337;">
     <button type="button" @click="showMicHelp = false"
@@ -201,8 +205,6 @@
 <script>
   // Safety check: warn before discarding a draft when switching attachments
   function confirmSwitch() {
-    var h1 = document.querySelector('h1');
-    var hasExisting = h1 && h1.textContent.indexOf('Edit') !== -1;
     var ta = document.querySelector('textarea[x-model="form.activity_summary"]');
     var hasText = ta && ta.value.trim().length > 0;
     if (hasText) {
@@ -233,7 +235,8 @@
       console.warn('[unit autocomplete] JSON parse failed', e);
     }
 
-    // Merge in any units Alpine has added to state.unitSuggestions
+    // Merge in any units Alpine has added to state.unitSuggestions.
+    // Alpine may not be initialized on the very first paint, so guard.
     function liveUnits() {
       var merged = serverUnits.slice();
       try {
@@ -248,6 +251,14 @@
         }
       } catch (e) { /* silent */ }
       return merged;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
     function render(query) {
@@ -269,9 +280,8 @@
 
       matches = matches.slice(0, 25);
       dropdown.innerHTML = matches.map(function (u) {
-        return '<div class="unit-option" role="option" data-value="' +
-          u.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;') +
-          '">' + u.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>';
+        var safe = escapeHtml(u);
+        return '<div class="unit-option" role="option" data-value="' + safe + '">' + safe + '</div>';
       }).join('');
       dropdown.classList.add('show');
     }
@@ -279,7 +289,7 @@
     input.addEventListener('focus', function () { render(input.value); });
     input.addEventListener('input', function () { render(input.value); });
     input.addEventListener('blur', function () {
-      // Delay so mousedown on an option fires first
+      // Delay so pointerdown/mousedown on an option fires before blur hides it.
       setTimeout(function () { dropdown.classList.remove('show'); }, 180);
     });
 
@@ -298,7 +308,7 @@
         activeIdx = (activeIdx - 1 + opts.length) % opts.length;
       } else if (e.key === 'Enter' && activeIdx >= 0) {
         e.preventDefault();
-        opts[activeIdx].dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        commit(opts[activeIdx]);
         return;
       } else if (e.key === 'Escape') {
         dropdown.classList.remove('show');
@@ -311,23 +321,38 @@
       if (activeIdx >= 0) opts[activeIdx].scrollIntoView({ block: 'nearest' });
     });
 
-    dropdown.addEventListener('mousedown', function (e) {
-      var row = e.target.closest('.unit-option');
+    // Central commit: set input value, fire both input + change so Alpine
+    // updates form.unit_sub_department AND calls rememberUnit().
+    function commit(row) {
       if (!row) return;
-      e.preventDefault();
       var v = row.getAttribute('data-value');
+      if (v == null) return;
       input.value = v;
-      // Fire input so Alpine's x-model picks up the change
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      // Also fire change so @change="rememberUnit()" triggers
       input.dispatchEvent(new Event('change', { bubbles: true }));
       dropdown.classList.remove('show');
-    });
+    }
+
+    // Use pointerdown (covers mouse + touch + pen) with mousedown fallback
+    // for very old browsers that don't fire pointer events.
+    function onPick(e) {
+      var row = e.target.closest('.unit-option');
+      if (!row) return;
+      // Prevent the input from blurring before we commit, otherwise the
+      // 180ms blur timer may hide the dropdown out from under the tap.
+      e.preventDefault();
+      commit(row);
+    }
+    if (window.PointerEvent) {
+      dropdown.addEventListener('pointerdown', onPick);
+    } else {
+      dropdown.addEventListener('mousedown', onPick);
+      dropdown.addEventListener('touchstart', onPick, { passive: false });
+    }
   })();
 
   /* ── Defensive stopgap: clear stuck "Hearing…" after stop ── */
   (function dictateWatchdog() {
-    // Alpine state lookup (works with Alpine 2 and 3)
     function getState() {
       var root = document.querySelector('[x-data]');
       if (!root) return null;
@@ -338,15 +363,12 @@
 
     document.querySelectorAll('.dictate-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        // If this click was a STOP (button currently has .recording class),
-        // give log_form.js a moment to clean up, then force-clear if stuck.
         var wasRecording = btn.classList.contains('recording');
         if (!wasRecording) return;
 
         setTimeout(function () {
           var state = getState();
           if (!state) return;
-          // If nothing is actively recording but listening is still set → force reset
           var stillRecording = document.querySelector('.dictate-btn.recording');
           if (!stillRecording && state.listening) {
             var stuck = state.listening;

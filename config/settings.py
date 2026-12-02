@@ -279,12 +279,34 @@ if DATABASES['default']['ENGINE'].endswith('postgresql'):
 AUTH_USER_MODEL = 'accounts.User'
 
 
-AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
-]
+# ═══════════════════════════════════════════════════════════════════════
+# PASSWORD POLICY — registration accepts any password the user chooses
+# ═══════════════════════════════════════════════════════════════════════
+# The register page *recommends* a strong password (visible hint + live
+# strength meter) but does NOT enforce one. Enforcing a length or
+# complexity floor here would silently override that UI choice and
+# block signup with errors the user can't see coming.
+#
+# Leaving this list empty makes Django's validate_password() a no-op
+# everywhere it is called (registration, password reset, admin "add
+# user", etc.), so every flow matches the friendly UI.
+#
+# ── Optional: add a tiny floor later ────────────────────────────────────
+# If you change your mind and want to stop truly unusable passwords
+# (e.g. empty / 1-char), swap the empty list for ONE entry — never all
+# four built-in validators, since those re-introduce the "8+ characters,
+# not all numeric, not common, not similar to your name" gates that
+# conflict with the page's advisory-only promise:
+#
+#   AUTH_PASSWORD_VALIDATORS = [
+#       {
+#           'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+#           'OPTIONS': {'min_length': 4},   # ← pick a low number; 8 is too strict
+#       },
+#   ]
+#
+# ────────────────────────────────────────────────────────────────────────
+AUTH_PASSWORD_VALIDATORS = []
 
 
 LANGUAGE_CODE = 'en-us'

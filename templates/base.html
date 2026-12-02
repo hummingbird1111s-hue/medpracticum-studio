@@ -92,6 +92,34 @@
       80%, 100% { content: '...'; }
     }
 
+    /* ================= FLASH MESSAGE (install + generic) ================= */
+    #mp-flash {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      width: calc(100% - 32px);
+      max-width: 420px;
+      background: #047857;
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.35;
+      box-shadow: 0 12px 40px rgba(4, 120, 87, 0.45);
+      z-index: 100003;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+    #mp-flash.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    #mp-flash .mp-flash__icon { font-size: 20px; flex-shrink: 0; }
+    #mp-flash.is-warn { background: #b45309; box-shadow: 0 12px 40px rgba(180, 83, 9, 0.4); }
+
     /* ================= SHELL ================= */
     .mp-shell {
       position: fixed;
@@ -581,6 +609,7 @@
     }
     #install-btn:hover { background: #047857; }
     #install-btn.show { display: inline-block; }
+    #install-btn:disabled { opacity: 0.7; cursor: wait; }
 
     @media (min-width: 768px) {
       .mp-hamburger { display: none; }
@@ -762,6 +791,21 @@
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    .mp-notif-toast.is-long .mp-notif-toast__msg { -webkit-line-clamp: 8; line-clamp: 8; }
+    .mp-notif-toast__btn {
+      margin-top: 8px;
+      background: #059669;
+      color: #ffffff;
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .mp-notif-toast__btn:hover { background: #047857; }
     .mp-notif-toast__close {
       background: transparent;
       border: 0;
@@ -1721,6 +1765,12 @@
     <div class="mp-loader-text" id="mp-loader-text">Loading<span class="mp-loader-dots"></span></div>
   </div>
 
+  <!-- ================= FLASH MESSAGE (install feedback) ================= -->
+  <div id="mp-flash" role="status" aria-live="polite">
+    <span class="mp-flash__icon" id="mp-flash-icon">⬇️</span>
+    <span id="mp-flash-text"></span>
+  </div>
+
   <!-- ================= STANDALONE (PWA) SAFE-AREA REFLOW ================= -->
   <script>
     (function () {
@@ -2016,7 +2066,7 @@
   {% endif %}
 
   <!-- ============================================================
-       CORE: footer year, sidebar, CSRF helper, manual refresh
+       CORE: footer year, sidebar, CSRF helper, manual refresh, flash
        ============================================================ -->
   <script>
     document.getElementById('footer-year').textContent = new Date().getFullYear();
@@ -2049,6 +2099,24 @@
       });
       return row ? row.split('=')[1] : '';
     };
+
+    /* Shared flash message (top of screen, auto-hides) */
+    (function () {
+      var flashTimer = null;
+      window.mpFlash = function (text, opts) {
+        opts = opts || {};
+        var el = document.getElementById('mp-flash');
+        var txt = document.getElementById('mp-flash-text');
+        var ico = document.getElementById('mp-flash-icon');
+        if (!el || !txt) return;
+        txt.textContent = text;
+        if (ico) ico.textContent = opts.icon || '⬇️';
+        el.classList.toggle('is-warn', !!opts.warn);
+        el.classList.add('show');
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(function () { el.classList.remove('show'); }, opts.ms || 4500);
+      };
+    })();
 
     /* mpManualRefresh: clears every Cache Storage entry and reloads.
        Works with both stale-while-revalidate and network-first service workers. */
@@ -2362,20 +2430,30 @@
 
   <!-- ============================================================
        INSTALL APP BUTTON
-       - Header button is visible to everyone (logged in or not).
-       - Hides only when already installed (standalone) or after install.
+       - Visible to everyone (logged in or not); hides once installed.
+       - One tap = instant install. No instructions are shown.
+       - Chrome / Edge / Android / desktop: native install prompt is
+         fired immediately, then "Your download has started" appears.
+       - iOS / Safari (no install API): the system Share sheet is forced
+         open so "Add to Home Screen" is one tap away.
+       - In-app browsers on Android are bounced into Chrome.
        - Exposes window.mpInstallApp() so a landing-page install overlay
-         can trigger the exact same real install routine.
+         can trigger the exact same routine.
        ============================================================ -->
   <script>
     (function () {
       var installBtn = document.getElementById('install-btn');
+      var ua = navigator.userAgent || '';
 
       var isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
                          window.navigator.standalone === true;
-
-      /* Public helpers (usable from the landing page overlay) */
       window.mpIsStandalone = isStandalone;
+
+      var isIOS = /iphone|ipad|ipod/i.test(ua) ||
+                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isAndroid = /android/i.test(ua);
+      var isInApp = /WhatsApp|FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|Twitter|Telegram/i.test(ua);
+      var isSafariDesktop = !isIOS && /safari/i.test(ua) && !/chrome|crios|chromium|edg|android/i.test(ua);
 
       function hideInstallBtn() {
         if (!installBtn) return;
@@ -2383,51 +2461,122 @@
         installBtn.style.display = 'none';
       }
 
-      function isInAppBrowser() {
-        return /WhatsApp|FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|Twitter/i
-          .test(navigator.userAgent || '');
+      function started() {
+        window.mpFlash('Your download has started', { icon: '⬇️' });
       }
 
-      function showManualHelp() {
-        var ua = (navigator.userAgent || '').toLowerCase();
-        var msg = '';
-
-        if (isInAppBrowser()) {
-          msg = 'To install the app, first open this page in your main browser:\n\n' +
-                '• iPhone: tap the Safari (compass) icon, or Share > Open in Safari\n' +
-                '• Android: tap the menu (three dots) > Open in Chrome\n\n' +
-                'Then tap "Install app" again.';
-        } else if (ua.indexOf('iphone') !== -1 || ua.indexOf('ipad') !== -1) {
-          msg = 'To install on iPhone/iPad:\n\n1. Tap the Share button (square with up arrow)\n2. Scroll down and tap "Add to Home Screen"\n3. Tap "Add"';
-        } else if (ua.indexOf('android') !== -1) {
-          msg = 'To install on Android:\n\n1. Tap the browser menu (three dots)\n2. Tap "Install app" or "Add to Home screen"\n3. Tap "Install"';
-        } else {
-          msg = 'To install on desktop:\n\n• Chrome: Menu (three dots) > "Install MedPracticum Studio"\n• Edge: Menu (...) > Apps > "Install this site as an app"\n\nLook for the install icon in your address bar.';
-        }
-        alert(msg);
-      }
-
-      /* Real install routine. Returns 'accepted' | 'dismissed' | 'manual' */
-      window.mpInstallApp = async function () {
-        var promptEvt = window.__mpDeferredPrompt;
-
-        if (promptEvt) {
-          try {
-            promptEvt.prompt();
-            var choice = await promptEvt.userChoice;
-            window.__mpDeferredPrompt = null;
-            if (choice && choice.outcome === 'accepted') {
-              hideInstallBtn();
-              return 'accepted';
-            }
-            return 'dismissed';
-          } catch (err) {
-            window.__mpDeferredPrompt = null;
+      /* Wait briefly for the browser to hand us the install prompt */
+      function waitForPrompt(ms) {
+        return new Promise(function (resolve) {
+          if (window.__mpDeferredPrompt) return resolve(window.__mpDeferredPrompt);
+          var done = false;
+          function finish() {
+            if (done) return;
+            done = true;
+            window.removeEventListener('mp:install-ready', finish);
+            resolve(window.__mpDeferredPrompt || null);
           }
-        }
+          window.addEventListener('mp:install-ready', finish);
+          setTimeout(finish, ms);
+        });
+      }
 
-        showManualHelp();
-        return 'manual';
+      /* Force the system menu that holds "Add to Home Screen" (iOS) */
+      function openShareSheet() {
+        var data = {
+          title: 'MedPracticum Studio',
+          text: 'MedPracticum Studio',
+          url: window.location.origin + '/'
+        };
+        if (navigator.share) {
+          window.mpFlash('Tap "Add to Home Screen"', { icon: '📲', ms: 6000 });
+          return navigator.share(data).then(function () { return 'shared'; })
+            .catch(function () { return 'shared'; });
+        }
+        window.mpFlash('Tap Share, then "Add to Home Screen"', { icon: '📲', warn: true, ms: 7000 });
+        return Promise.resolve('manual');
+      }
+
+      /* Android in-app browsers cannot install: jump into Chrome */
+      function openInChrome() {
+        try {
+          var loc = window.location;
+          var intent = 'intent://' + loc.host + loc.pathname + loc.search +
+                       '#Intent;scheme=' + loc.protocol.replace(':', '') +
+                       ';package=com.android.chrome;end';
+          window.location.href = intent;
+          return true;
+        } catch (e) { return false; }
+      }
+
+      var installing = false;
+
+      /* Real install routine. Returns 'accepted' | 'dismissed' | 'shared' | 'manual' */
+      window.mpInstallApp = async function () {
+        if (installing) return 'dismissed';
+        installing = true;
+        if (installBtn) installBtn.disabled = true;
+
+        try {
+          /* 1) Native prompt available: fire it instantly */
+          var promptEvt = window.__mpDeferredPrompt;
+          if (promptEvt) {
+            try {
+              promptEvt.prompt();
+              var choice = await promptEvt.userChoice;
+              window.__mpDeferredPrompt = null;
+              if (choice && choice.outcome === 'accepted') {
+                started();
+                hideInstallBtn();
+                return 'accepted';
+              }
+              return 'dismissed';
+            } catch (err) {
+              window.__mpDeferredPrompt = null;
+            }
+          }
+
+          /* 2) iOS (and iPadOS): force the Share sheet open straight away */
+          if (isIOS) {
+            return await openShareSheet();
+          }
+
+          /* 3) Android in-app browser: force-open in Chrome, which can install */
+          if (isInApp && isAndroid) {
+            window.mpFlash('Opening in your browser…', { icon: '🌐' });
+            if (openInChrome()) return 'manual';
+          }
+
+          /* 4) Prompt not delivered yet (Chrome sometimes needs a moment) */
+          var late = await waitForPrompt(1500);
+          if (late) {
+            try {
+              late.prompt();
+              var c2 = await late.userChoice;
+              window.__mpDeferredPrompt = null;
+              if (c2 && c2.outcome === 'accepted') {
+                started();
+                hideInstallBtn();
+                return 'accepted';
+              }
+              return 'dismissed';
+            } catch (err2) {
+              window.__mpDeferredPrompt = null;
+            }
+          }
+
+          /* 5) Safari on Mac: Share menu holds "Add to Dock" */
+          if (isSafariDesktop && navigator.share) {
+            return await openShareSheet();
+          }
+
+          /* 6) Nothing else works in this browser */
+          window.mpFlash('Install is not available in this browser. Please open this page in Chrome or Safari.', { icon: '⚠️', warn: true, ms: 6000 });
+          return 'manual';
+        } finally {
+          installing = false;
+          if (installBtn) installBtn.disabled = false;
+        }
       };
 
       if (isStandalone) {
@@ -2444,6 +2593,7 @@
       }
 
       window.addEventListener('appinstalled', function () {
+        started();
         hideInstallBtn();
       });
     })();
@@ -2576,18 +2726,26 @@
        Preloads on page load. Per-user localStorage so PWA close/reopen
        and logout/login do not wipe the seen-state.
 
+       Every incoming notification now: shakes the bell, vibrates and
+       plays a bell tone (generated with the Web Audio API, no audio
+       file needed). Browsers only allow sound after the first tap or
+       keypress on the page, so audio is unlocked on first interaction.
+
        Priorities (set by staff when sending a message):
          normal    → regular toast
          important → amber toast + highlighted row in the bell panel
          urgent    → NO toast; a full-screen alert that stays until the
                      user taps "I understand" (POST /api/notifications/<id>/read/).
-                     It re-appears on every page load / poll until acknowledged.
+                     It re-appears on every page load / poll until acknowledged,
+                     and rings repeatedly while it is on screen.
 
        Phase 1B (requests):
          Tapping any row in the bell panel opens a detail modal.
          Request notifications (is_request) show a pill and, while
          is_actionable, Accept / Decline buttons that POST to the
          notifications_action endpoint.
+         After accepting an ambassador request the confirmation toast
+         tells the user to refresh the page to see their Referrals page.
        ============================================================ -->
   <script>
     (function () {
@@ -2619,6 +2777,7 @@
       var urgentErrorEl = document.getElementById('mp-urgent-error');
       var urgentAckBtn = document.getElementById('mp-urgent-ack');
       var urgentQueue = [];
+      var urgentRingTimer = null;
 
       /* ----- Detail modal elements ----- */
       var modalBackdrop = document.getElementById('notif-modal');
@@ -2632,6 +2791,79 @@
       function modalIsOpen() {
         return !!(modalBackdrop && modalBackdrop.classList.contains('active'));
       }
+
+      /* ================= NOTIFICATION SOUND (Web Audio) ================= */
+      var audioCtx = null;
+      var lastToneAt = 0;
+
+      function getAudioCtx() {
+        if (audioCtx) return audioCtx;
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+        return audioCtx;
+      }
+
+      /* Browsers block audio until the user interacts with the page once */
+      function unlockAudio() {
+        var ctx = getAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') {
+          try { ctx.resume(); } catch (e) {}
+        }
+      }
+      ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function (evt) {
+        document.addEventListener(evt, unlockAudio, { passive: true });
+      });
+
+      function tone(ctx, freq, start, dur, vol) {
+        var osc = ctx.createOscillator();
+        var osc2 = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'sine';
+        osc2.type = 'triangle';
+        osc.frequency.value = freq;
+        osc2.frequency.value = freq * 2;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        osc2.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc2.start(start);
+        osc.stop(start + dur + 0.05);
+        osc2.stop(start + dur + 0.05);
+      }
+
+      /* Bell-like double chime. urgent = lower, longer, triple ring. */
+      function playNotifTone(urgent) {
+        var now = Date.now();
+        if (now - lastToneAt < 900) return;   /* de-duplicate bursts */
+        lastToneAt = now;
+
+        try { if (navigator.vibrate) navigator.vibrate(urgent ? [200, 100, 200, 100, 200] : [120, 60, 120]); } catch (e) {}
+
+        var ctx = getAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') {
+          try { ctx.resume(); } catch (e) {}
+        }
+
+        try {
+          var t = ctx.currentTime + 0.02;
+          if (urgent) {
+            tone(ctx, 784, t, 0.35, 0.28);
+            tone(ctx, 659, t + 0.30, 0.35, 0.28);
+            tone(ctx, 784, t + 0.60, 0.35, 0.28);
+            tone(ctx, 659, t + 0.90, 0.55, 0.28);
+          } else {
+            tone(ctx, 880, t, 0.28, 0.25);
+            tone(ctx, 1318.5, t + 0.16, 0.45, 0.25);
+          }
+        } catch (e) {}
+      }
+      window.mpPlayNotifTone = playNotifTone;
 
       function getToastedIds() {
         try {
@@ -2657,19 +2889,44 @@
         });
       }
 
-      function shakeBell() {
+      /* Bell shakes AND rings */
+      function shakeBell(urgent) {
         btn.classList.remove('shake');
         void btn.offsetWidth;
         btn.classList.add('shake');
         setTimeout(function () { btn.classList.remove('shake'); }, 850);
+        playNotifTone(!!urgent);
       }
 
       /* ================= URGENT ALERT ================= */
+      function stopUrgentRing() {
+        if (urgentRingTimer) {
+          clearInterval(urgentRingTimer);
+          urgentRingTimer = null;
+        }
+      }
+
+      function startUrgentRing() {
+        if (urgentRingTimer) return;
+        urgentRingTimer = setInterval(function () {
+          if (urgentOverlay && urgentOverlay.classList.contains('show')) {
+            btn.classList.remove('shake');
+            void btn.offsetWidth;
+            btn.classList.add('shake');
+            setTimeout(function () { btn.classList.remove('shake'); }, 850);
+            playNotifTone(true);
+          } else {
+            stopUrgentRing();
+          }
+        }, 6000);
+      }
+
       function renderUrgent() {
         if (!urgentOverlay) return;
 
         if (urgentQueue.length === 0) {
           urgentOverlay.classList.remove('show');
+          stopUrgentRing();
           return;
         }
 
@@ -2690,7 +2947,8 @@
           urgentErrorEl.style.display = 'none';
           urgentAckBtn.disabled = false;
           urgentAckBtn.textContent = 'I understand';
-          try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+          playNotifTone(true);
+          startUrgentRing();
           setTimeout(function () { try { urgentAckBtn.focus(); } catch (e) {} }, 50);
         }
       }
@@ -2747,14 +3005,16 @@
         var important = n.priority === 'important';
         var titleText = important ? 'Important message' : 'New notification';
         if (n.is_request) titleText = 'New request';
+        if (n.title) titleText = n.title;
 
         var el = document.createElement('div');
-        el.className = 'mp-notif-toast' + (important ? ' is-important' : '');
+        el.className = 'mp-notif-toast' + (important ? ' is-important' : '') + (n.long ? ' is-long' : '');
         el.innerHTML =
           '<div class="mp-notif-toast__icon">' + escapeHtml(n.icon || '🔔') + '</div>' +
           '<div class="mp-notif-toast__body">' +
-            '<p class="mp-notif-toast__title">' + titleText + '</p>' +
+            '<p class="mp-notif-toast__title">' + escapeHtml(titleText) + '</p>' +
             '<p class="mp-notif-toast__msg">' + escapeHtml(n.message) + '</p>' +
+            (n.refresh ? '<button type="button" class="mp-notif-toast__btn">🔄 Refresh page</button>' : '') +
           '</div>' +
           '<button type="button" class="mp-notif-toast__close" aria-label="Dismiss">×</button>';
 
@@ -2770,8 +3030,19 @@
           e.stopPropagation();
           dismiss();
         });
+
+        var refreshBtn = el.querySelector('.mp-notif-toast__btn');
+        if (refreshBtn) {
+          refreshBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            dismiss();
+            window.mpManualRefresh();
+          });
+        }
+
         el.addEventListener('click', function () {
           dismiss();
+          if (n.refresh) return;
           /* Tapping a toast for an actionable request jumps straight to its detail */
           if (n.id != null && n.is_actionable && currentItems.some(function (x) { return x.id === n.id; })) {
             openNotifModal(n.id);
@@ -2786,7 +3057,7 @@
 
         toastStack.appendChild(el);
         requestAnimationFrame(function () { el.classList.add('show'); });
-        setTimeout(dismiss, important ? 8000 : 5500);
+        setTimeout(dismiss, n.long ? 15000 : (important ? 8000 : 5500));
       }
 
       /* ================= BELL PANEL ================= */
@@ -2861,9 +3132,9 @@
           badge.classList.remove('show');
         }
 
-        /* Shake on first load with unread, or whenever the count increases */
+        /* Shake + ring on first load with unread, or whenever the count increases */
         if (count > 0 && (lastBadgeCount === -1 || count > lastBadgeCount)) {
-          shakeBell();
+          shakeBell(false);
         }
         lastBadgeCount = count;
       }
@@ -2910,7 +3181,7 @@
           toShow.forEach(function (n, i) {
             setTimeout(function () { showToast(n); }, i * 250);
           });
-          shakeBell();
+          shakeBell(false);
         }
       }
 
@@ -2983,12 +3254,30 @@
             alert((data && data.error) || 'Could not save your response.');
             return;
           }
-          if (data.follow_up_message) {
+
+          var msg = data.follow_up_message || '';
+          var isAmbassadorAccept = action === 'accept' &&
+            /ambassador/i.test([n.request_type_label, n.message, msg].join(' '));
+
+          if (isAmbassadorAccept) {
+            /* Make sure users know where their Referrals page appears */
+            msg = (msg || 'Welcome, Ambassador! 🎉') +
+              ' Refresh the page to see your Referrals page if you cannot see it in the sidebar.';
+            showToast({
+              icon: '⭐',
+              title: 'You are now an ambassador',
+              message: msg,
+              refresh: true,
+              long: true
+            });
+            playNotifTone(false);
+          } else if (msg) {
             showToast({
               icon: action === 'accept' ? '✅' : '❌',
-              message: data.follow_up_message
+              message: msg
             });
           }
+
           closeNotifModal();
           loadNotifs();
         }).catch(function () {

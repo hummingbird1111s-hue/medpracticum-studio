@@ -1355,10 +1355,16 @@
    INSTALL APP OVERLAY
    - Opens automatically when the landing page loads.
    - Never shown if the app is already installed (standalone).
-   - "Install app" uses the real install routine from base.html
-     (window.mpInstallApp): native prompt on Chrome/Android,
-     step-by-step help on iPhone and in-app browsers.
-   - Closes with ×, "Not now", Escape, or a click on the backdrop.
+   - "Install app" calls the shared routine in base.html
+     (window.mpInstallApp) with ONE tap and no instructions:
+       • Chrome / Edge / Android / desktop: the native install
+         prompt fires instantly, then "Your download has started"
+         is shown.
+       • iPhone / iPad: the system Share sheet is forced open so
+         "Add to Home Screen" is one tap away.
+       • Android in-app browsers: the page is opened in Chrome.
+   - Closes with ×, "Not now", Escape, a click on the backdrop,
+     or as soon as the install starts.
    ============================================================ */
 (function () {
   'use strict';
@@ -1399,6 +1405,9 @@
     if (e.key === 'Escape' && overlay.classList.contains('show')) closeOverlay();
   });
 
+  /* Installed from anywhere (header button, browser menu): close right away */
+  window.addEventListener('appinstalled', closeOverlay);
+
   goBtn.addEventListener('click', async function () {
     if (typeof window.mpInstallApp !== 'function') {
       closeOverlay();
@@ -1406,8 +1415,11 @@
     }
     goBtn.disabled = true;
     try {
-      var result = await window.mpInstallApp();   // 'accepted' | 'dismissed' | 'manual'
-      if (result === 'accepted' || result === 'manual') {
+      /* Must be called straight from the tap so the browser allows
+         the install prompt / Share sheet.
+         Returns: 'accepted' | 'dismissed' | 'shared' | 'manual' */
+      var result = await window.mpInstallApp();
+      if (result === 'accepted' || result === 'shared' || result === 'manual') {
         closeOverlay();
       }
     } catch (err) {

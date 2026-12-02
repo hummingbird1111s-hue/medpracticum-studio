@@ -266,11 +266,117 @@
 
 <script>
 (function () {
-  /* ── 1. Facility field — now a native datalist input ────────
-     No JS autocomplete needed: the widget uses <input list="facility-suggestions">
-     and the browser's native suggestion UI handles both filtering and adding
-     a new value. The server-side form.clean_facility() resolves the typed
-     name to an existing Facility or creates a new one with needs_profiling=True. */
+  /* ── 1. Facility autocomplete ───────────────────────────────
+     The server renders <input list="facility-suggestions"> plus a
+     <datalist id="facility-suggestions"> containing every facility
+     name. Native <datalist> only works well in Chrome/Edge (on
+     typing). Firefox, Safari, and all mobile browsers either hide
+     the caret or show no suggestion on click.
+
+     So we replace it with a custom dropdown that:
+       • opens on focus (shows ALL facilities)
+       • filters as you type (substring, case-insensitive,
+         startsWith matches sorted first)
+       • supports keyboard: ↑/↓ + Enter, Escape to close
+       • closes on outside click
+       • allows NEW facility names — no match hides menu, form
+         submits, clean_facility() creates the row on save.
+
+     We read the names from the datalist, then remove the `list`
+     attribute so the browser's native UI doesn't compete with ours.
+     The datalist stays in the DOM only as a data source. */
+  (function facilityAutocomplete() {
+    var input = document.querySelector('input[list="facility-suggestions"]');
+    var list  = document.getElementById('facility-suggestions');
+    if (!input || !list) return;
+
+    var names = Array.prototype.map.call(
+      list.querySelectorAll('option'),
+      function (o) { return o.value; }
+    ).filter(Boolean);
+
+    input.removeAttribute('list');
+    input.setAttribute('autocomplete', 'off');
+
+    var wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    var menu = document.createElement('div');
+    menu.style.cssText =
+      'position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:60;' +
+      'background:#fff;border:1px solid #d1d5db;border-radius:8px;' +
+      'box-shadow:0 10px 30px rgba(0,0,0,0.12);max-height:260px;overflow:auto;' +
+      'display:none;';
+    wrap.appendChild(menu);
+
+    var active = -1;
+
+    function render(q) {
+      q = (q || '').toLowerCase().trim();
+      var hits = q
+        ? names
+            .filter(function (n) { return n.toLowerCase().indexOf(q) !== -1; })
+            .sort(function (a, b) {
+              var aS = a.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+              var bS = b.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+              return aS - bS || a.localeCompare(b);
+            })
+        : names;
+      active = -1;
+      if (!hits.length) { menu.style.display = 'none'; return; }
+      menu.innerHTML = hits.slice(0, 200).map(function (n) {
+        var safe = n.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+        return '<div data-v="' + safe + '" ' +
+               'style="padding:8px 12px;font-size:14px;cursor:pointer;">' +
+               safe + '</div>';
+      }).join('');
+      menu.style.display = 'block';
+    }
+
+    function pick(value) {
+      input.value = value;
+      menu.style.display = 'none';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    input.addEventListener('focus', function () { render(input.value); });
+    input.addEventListener('input', function () { render(input.value); });
+
+    menu.addEventListener('mousedown', function (e) {
+      var row = e.target.closest('[data-v]');
+      if (row) { e.preventDefault(); pick(row.getAttribute('data-v')); }
+    });
+
+    input.addEventListener('keydown', function (e) {
+      var rows = menu.querySelectorAll('[data-v]');
+      if (menu.style.display !== 'block' || !rows.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        active = (active + 1) % rows.length;
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        active = (active - 1 + rows.length) % rows.length;
+      } else if (e.key === 'Enter' && active >= 0) {
+        e.preventDefault();
+        pick(rows[active].getAttribute('data-v'));
+        return;
+      } else if (e.key === 'Escape') {
+        menu.style.display = 'none';
+        return;
+      } else {
+        return;
+      }
+      rows.forEach(function (r, i) {
+        r.style.background = (i === active) ? '#ecfdf5' : '';
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!wrap.contains(e.target)) menu.style.display = 'none';
+    });
+  })();
 
   /* ── 2. Camera button ─────────────────────────────────────── */
   document.getElementById('btn-take-photo').addEventListener('click', function(e) {

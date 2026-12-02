@@ -918,3 +918,42 @@ def ai_chat_delete(request, pk):
 def ai_chat_delete_all(request):
     AIChatSession.objects.filter(user=request.user).delete()
     return JsonResponse({'ok': True})
+
+# ─── Permanent delete (NEW) ──────────────────────────────────────
+
+@login_required
+@require_POST
+def permanent_delete_attachment(request, pk):
+    attachment = AttachmentSession.objects.filter(pk=pk, user=request.user, is_deleted=True).first()
+    if attachment:
+        facility_label = attachment.facility.name if attachment.facility else 'your attachment'
+        attachment.delete()  # cascades to daily_logs, competencies, reports, presentations
+
+        try:
+            notify(request.user, f'Attachment permanently deleted: {facility_label}', kind='deletion')
+        except Exception:
+            pass
+
+        messages.success(request, 'Attachment permanently deleted from the database.')
+    else:
+        messages.error(request, 'Archived attachment not found.')
+    return redirect('archive_list')
+
+
+@login_required
+@require_POST
+def permanent_delete_log(request, pk):
+    log = DailyLog.objects.filter(pk=pk, attachment__user=request.user, is_deleted=True).first()
+    if log:
+        unit = log.unit_sub_department or 'a unit'
+        log.delete()
+
+        try:
+            notify(request.user, f'Daily log permanently deleted from {unit}', kind='deletion')
+        except Exception:
+            pass
+
+        messages.success(request, 'Log permanently deleted from the database.')
+    else:
+        messages.error(request, 'Archived log not found.')
+    return redirect(f"{reverse('archive_list')}?type=logs")

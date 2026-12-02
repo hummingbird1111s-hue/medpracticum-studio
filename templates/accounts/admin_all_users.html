@@ -31,7 +31,7 @@
   .table-wrapper::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
   .table-wrapper::-webkit-scrollbar-track { background: #f3f4f6; }
 
-  .admin-table { width: 100%; min-width: 1760px; border-collapse: separate; border-spacing: 0; background: #fff; }
+  .admin-table { width: 100%; min-width: 1960px; border-collapse: separate; border-spacing: 0; background: #fff; }
   .admin-table th, .admin-table td { padding: 0.7rem 0.85rem; text-align: left; border-bottom: 1px solid #eef0f3; font-size: 0.9rem; vertical-align: top; }
   .admin-table tbody tr:last-child td { border-bottom: none; }
   .admin-table thead th { position: sticky; background: #f5f7fa; font-weight: 600; color: #4a5568; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e5e7eb; white-space: nowrap; z-index: 2; }
@@ -70,6 +70,30 @@
     margin-left: 0.4rem; vertical-align: middle;
   }
   .req-btn:hover { background: #e0e7ff; }
+  .req-badge {
+    display: inline-block;
+    background: #dc2626; color: #fff;
+    font-size: 0.64rem; font-weight: 700;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    min-width: 1.15rem;
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  /* Copy-to-clipboard cell helper */
+  .copy-wrap {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    max-width: 100%; white-space: nowrap;
+  }
+  .copy-btn {
+    background: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280;
+    padding: 0.1rem 0.35rem; border-radius: 4px;
+    font-size: 0.72rem; line-height: 1; cursor: pointer;
+    flex-shrink: 0; transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .copy-btn:hover { background: #e5e7eb; color: #374151; }
+  .copy-btn.copied { background: #dcfce7; color: #166534; border-color: #86efac; }
 
   .empty { padding: 3rem 1rem; text-align: center; color: #9ca3af; background: #fff; border-radius: 8px; border: 1px dashed #d1d5db; }
   .pagination { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 1.5rem; font-size: 0.9rem; }
@@ -192,7 +216,7 @@
       <table class="admin-table">
         <thead>
           <tr>
-            <th class="group group-profile" colspan="8">User</th>
+            <th class="group group-profile" colspan="9">User</th>
             <th class="group" colspan="3">Files &amp; messages</th>
             <th class="group" colspan="4">Presentations &amp; reports</th>
             <th class="group" colspan="2">Learning</th>
@@ -202,6 +226,7 @@
             <th>Username</th>
             <th>Name</th>
             <th>Email</th>
+            <th>Phone</th>
             <th>Department</th>
             <th>Level</th>
             <th>Status</th>
@@ -227,13 +252,28 @@
               </td>
               <td>
                 <strong>{{ u.username }}</strong>
-                <button type="button" class="req-btn" data-user-id="{{ u.id }}" data-username="{{ u.username }}" title="View request history">
-                  📨 Requests
+                <button type="button" class="req-btn" data-user-id="{{ u.id }}" data-username="{{ u.username }}" title="View request history{% if u.requests_count %} ({{ u.requests_count }} sent){% endif %}">
+                  📨 Requests{% if u.requests_count %} <span class="req-badge">{{ u.requests_count }}</span>{% endif %}
                 </button>
                 <br><span class="mono">{{ u.index_number }}</span>
               </td>
               <td>{{ u.get_full_name|default:"—" }}</td>
-              <td class="mono">{{ u.email }}</td>
+              <td class="mono">
+                <span class="copy-wrap">
+                  <span>{{ u.email }}</span>
+                  <button type="button" class="copy-btn" data-copy="{{ u.email }}" title="Copy email" aria-label="Copy email">📋</button>
+                </span>
+              </td>
+              <td class="mono">
+                {% if u.phone_number %}
+                  <span class="copy-wrap">
+                    <span>{{ u.phone_number }}</span>
+                    <button type="button" class="copy-btn" data-copy="{{ u.phone_number }}" title="Copy phone number" aria-label="Copy phone number">📋</button>
+                  </span>
+                {% else %}
+                  <span style="color:#cbd5e1;">—</span>
+                {% endif %}
+              </td>
               <td>{{ u.get_department_display }}</td>
               <td>{{ u.level }}</td>
               <td>
@@ -362,12 +402,50 @@
   const reqModalList = document.getElementById('req-modal-list');
   const btnCloseReq  = document.getElementById('btn-close-req-modal');
 
+  /* ── Copy-to-clipboard for email & phone ──────────────────────── */
+  async function copyText(text) {
+    // Modern path (works on https/localhost)
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) { /* fall through to legacy */ }
+    }
+    // Legacy fallback — works on http
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.copy-btn');
+    if (!btn) return;
+    e.preventDefault();
+    const text = btn.dataset.copy || '';
+    const ok = await copyText(text);
+    const orig = btn.textContent;
+    btn.textContent = ok ? '✓' : '✗';
+    btn.classList.toggle('copied', ok);
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.classList.remove('copied');
+    }, 1200);
+  });
+
   function applyPriorityStyle() {
     const urgent = prioritySelect.value === 'urgent';
     modal.querySelector('.modal').classList.toggle('is-urgent', urgent);
     priorityHelp.style.display = urgent ? 'block' : 'none';
     btnSend.textContent = urgent ? '🚨 Send urgent' : 'Send';
-    // Requests can't be marked urgent — disable priority change when a request is selected
     const isRequest = requestTypeSelect.value !== '';
     prioritySelect.disabled = isRequest;
   }

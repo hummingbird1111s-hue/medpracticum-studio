@@ -60,6 +60,74 @@
     vertical-align: -2px; margin-right: 6px;
   }
   @keyframes cmpspin { to { transform: rotate(360deg); } }
+
+  /* ── Search bar ─────────────────────────────────────────── */
+  .att-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .att-search-input-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .att-search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 15px;
+    color: #9ca3af;
+    pointer-events: none;
+    line-height: 1;
+  }
+  .att-search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: 0;
+    background: #f3f4f6;
+    color: #6b7280;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .att-search-clear:hover { background: #e5e7eb; color: #111827; }
+  .att-search-clear.visible { display: flex; }
+  .att-search-input {
+    width: 100%;
+    padding: 10px 40px 10px 38px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    font-size: 14px;
+    background: #fff;
+    box-sizing: border-box;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .att-search-input:focus {
+    outline: none;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  }
+  .att-search-meta {
+    font-size: 12px;
+    color: #6b7280;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .att-card { transition: opacity 0.15s; }
+  .att-card.hidden { display: none; }
 </style>
 
 <div class="max-w-4xl mx-auto space-y-6">
@@ -75,10 +143,32 @@
     </a>
   </div>
 
+  {% if attachments %}
+  <!-- Search bar -->
+  <div class="att-search-wrap">
+    <div class="att-search-input-wrap">
+      <span class="att-search-icon">🔍</span>
+      <input type="search"
+             id="att-search"
+             class="att-search-input"
+             placeholder="Search by facility, academic year, or date…"
+             autocomplete="off"
+             aria-label="Search attachments">
+      <button type="button"
+              id="att-search-clear"
+              class="att-search-clear"
+              aria-label="Clear search"
+              title="Clear search">&times;</button>
+    </div>
+    <span class="att-search-meta" id="att-search-meta"></span>
+  </div>
+  {% endif %}
+
   <!-- Attachment Cards -->
-  <div class="space-y-4">
+  <div class="space-y-4" id="att-cards">
     {% for att in attachments %}
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="att-card bg-white rounded-2xl shadow-sm border border-gray-200 p-5 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4"
+           data-search="{{ att.facility.name|lower }} {{ att.academic_year|default:''|lower }} {{ att.start_date|date:'j M Y'|lower }} {{ att.end_date|date:'j M Y'|lower }} {{ att.start_date|date:'Y-m-d'|default:'' }} {{ att.end_date|date:'Y-m-d'|default:'' }} {{ att.report_title|default:'practicum report'|lower }}">
 
         {% if att.id == active_id %}
           <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
@@ -129,6 +219,16 @@
         </a>
       </div>
     {% endfor %}
+
+    <!-- No search results -->
+    <div id="att-no-results" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 p-10 text-center">
+      <div class="text-4xl mb-3">🔍</div>
+      <h2 class="text-lg font-bold text-gray-900 mb-2">No matching attachments</h2>
+      <p class="text-sm text-gray-500 mb-4">Try a different facility name, year, or date.</p>
+      <button type="button" id="att-no-results-clear" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg px-5 py-2 text-sm transition-colors">
+        Clear search
+      </button>
+    </div>
   </div>
 
 </div>
@@ -221,6 +321,63 @@
 
 <script>
 (function () {
+  /* ── Search filter ────────────────────────────────────────── */
+  var searchInput = document.getElementById('att-search');
+  var searchClear = document.getElementById('att-search-clear');
+  var searchMeta  = document.getElementById('att-search-meta');
+  var noResults   = document.getElementById('att-no-results');
+  var noResClear  = document.getElementById('att-no-results-clear');
+  var cards       = Array.prototype.slice.call(document.querySelectorAll('.att-card'));
+
+  function updateMeta(shown, total, query) {
+    if (!searchMeta) return;
+    if (!query) {
+      searchMeta.textContent = '';
+      return;
+    }
+    if (shown === total) {
+      searchMeta.textContent = 'Showing all ' + total;
+    } else {
+      searchMeta.textContent = 'Showing ' + shown + ' of ' + total;
+    }
+  }
+
+  function applyFilter() {
+    var q = (searchInput.value || '').trim().toLowerCase();
+    var shown = 0;
+    cards.forEach(function (card) {
+      var haystack = (card.getAttribute('data-search') || '').toLowerCase();
+      var match = !q || haystack.indexOf(q) !== -1;
+      if (match) {
+        card.classList.remove('hidden');
+        shown++;
+      } else {
+        card.classList.add('hidden');
+      }
+    });
+    if (searchClear) searchClear.classList.toggle('visible', q.length > 0);
+    if (noResults) noResults.classList.toggle('hidden', shown > 0 || !q);
+    updateMeta(shown, cards.length, q);
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFilter);
+  }
+  if (searchClear) {
+    searchClear.addEventListener('click', function () {
+      searchInput.value = '';
+      applyFilter();
+      searchInput.focus();
+    });
+  }
+  if (noResClear) {
+    noResClear.addEventListener('click', function () {
+      searchInput.value = '';
+      applyFilter();
+      searchInput.focus();
+    });
+  }
+
   /* ── Element refs ─────────────────────────────────────────── */
   var modal     = document.getElementById('cmp-modal');
   var modalFac  = document.getElementById('cmp-modal-facility');

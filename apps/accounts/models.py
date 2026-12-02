@@ -1,5 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models import UniqueConstraint
+from django.db.models.functions import Lower
 
 
 class User(AbstractUser):
@@ -13,7 +15,10 @@ class User(AbstractUser):
         ('HEALTH_PROM', 'Health Promotion'),
     ]
 
-    # Override the default email field to enforce uniqueness
+    # unique=True enforces case-SENSITIVE uniqueness at the DB level; the
+    # case-INSENSITIVE constraint in Meta below is the stronger guarantee
+    # (two accounts can't share an email differing only in case). Both are
+    # kept so existing data and admin-created users behave predictably.
     email = models.EmailField(unique=True)
 
     index_number = models.CharField(max_length=20, unique=True)
@@ -28,6 +33,30 @@ class User(AbstractUser):
 
     # createsuperuser will ask for these too, so we never get blank duplicates
     REQUIRED_FIELDS = ['email', 'index_number', 'department']
+
+    class Meta:
+        verbose_name = "user"
+        verbose_name_plural = "users"
+        constraints = [
+            # Case-insensitive uniqueness on email — prevents
+            # "Foo@gmail.com" and "foo@gmail.com" becoming two accounts,
+            # which would silently break email-based login (LoginForm
+            # resolves email → username with __iexact and refuses to
+            # guess when more than one account matches).
+            UniqueConstraint(Lower("email"), name="user_email_ci_unique"),
+        ]
+
+    def save(self, *args, **kwargs):
+        """Normalize email so the stored value matches what users type.
+
+        Trims whitespace and lowercases — the exact normalization applied
+        in RegistrationForm.clean_email and ProfileForm.clean_email.
+        Without this, an admin- or script-created user could store
+        " Foo@Gmail.com " and then never be able to log in via email.
+        """
+        if self.email:
+            self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.get_full_name() or self.username} ({self.index_number})"

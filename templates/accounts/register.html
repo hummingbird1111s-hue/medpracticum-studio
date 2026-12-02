@@ -73,6 +73,75 @@
     stroke-linejoin: round;
     display: block;
   }
+
+  /* ── Password recommendation hint (non-blocking) ──────── */
+  .password-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .password-hint__icon {
+    flex-shrink: 0;
+    font-size: 15px;
+    line-height: 1;
+    margin-top: 1px;
+  }
+  .password-hint__title {
+    margin: 0 0 2px;
+    font-weight: 700;
+    color: #1e40af;
+    font-size: 12px;
+  }
+  .password-hint__text {
+    margin: 0;
+    color: #1e40af;
+  }
+  .password-hint__text strong { font-weight: 700; }
+
+  /* ── Optional live strength meter (advisory only) ─────── */
+  .pw-strength {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .pw-strength.is-visible { opacity: 1; }
+  .pw-strength__bars {
+    display: flex;
+    gap: 3px;
+    flex: 0 0 auto;
+  }
+  .pw-strength__bar {
+    width: 26px;
+    height: 5px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    transition: background 0.2s ease;
+  }
+  .pw-strength[data-score="1"] .pw-strength__bar:nth-child(1) { background: #ef4444; }
+  .pw-strength[data-score="2"] .pw-strength__bar:nth-child(1),
+  .pw-strength[data-score="2"] .pw-strength__bar:nth-child(2) { background: #f59e0b; }
+  .pw-strength[data-score="3"] .pw-strength__bar:nth-child(1),
+  .pw-strength[data-score="3"] .pw-strength__bar:nth-child(2),
+  .pw-strength[data-score="3"] .pw-strength__bar:nth-child(3) { background: #10b981; }
+  .pw-strength[data-score="1"] .pw-strength__label { color: #b91c1c; }
+  .pw-strength[data-score="2"] .pw-strength__label { color: #b45309; }
+  .pw-strength[data-score="3"] .pw-strength__label { color: #047857; }
+  .pw-strength__label { white-space: nowrap; }
+  .pw-strength__note { color: #9ca3af; font-weight: 500; }
 </style>
 
 <div class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
@@ -168,12 +237,25 @@
         {% if form.phone_number.help_text %}<p class="text-gray-500 text-xs mt-1">{{ form.phone_number.help_text }}</p>{% endif %}
       </div>
 
-      {# ---- Password 1 — with show/hide toggle ---- #}
+      {# ---- Password 1 — with show/hide toggle + strength meter ---- #}
       <div>
         <label for="{{ form.password1.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-          {{ form.password1.label }}<span class="text-red-600">*</span>
+          {{ form.password1.label }}
+          <span class="text-gray-500 font-normal text-xs">(recommended: strong)</span>
+          <span class="text-red-600">*</span>
         </label>
         {{ form.password1 }}
+
+        <div class="pw-strength" id="pw-strength" data-score="0" aria-live="polite">
+          <div class="pw-strength__bars" aria-hidden="true">
+            <span class="pw-strength__bar"></span>
+            <span class="pw-strength__bar"></span>
+            <span class="pw-strength__bar"></span>
+          </div>
+          <span class="pw-strength__label" id="pw-strength-label">Weak</span>
+          <span class="pw-strength__note">— suggestion only</span>
+        </div>
+
         {% if form.password1.errors %}<p class="text-red-600 text-xs mt-1">{{ form.password1.errors.0 }}</p>{% endif %}
       </div>
 
@@ -184,6 +266,20 @@
         </label>
         {{ form.password2 }}
         {% if form.password2.errors %}<p class="text-red-600 text-xs mt-1">{{ form.password2.errors.0 }}</p>{% endif %}
+      </div>
+
+      {# ---- Strong-password recommendation (non-blocking) ---- #}
+      <div class="password-hint" role="note">
+        <span class="password-hint__icon" aria-hidden="true">💡</span>
+        <div>
+          <p class="password-hint__title">Recommended: a strong password</p>
+          <p class="password-hint__text">
+            For your security we recommend at least <strong>8 characters</strong> with a
+            mix of <strong>upper &amp; lower-case letters</strong>, <strong>numbers</strong>,
+            and <strong>symbols</strong>. You can use <strong>any password you like</strong> —
+            the suggestion above is just to help you stay safe.
+          </p>
+        </div>
       </div>
 
       {# ---- Referral code — visually distinct section ---- #}
@@ -262,6 +358,39 @@
 
   attachPasswordToggle('password1');
   attachPasswordToggle('password2');
+
+  /* ── Optional live strength meter (advisory only) ─────── */
+  (function () {
+    var pw1 = document.querySelector('input[name="password1"]');
+    var meter = document.getElementById('pw-strength');
+    var label = document.getElementById('pw-strength-label');
+    if (!pw1 || !meter || !label) return;
+
+    function score(pw) {
+      if (!pw) return 0;
+      var s = 0;
+      if (pw.length >= 8) s++;
+      if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
+      if (/\d/.test(pw)) s++;
+      if (/[^A-Za-z0-9]/.test(pw)) s++;
+      // Map 0 -> 1 (weak), 1-2 -> 2 (fair), 3-4 -> 3 (strong)
+      if (pw.length === 0) return 0;
+      if (s <= 1) return 1;
+      if (s <= 2) return 2;
+      return 3;
+    }
+
+    pw1.addEventListener('input', function () {
+      var sc = score(pw1.value);
+      meter.dataset.score = sc;
+      if (sc === 0) {
+        meter.classList.remove('is-visible');
+        return;
+      }
+      meter.classList.add('is-visible');
+      label.textContent = sc === 1 ? 'Weak' : (sc === 2 ? 'Fair' : 'Strong');
+    });
+  })();
 
   /* ── Referral code live validation ────────────────────── */
   var input = document.querySelector('input[name="referral_code"]');
