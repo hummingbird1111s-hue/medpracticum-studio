@@ -1328,6 +1328,7 @@
     }
 
     /* ================= FLOATING AI ================= */
+    /* Round button: bold "AI" lettering with a stethoscope laid over it */
     #mp-ai-btn {
       position: fixed;
       bottom: 24px;
@@ -1335,23 +1336,47 @@
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      background: #059669;
+      background: radial-gradient(circle at 30% 25%, #10b981 0%, #059669 55%, #047857 100%);
       color: #ffffff;
-      border: 2px solid #10b981;
+      border: 2px solid #a7f3d0;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 24px rgba(5, 150, 105, 0.4);
+      box-shadow: 0 8px 24px rgba(5, 150, 105, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
       cursor: grab;
       z-index: 9999;
-      font-size: 30px;
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
       transition: transform 0.2s;
+      overflow: hidden;
     }
     #mp-ai-btn:hover { transform: scale(1.05); }
+    #mp-ai-btn:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
     #mp-ai-btn.dragging { cursor: grabbing; transition: none; }
+    #mp-ai-btn .mp-ai-btn__text {
+      position: relative;
+      z-index: 1;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      line-height: 1;
+      margin: -4px 0 0 -3px;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      pointer-events: none;
+    }
+    #mp-ai-btn .mp-ai-btn__tool {
+      position: absolute;
+      z-index: 2;
+      right: 4px;
+      bottom: 4px;
+      width: 31px;
+      height: 31px;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    }
 
     #mp-ai-tooltip {
       position: fixed;
@@ -2670,7 +2695,22 @@
     <div>I am your Practicum AI Assistant! I can help you write your report, read your documents, and analyze your logs. <strong>Let's get started!</strong> ✨</div>
   </div>
 
-  <div id="mp-ai-btn" title="MedPracticum AI Assistant">🩺</div>
+  <!-- Round AI button: "AI" lettering with a stethoscope overlaid (stroked twice: dark outline + light line, so it stays visible over the text) -->
+  <div id="mp-ai-btn" role="button" tabindex="0" aria-label="Open MedPracticum AI Assistant" title="MedPracticum AI Assistant">
+    <span class="mp-ai-btn__text">AI</span>
+    <svg class="mp-ai-btn__tool" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <g stroke="#064e3b" stroke-width="4.4">
+        <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/>
+        <path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/>
+        <circle cx="20" cy="10" r="2"/>
+      </g>
+      <g stroke="#ecfdf5" stroke-width="2">
+        <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/>
+        <path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/>
+        <circle cx="20" cy="10" r="2" fill="#fbbf24"/>
+      </g>
+    </svg>
+  </div>
 
   <div id="mp-ai-window">
     <div id="mp-ai-header">
@@ -2726,10 +2766,15 @@
        Preloads on page load. Per-user localStorage so PWA close/reopen
        and logout/login do not wipe the seen-state.
 
-       Every incoming notification now: shakes the bell, vibrates and
-       plays a bell tone (generated with the Web Audio API, no audio
-       file needed). Browsers only allow sound after the first tap or
-       keypress on the page, so audio is unlocked on first interaction.
+       The bell shakes, vibrates and plays a bell tone (generated with
+       the Web Audio API, no audio file needed) ONLY when a notification
+       arrives that this device has not already alerted for. Opening or
+       refreshing a page never rings by itself: alerted notification IDs
+       are remembered per user in localStorage (mp_notif_rung_<userId>).
+       The first run on a device seeds that list silently, so existing
+       unread items do not ring. Browsers only allow sound after the
+       first tap or keypress on the page, so audio is unlocked on first
+       interaction.
 
        Priorities (set by staff when sending a message):
          normal    → regular toast
@@ -2737,7 +2782,7 @@
          urgent    → NO toast; a full-screen alert that stays until the
                      user taps "I understand" (POST /api/notifications/<id>/read/).
                      It re-appears on every page load / poll until acknowledged,
-                     and rings repeatedly while it is on screen.
+                     but it only rings ONCE, when it first arrives.
 
        Phase 1B (requests):
          Tapping any row in the bell panel opens a detail modal.
@@ -2764,6 +2809,7 @@
 
       var userId = panel.getAttribute('data-user-id') || '';
       var TOASTED_KEY = 'mp_notif_toasted_' + userId;
+      var RUNG_KEY = 'mp_notif_rung_' + userId;
 
       /* Request-action endpoint (Accept / Decline) */
       function actionUrl(id) {
@@ -2883,6 +2929,26 @@
 
       var toastedIds = getToastedIds();
 
+      /* IDs the bell has already shaken/rung for on this device.
+         null = never seeded (first run), so the first load stays silent. */
+      function getRungIds() {
+        try {
+          var raw = localStorage.getItem(RUNG_KEY);
+          if (raw === null) return null;
+          return new Set(JSON.parse(raw) || []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveRungIds(set) {
+        try {
+          localStorage.setItem(RUNG_KEY, JSON.stringify(Array.from(set).slice(-500)));
+        } catch (e) {}
+      }
+
+      var rungIds = getRungIds();
+
       function escapeHtml(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
           return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -2906,20 +2972,9 @@
         }
       }
 
-      function startUrgentRing() {
-        if (urgentRingTimer) return;
-        urgentRingTimer = setInterval(function () {
-          if (urgentOverlay && urgentOverlay.classList.contains('show')) {
-            btn.classList.remove('shake');
-            void btn.offsetWidth;
-            btn.classList.add('shake');
-            setTimeout(function () { btn.classList.remove('shake'); }, 850);
-            playNotifTone(true);
-          } else {
-            stopUrgentRing();
-          }
-        }, 6000);
-      }
+      /* Disabled on purpose: an urgent alert rings once, when it first arrives
+         (handled in processItems). It no longer repeats while on screen. */
+      function startUrgentRing() { /* no-op */ }
 
       function renderUrgent() {
         if (!urgentOverlay) return;
@@ -2947,8 +3002,6 @@
           urgentErrorEl.style.display = 'none';
           urgentAckBtn.disabled = false;
           urgentAckBtn.textContent = 'I understand';
-          playNotifTone(true);
-          startUrgentRing();
           setTimeout(function () { try { urgentAckBtn.focus(); } catch (e) {} }, 50);
         }
       }
@@ -3124,17 +3177,13 @@
         });
       }
 
+      /* Badge only. Shaking/ringing is decided per notification ID in processItems. */
       function updateBadge(count) {
         if (count > 0) {
           badge.textContent = count > 99 ? '99+' : (count > 9 ? '9+' : count);
           badge.classList.add('show');
         } else {
           badge.classList.remove('show');
-        }
-
-        /* Shake + ring on first load with unread, or whenever the count increases */
-        if (count > 0 && (lastBadgeCount === -1 || count > lastBadgeCount)) {
-          shakeBell(false);
         }
         lastBadgeCount = count;
       }
@@ -3174,6 +3223,21 @@
         renderNotifs(items);
         syncUrgent(pendingUrgent);
 
+        /* Shake + ring ONLY for unread notifications this device has never alerted for.
+           First run ever: seed silently so existing unread items do not ring. */
+        var unreadItems = items.filter(function (n) { return !n.is_read; });
+        if (rungIds === null) {
+          rungIds = new Set(unreadItems.map(function (n) { return n.id; }));
+          saveRungIds(rungIds);
+        } else {
+          var fresh = unreadItems.filter(function (n) { return !rungIds.has(n.id); });
+          if (fresh.length > 0) {
+            fresh.forEach(function (n) { rungIds.add(n.id); });
+            saveRungIds(rungIds);
+            shakeBell(fresh.some(function (n) { return n.priority === 'urgent'; }));
+          }
+        }
+
         if (newToasts.length > 0) {
           saveToastedIds(toastedIds);
           var MAX_VISIBLE = 5;
@@ -3181,7 +3245,6 @@
           toShow.forEach(function (n, i) {
             setTimeout(function () { showToast(n); }, i * 250);
           });
-          shakeBell(false);
         }
       }
 
@@ -3677,6 +3740,14 @@
           sessionStorage.setItem('mp_ai_tooltip_seen', '1');
         }
         window.toggleAIWindow();
+      });
+
+      /* Keyboard access for the round AI button (Enter / Space) */
+      btn.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          window.toggleAIWindow();
+        }
       });
 
       /* ---------- Chat window: drag by header ---------- */
