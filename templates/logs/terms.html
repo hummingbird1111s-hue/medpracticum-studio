@@ -1,220 +1,644 @@
+
 {% extends 'base.html' %}
 {% block title %}Terms, Conditions &amp; Privacy Policy · MedPracticum Studio{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto pb-12">
-  
-  <!-- Header -->
-  <div class="mb-8 text-center mt-4">
-    <h1 class="text-3xl font-bold text-gray-900 mb-2">Terms, Conditions &amp; Privacy Policy</h1>
-    <p class="text-sm text-gray-500 font-medium">Last Updated: November 2026</p>
+
+<style>
+  .mp-terms {
+    --mp-green: #047857;
+    --mp-dark: #064e3b;
+    --mp-light: #ecfdf5;
+    color: #334155;
+  }
+
+  .mp-terms .terms-hero {
+    background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .mp-terms .terms-hero::before {
+    content: "";
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 50%;
+    right: -90px;
+    top: -150px;
+  }
+
+  .mp-terms .terms-hero::after {
+    content: "";
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 50%;
+    right: 80px;
+    bottom: -150px;
+  }
+
+  .mp-terms .terms-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, .035);
+    transition: box-shadow .2s ease, transform .2s ease;
+  }
+
+  .mp-terms .terms-card:hover {
+    box-shadow: 0 10px 25px rgba(15, 23, 42, .065);
+  }
+
+  .mp-terms .section-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: #ecfdf5;
+    color: #047857;
+  }
+
+  .mp-terms .section-number {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: #d1fae5;
+    color: #065f46;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .mp-terms .terms-section {
+    scroll-margin-top: 100px;
+  }
+
+  .mp-terms .terms-list {
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 0;
+    display: grid;
+    gap: 11px;
+  }
+
+  .mp-terms .terms-list li {
+    position: relative;
+    padding-left: 27px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #475569;
+  }
+
+  .mp-terms .terms-list li::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 9px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 0 4px #ecfdf5;
+  }
+
+  .mp-terms .terms-nav a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    transition: .2s ease;
+  }
+
+  .mp-terms .terms-nav a:hover {
+    background: #ecfdf5;
+    color: #047857;
+  }
+
+  .mp-terms .terms-nav a span {
+    color: #059669;
+    font-weight: 800;
+    font-size: 11px;
+  }
+
+  .mp-terms .copyright-panel {
+    background: linear-gradient(135deg, #f8fafc, #ecfdf5);
+    border: 1px solid #d1fae5;
+  }
+
+  .mp-terms .part-heading {
+    border-left: 4px solid #059669;
+    padding-left: 17px;
+  }
+
+  @media (max-width: 640px) {
+    .mp-terms .terms-hero {
+      border-radius: 18px;
+    }
+
+    .mp-terms .terms-card {
+      border-radius: 15px;
+    }
+  }
+</style>
+
+<div class="mp-terms max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pb-12">
+
+  <!-- HERO HEADER -->
+  <div class="terms-hero rounded-3xl shadow-xl mt-4 mb-7 px-6 py-10 md:px-10 md:py-12">
+    <div class="relative z-10 max-w-3xl">
+
+      <div class="inline-flex items-center gap-2 bg-white/15 border border-white/20 text-white rounded-full px-4 py-2 text-xs font-bold mb-5">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        PLATFORM POLICIES &amp; LEGAL INFORMATION
+      </div>
+
+      <h1 class="text-3xl md:text-4xl font-extrabold text-white leading-tight mb-4">
+        Terms, Conditions <br class="hidden sm:block">&amp; Privacy Policy
+      </h1>
+
+      <p class="text-emerald-50 text-sm md:text-base leading-relaxed max-w-2xl">
+        Your trust, privacy and responsible use of MedPracticum Studio matter to us.
+        Please review the policies governing your use of this platform.
+      </p>
+
+      <div class="flex flex-wrap items-center gap-3 mt-7">
+        <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-semibold">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          Last Updated: November 2026
+        </div>
+
+        <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-semibold">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          Privacy &amp; Security
+        </div>
+      </div>
+
+    </div>
   </div>
 
-  <!-- Trust Notice -->
-  <div class="bg-emerald-50 border-l-4 border-emerald-500 p-5 rounded-r-xl mb-8 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-emerald-600 mt-0.5 flex-shrink-0">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+  <!-- OFFICIAL NOTICE -->
+  <div class="terms-card p-5 md:p-6 mb-7 border-l-4 border-l-emerald-500">
+    <div class="flex items-start gap-4">
+
+      <div class="section-icon !w-12 !h-12 rounded-xl">
+        <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
       </div>
-      <div>
-        <h3 class="text-emerald-900 font-bold text-lg mb-1">Official Platform Notice</h3>
-        <p class="text-emerald-800 text-sm leading-relaxed">
-          Welcome to <strong>MedPracticum Studio</strong>, the official digital platform for practicum management used by the College of Health, Yamfo (COHY). 
-          This platform is designed, developed, and exclusively owned by <strong>Hummingbird Digital Solutions &amp; Syntra Digital Solutions</strong>. 
+
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <h2 class="text-lg font-extrabold text-gray-900">Official Platform Notice</h2>
+          <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full">
+            Important
+          </span>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7">
+          Welcome to <strong class="text-gray-900">MedPracticum Studio</strong>,
+          the official digital platform for practicum management used by the
+          College of Health, Yamfo (COHY). This platform is designed, developed,
+          and exclusively owned by
+          <strong class="text-emerald-800">Hummingbird Digital Solutions &amp; Syntra Digital Solutions</strong>.
           You are dealing with a secure, official, and copyrighted system.
         </p>
       </div>
+
     </div>
   </div>
 
-  <!-- Terms Content -->
-  <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 md:p-10 space-y-8 text-gray-700 leading-relaxed">
-    
-    <!-- ==================== PART A: TERMS & CONDITIONS ==================== -->
-    <div class="mb-2">
-      <h2 class="text-2xl font-extrabold text-emerald-800 mb-1">Part A — Terms &amp; Conditions</h2>
-      <p class="text-sm text-gray-500">The rules for using the platform.</p>
-    </div>
+  <!-- QUICK NAVIGATION AND CONTENT -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">1</span>
-        Use of Service
-      </h2>
-      <p class="mb-3">
-        MedPracticum Studio is provided to help you document your clinical attachment, synthesize your daily activities, and generate academic reports. 
-      </p>
-      <ul class="list-disc pl-5 space-y-2 text-sm">
-        <li>You must use this platform solely for your official COHY practicum requirements.</li>
-        <li>You are responsible for ensuring that all data (logs, facility details, workshops) entered into the system is accurate and truthful.</li>
-        <li>Account sharing is strictly prohibited. Your login credentials are personal and secure.</li>
-      </ul>
-    </section>
+    <!-- SIDE NAVIGATION -->
+    <aside class="lg:col-span-3">
+      <div class="terms-card p-5 lg:sticky lg:top-24">
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">2</span>
-        AI Drafting &amp; Capabilities
-      </h2>
-      <p class="mb-3">
-        The system utilizes advanced Artificial Intelligence to synthesize your raw daily logs into professional academic prose and presentation slides. 
-      </p>
-      <ul class="list-disc pl-5 space-y-2 text-sm">
-        <li><strong>AI is an assistant, not the author:</strong> The generated text is a draft based on your inputs. You are responsible for reviewing, editing, and approving the final report.</li>
-        <li><strong>Data Processing:</strong> Your logs are securely sent to our AI provider solely to generate your report. We do not use your personal data to train public AI models.</li>
-        <li><strong>System Limits:</strong> To ensure fair usage for all students, there are daily rate limits on AI generation. If the AI is unavailable, the system will safely fall back to template-based generation.</li>
-      </ul>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">3</span>
-        Data Privacy &amp; Security
-      </h2>
-      <p class="mb-3">
-        We take the confidentiality of your academic and clinical data seriously.
-      </p>
-      <ul class="list-disc pl-5 space-y-2 text-sm">
-        <li>Your reports and daily logs are stored securely and are only accessible to you and authorized COHY faculty members.</li>
-        <li><strong>No Patient Data:</strong> You must <strong>never</strong> enter real patient names, ID numbers, or sensitive medical records into your daily logs. Always anonymize your data.</li>
-        <li>Generated reports include a secure QR verification code to ensure academic integrity.</li>
-      </ul>
-    </section>
-
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">4</span>
-        Intellectual Property &amp; Copyright
-      </h2>
-      <div class="text-sm space-y-3">
-        <p>
-          <strong>Your Data:</strong> You retain the intellectual property rights to the raw data, daily logs, and final generated reports you submit. These are considered your academic property.
-        </p>
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
-          <p class="font-bold text-gray-900 mb-1 flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M14.83 14.83a4 4 0 1 1 0-5.66"/></svg>
-            Copyright © 2026 Hummingbird Digital Solutions &amp; Syntra Digital Solutions. All Rights Reserved.
+        <div class="mb-4">
+          <p class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-widest mb-1">
+            Navigation
           </p>
-          <p class="text-gray-600">
-            MedPracticum Studio is a proprietary software product. The underlying source code, UI/UX design, layout, 16 presentation templates, graphics, AI prompting systems, and overall architecture are the <strong>exclusive intellectual property</strong> of Hummingbird Digital Solutions &amp; Syntra Digital Solutions.
+          <h2 class="text-lg font-extrabold text-gray-900">On this page</h2>
+        </div>
+
+        <nav class="terms-nav space-y-1">
+          <a href="#terms-and-conditions">
+            <span>A</span> Terms &amp; Conditions
+          </a>
+          <a href="#section-1"><span>01</span> Use of Service</a>
+          <a href="#section-2"><span>02</span> AI Drafting</a>
+          <a href="#section-3"><span>03</span> Data Security</a>
+          <a href="#section-4"><span>04</span> Copyright</a>
+          <a href="#section-5"><span>05</span> Acceptable Use</a>
+          <a href="#section-6"><span>06</span> Changes to Terms</a>
+
+          <div class="border-t border-gray-100 my-3"></div>
+
+          <a href="#privacy-policy">
+            <span>B</span> Privacy Policy
+          </a>
+          <a href="#section-7"><span>07</span> Information Collected</a>
+          <a href="#section-8"><span>08</span> Data Usage</a>
+          <a href="#section-9"><span>09</span> Data Rights</a>
+          <a href="#section-10"><span>10</span> Cookies</a>
+          <a href="#section-11"><span>11</span> Privacy Contact</a>
+        </nav>
+
+        <div class="mt-5 pt-4 border-t border-gray-100">
+          <p class="text-xs text-gray-500 leading-relaxed">
+            Need assistance with any of these policies?
           </p>
-          <p class="text-gray-600 mt-2">
-            Unauthorized copying, modification, distribution, public display, or reverse-engineering of this software, its codebase, or its proprietary templates is strictly prohibited and will be pursued to the fullest extent of the law.
+          <a href="{% url 'contact' %}" class="inline-flex items-center gap-2 text-emerald-700 text-xs font-bold mt-3 hover:text-emerald-900">
+            Contact Platform Support
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 17 17 7M7 7h10v10"/>
+            </svg>
+          </a>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- MAIN POLICY CONTENT -->
+    <main class="lg:col-span-9 space-y-6">
+
+      <!-- PART A -->
+      <div id="terms-and-conditions" class="terms-section terms-card p-6 md:p-8">
+        <div class="part-heading">
+          <p class="text-xs font-extrabold text-emerald-600 uppercase tracking-widest mb-1">
+            PART A
+          </p>
+          <h2 class="text-2xl font-extrabold text-gray-900">
+            Terms &amp; Conditions
+          </h2>
+          <p class="text-sm text-gray-500 mt-2">
+            The rules and responsibilities governing your use of the platform.
           </p>
         </div>
       </div>
-    </section>
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">5</span>
-        Acceptable Use
-      </h2>
-      <p class="mb-3 text-sm">You agree not to:</p>
-      <ul class="list-disc pl-5 space-y-2 text-sm">
-        <li>Attempt to reverse-engineer, scrape, or bypass the AI limits of the platform.</li>
-        <li>Fabricate clinical attachment logs.</li>
-        <li>Upload malicious software or attempt to disrupt the service.</li>
-      </ul>
-    </section>
+      <!-- SECTION 1 -->
+      <section id="section-1" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">01</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Use of Service</h3>
+            <p class="text-xs text-gray-400 mt-1">Platform access and responsibilities</p>
+          </div>
+        </div>
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">6</span>
-        Changes to These Terms
-      </h2>
-      <p class="text-sm">
-        We may update these Terms from time to time to reflect changes in our technology or COHY policies. 
-        Continued use of the platform after changes are posted constitutes your acceptance of the new Terms.
-      </p>
-    </section>
+        <p class="text-sm text-gray-600 leading-7">
+          MedPracticum Studio is provided to help you document your clinical attachment,
+          synthesize your daily activities, and generate academic reports.
+        </p>
 
-    <!-- ==================== PART B: PRIVACY POLICY ==================== -->
-    <div class="border-t-4 border-emerald-500 pt-10 mt-10 mb-2">
-      <h2 class="text-2xl font-extrabold text-emerald-800 mb-1">Part B — Privacy Policy</h2>
-      <p class="text-sm text-gray-500">How we collect, use, store, and protect your data.</p>
-    </div>
+        <ul class="terms-list">
+          <li>You must use this platform solely for your official COHY practicum requirements.</li>
+          <li>You are responsible for ensuring that all data (logs, facility details, workshops) entered into the system is accurate and truthful.</li>
+          <li>Account sharing is strictly prohibited. Your login credentials are personal and secure.</li>
+        </ul>
+      </section>
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">7</span>
-        Information We Collect
-      </h2>
-      <p class="mb-3 text-sm">To run the platform, we collect:</p>
-      <ul class="list-disc pl-5 space-y-2 text-sm">
-        <li><strong>Account details:</strong> Your name, username, email, student ID, and department as provided during registration.</li>
-        <li><strong>Practicum data:</strong> Facility details, daily logs, units, skills, challenges, and workshop records you enter.</li>
-        <li><strong>AI conversation data:</strong> Messages, attached files, and images you send to the AI Assistant.</li>
-        <li><strong>Technical data:</strong> Browser type, device information, IP address, and timestamps used for security and debugging.</li>
-        <li><strong>Session &amp; cookies:</strong> A session cookie to keep you logged in, and a CSRF token to protect against cross-site attacks.</li>
-      </ul>
-    </section>
+      <!-- SECTION 2 -->
+      <section id="section-2" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">02</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">AI Drafting &amp; Capabilities</h3>
+            <p class="text-xs text-gray-400 mt-1">Artificial intelligence and generated content</p>
+          </div>
+        </div>
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">8</span>
-        How We Use &amp; Share Your Data
-      </h2>
-      <p class="mb-3 text-sm">We use your data only for the following purposes:</p>
-      <ul class="list-disc pl-5 space-y-2 text-sm">
-        <li>To authenticate you and secure your account.</li>
-        <li>To generate your reports, presentations, and AI drafts based on the content you submit.</li>
-        <li>To let authorized COHY faculty review your practicum progress.</li>
-        <li>To detect abuse, rate-limit AI usage, and prevent fraud.</li>
-      </ul>
-      <p class="text-sm mt-3">
-        <strong>We do not sell your data.</strong> Your logs and conversations are never used to train public AI models. 
-        We share data only with our AI provider (for the sole purpose of generating your response) and with authorized COHY faculty as required for your practicum.
-      </p>
-    </section>
+        <p class="text-sm text-gray-600 leading-7">
+          The system utilizes advanced Artificial Intelligence to synthesize your raw
+          daily logs into professional academic prose and presentation slides.
+        </p>
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">9</span>
-        Data Retention &amp; Your Rights
-      </h2>
-      <ul class="list-disc pl-5 space-y-2 text-sm">
-        <li><strong>Retention:</strong> Your practicum data is kept for the duration of your course and archived thereafter as required by COHY policy. AI chat history can be deleted at any time from the History panel.</li>
-        <li><strong>Access:</strong> You can view, download, and edit all data you have entered.</li>
-        <li><strong>Deletion:</strong> You can delete individual AI chats or all chat history from the History panel. To delete your account or permanent records, contact platform support.</li>
-        <li><strong>Export:</strong> You can export your reports and logs as PDF or Word documents at any time.</li>
-      </ul>
-    </section>
+        <ul class="terms-list">
+          <li><strong class="text-gray-800">AI is an assistant, not the author:</strong> The generated text is a draft based on your inputs. You are responsible for reviewing, editing, and approving the final report.</li>
+          <li><strong class="text-gray-800">Data Processing:</strong> Your logs are securely sent to our AI provider solely to generate your report. We do not use your personal data to train public AI models.</li>
+          <li><strong class="text-gray-800">System Limits:</strong> To ensure fair usage for all students, there are daily rate limits on AI generation. If the AI is unavailable, the system will safely fall back to template-based generation.</li>
+        </ul>
+      </section>
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">10</span>
-        Cookies &amp; Session Data
-      </h2>
-      <p class="text-sm">
-        MedPracticum Studio uses only <strong>strictly necessary cookies</strong> — a session cookie to keep you logged in, and a CSRF token for security. 
-        We do not use advertising or tracking cookies. Clearing your browser cookies will log you out.
-      </p>
-    </section>
+      <!-- SECTION 3 -->
+      <section id="section-3" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">03</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Data Privacy &amp; Security</h3>
+            <p class="text-xs text-gray-400 mt-1">Confidentiality of academic and clinical information</p>
+          </div>
+        </div>
 
-    <section>
-      <h2 class="text-xl font-bold text-gray-900 mb-3 flex items-center gap-2">
-        <span class="bg-emerald-100 text-emerald-800 w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0">11</span>
-        Contact for Privacy Concerns
-      </h2>
-      <p class="text-sm">
-        If you have questions about how your data is handled, want to exercise your data rights, or believe your privacy has been compromised, 
-        contact platform support using the button below. We aim to respond within 5 working days.
-      </p>
-    </section>
+        <p class="text-sm text-gray-600 leading-7">
+          We take the confidentiality of your academic and clinical data seriously.
+        </p>
 
-    <!-- Contact -->
-    <div class="border-t border-gray-100 pt-8 mt-8 text-center">
-      <p class="text-sm text-gray-500">
-        If you have any questions regarding these Terms, the Privacy Policy, or need technical support, please contact the platform providers.
-      </p>
-      <div class="mt-4">
-        <a href="{% url 'contact' %}" class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-6 py-2.5 transition-colors">
-          Contact Platform Support
-        </a>
+        <ul class="terms-list">
+          <li>Your reports and daily logs are stored securely and are only accessible to you and authorized COHY faculty members.</li>
+          <li><strong class="text-red-700">No Patient Data:</strong> You must <strong>never</strong> enter real patient names, ID numbers, or sensitive medical records into your daily logs. Always anonymize your data.</li>
+          <li>Generated reports include a secure QR verification code to ensure academic integrity.</li>
+        </ul>
+
+        <div class="mt-5 bg-amber-50 border border-amber-200 rounded-xl p-4">
+          <div class="flex items-start gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="text-amber-600 flex-shrink-0 mt-0.5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <path d="M12 9v4m0 4h.01"/>
+            </svg>
+            <div>
+              <p class="text-sm font-extrabold text-amber-900">Clinical Information Reminder</p>
+              <p class="text-xs text-amber-800 leading-6 mt-1">
+                Never enter identifiable patient information into the platform.
+                Use anonymized descriptions when documenting practicum activities.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section id="section-4" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">04</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Intellectual Property &amp; Copyright</h3>
+            <p class="text-xs text-gray-400 mt-1">Ownership and protection of platform materials</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7">
+          <strong class="text-gray-900">Your Data:</strong> You retain the intellectual
+          property rights to the raw data, daily logs, and final generated reports you
+          submit. These are considered your academic property.
+        </p>
+
+        <div class="copyright-panel rounded-2xl p-5 mt-5">
+          <div class="flex items-start gap-3 mb-4">
+            <div class="section-icon !bg-emerald-100">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M14.83 14.83a4 4 0 1 1 0-5.66"/>
+              </svg>
+            </div>
+            <div>
+              <p class="text-sm font-extrabold text-gray-900 leading-6">
+                Copyright © 2026 Hummingbird Digital Solutions &amp; Syntra Digital Solutions. All Rights Reserved.
+              </p>
+              <span class="text-[10px] text-emerald-700 font-extrabold uppercase tracking-wider">
+                Proprietary Software
+              </span>
+            </div>
+          </div>
+
+          <div class="space-y-3 text-sm text-gray-600 leading-7">
+            <p>
+              MedPracticum Studio is a proprietary software product. The underlying
+              source code, UI/UX design, layout, 16 presentation templates, graphics,
+              AI prompting systems, and overall architecture are the
+              <strong class="text-gray-900">exclusive intellectual property</strong>
+              of Hummingbird Digital Solutions &amp; Syntra Digital Solutions.
+            </p>
+
+            <p>
+              Unauthorized copying, modification, distribution, public display,
+              or reverse-engineering of this software, its codebase, or its
+              proprietary templates is strictly prohibited and will be pursued
+              to the fullest extent of the law.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section id="section-5" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">05</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Acceptable Use</h3>
+            <p class="text-xs text-gray-400 mt-1">Responsible platform usage</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-600">You agree not to:</p>
+
+        <ul class="terms-list">
+          <li>Attempt to reverse-engineer, scrape, or bypass the AI limits of the platform.</li>
+          <li>Fabricate clinical attachment logs.</li>
+          <li>Upload malicious software or attempt to disrupt the service.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section id="section-6" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">06</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Changes to These Terms</h3>
+            <p class="text-xs text-gray-400 mt-1">Policy updates and revisions</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7">
+          We may update these Terms from time to time to reflect changes in our
+          technology or COHY policies. Continued use of the platform after
+          changes are posted constitutes your acceptance of the new Terms.
+        </p>
+      </section>
+
+      <!-- PART B -->
+      <div id="privacy-policy" class="terms-section terms-card p-6 md:p-8">
+        <div class="part-heading">
+          <p class="text-xs font-extrabold text-emerald-600 uppercase tracking-widest mb-1">
+            PART B
+          </p>
+          <h2 class="text-2xl font-extrabold text-gray-900">Privacy Policy</h2>
+          <p class="text-sm text-gray-500 mt-2">
+            How we collect, use, store, and protect your data.
+          </p>
+        </div>
       </div>
-    </div>
 
+      <!-- SECTION 7 -->
+      <section id="section-7" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">07</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Information We Collect</h3>
+            <p class="text-xs text-gray-400 mt-1">Types of information handled by the platform</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7">
+          To run the platform, we collect:
+        </p>
+
+        <ul class="terms-list">
+          <li><strong class="text-gray-800">Account details:</strong> Your name, username, email, student ID, and department as provided during registration.</li>
+          <li><strong class="text-gray-800">Practicum data:</strong> Facility details, daily logs, units, skills, challenges, and workshop records you enter.</li>
+          <li><strong class="text-gray-800">AI conversation data:</strong> Messages, attached files, and images you send to the AI Assistant.</li>
+          <li><strong class="text-gray-800">Technical data:</strong> Browser type, device information, IP address, and timestamps used for security and debugging.</li>
+          <li><strong class="text-gray-800">Session &amp; cookies:</strong> A session cookie to keep you logged in, and a CSRF token to protect against cross-site attacks.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 8 -->
+      <section id="section-8" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">08</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">How We Use &amp; Share Your Data</h3>
+            <p class="text-xs text-gray-400 mt-1">Purpose of data processing and sharing</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7">
+          We use your data only for the following purposes:
+        </p>
+
+        <ul class="terms-list">
+          <li>To authenticate you and secure your account.</li>
+          <li>To generate your reports, presentations, and AI drafts based on the content you submit.</li>
+          <li>To let authorized COHY faculty review your practicum progress.</li>
+          <li>To detect abuse, rate-limit AI usage, and prevent fraud.</li>
+        </ul>
+
+        <div class="mt-5 bg-emerald-50 border border-emerald-100 rounded-xl p-4">
+          <div class="flex items-start gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="text-emerald-700 flex-shrink-0 mt-0.5" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 6 9 17l-5-5"/>
+              <circle cx="12" cy="12" r="10"/>
+            </svg>
+            <div>
+              <p class="text-sm font-extrabold text-emerald-900">Our Data-Sharing Commitment</p>
+              <p class="text-sm text-emerald-800 leading-7 mt-1">
+                <strong>We do not sell your data.</strong> Your logs and conversations
+                are never used to train public AI models. We share data only with our
+                AI provider (for the sole purpose of generating your response) and
+                with authorized COHY faculty as required for your practicum.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 9 -->
+      <section id="section-9" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">09</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Data Retention &amp; Your Rights</h3>
+            <p class="text-xs text-gray-400 mt-1">Access, retention, deletion and export</p>
+          </div>
+        </div>
+
+        <ul class="terms-list">
+          <li><strong class="text-gray-800">Retention:</strong> Your practicum data is kept for the duration of your course and archived thereafter as required by COHY policy. AI chat history can be deleted at any time from the History panel.</li>
+          <li><strong class="text-gray-800">Access:</strong> You can view, download, and edit all data you have entered.</li>
+          <li><strong class="text-gray-800">Deletion:</strong> You can delete individual AI chats or all chat history from the History panel. To delete your account or permanent records, contact platform support.</li>
+          <li><strong class="text-gray-800">Export:</strong> You can export your reports and logs as PDF or Word documents at any time.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 10 -->
+      <section id="section-10" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">10</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Cookies &amp; Session Data</h3>
+            <p class="text-xs text-gray-400 mt-1">Login sessions and essential security cookies</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7">
+          MedPracticum Studio uses only
+          <strong class="text-gray-900">strictly necessary cookies</strong> —
+          a session cookie to keep you logged in, and a CSRF token for security.
+          We do not use advertising or tracking cookies. Clearing your browser
+          cookies will log you out.
+        </p>
+      </section>
+
+      <!-- SECTION 11 -->
+      <section id="section-11" class="terms-section terms-card p-6 md:p-8">
+        <div class="flex items-start gap-4 mb-4">
+          <span class="section-number">11</span>
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Contact for Privacy Concerns</h3>
+            <p class="text-xs text-gray-400 mt-1">Questions, requests and privacy support</p>
+          </div>
+        </div>
+
+        <p class="text-sm text-gray-600 leading-7">
+          If you have questions about how your data is handled, want to exercise
+          your data rights, or believe your privacy has been compromised,
+          contact platform support using the button below. We aim to respond
+          within 5 working days.
+        </p>
+      </section>
+
+      <!-- SUPPORT FOOTER -->
+      <div class="terms-card overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-800 to-emerald-600 p-6 md:p-8 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mx-auto mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>
+            </svg>
+          </div>
+
+          <h2 class="text-xl md:text-2xl font-extrabold text-white mb-2">
+            We're Here to Help
+          </h2>
+
+          <p class="text-sm text-emerald-50 leading-7 max-w-xl mx-auto">
+            If you have any questions regarding these Terms, the Privacy Policy,
+            or need technical support, please contact the platform providers.
+          </p>
+
+          <a href="{% url 'contact' %}" class="inline-flex items-center justify-center gap-2 mt-6 bg-white hover:bg-emerald-50 text-emerald-800 font-extrabold text-sm rounded-xl px-6 py-3 transition shadow-lg">
+            Contact Platform Support
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 17 17 7M7 7h10v10"/>
+            </svg>
+          </a>
+        </div>
+
+        <div class="px-5 py-4 bg-white flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-gray-500">
+            MedPracticum Studio
+          </p>
+          <p class="text-[11px] text-gray-400 text-center">
+            Copyright © 2026 Hummingbird Digital Solutions &amp; Syntra Digital Solutions.
+          </p>
+        </div>
+      </div>
+
+    </main>
   </div>
+
 </div>
+
 {% endblock %}

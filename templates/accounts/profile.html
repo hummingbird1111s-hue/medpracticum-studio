@@ -1,116 +1,717 @@
+
 {% extends 'base.html' %}
-{% block title %}Your profile · MedPracticum Studio{% endblock %}
+{% block title %}My Profile · MedPracticum Studio{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto">
 
-  <h1 class="text-2xl font-bold mb-1">Your profile</h1>
-  <p class="text-sm text-gray-600 mb-6">Update your details. Changes are saved immediately.</p>
+<style>
+  .mp-profile {
+    --green: #047857;
+    --dark: #064e3b;
+    --light: #ecfdf5;
+    color: #334155;
+  }
 
-  <!-- Avatar + summary -->
-  <div class="bg-white rounded-2xl shadow p-6 mb-4 flex items-center gap-4">
-    <div style="width:64px;height:64px;border-radius:50%;background:#059669;color:#fff;
-                font-weight:700;font-size:24px;display:flex;align-items:center;
-                justify-content:center;flex-shrink:0;">
-      {% if user.first_name or user.last_name %}
-        {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
-      {% else %}
-        {{ user.username|first|upper }}
-      {% endif %}
-    </div>
-    <div class="min-w-0">
-      <div class="font-bold text-gray-900 truncate">
-        {{ user.get_full_name|default:user.username }}
-      </div>
-      <div class="text-sm text-gray-600 truncate">
-        {{ user.username }}{% if user.index_number %} · {{ user.index_number }}{% endif %}
-      </div>
-      <div class="text-xs text-gray-500 mt-0.5">
-        {{ user.get_department_display }} · Level {{ user.level }}
-      </div>
-    </div>
-  </div>
+  .mp-profile .profile-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(15,23,42,.035);
+  }
 
-  <!-- Editable fields -->
-  <form method="post" class="bg-white rounded-2xl shadow p-6 mb-4">
-    {% csrf_token %}
+  .mp-profile .profile-hero {
+    background: linear-gradient(135deg,#064e3b,#047857 58%,#059669);
+    position: relative;
+    overflow: hidden;
+  }
 
-    {% if form.non_field_errors %}
-      <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-        {{ form.non_field_errors }}
-      </div>
-    {% endif %}
+  .mp-profile .profile-hero::before {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 50%;
+    right: -100px;
+    top: -150px;
+  }
 
-    <!-- Username (explicitly rendered so it can be edited) -->
-    <div class="mb-4">
-      <label for="{{ form.username.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-        Username <span class="text-red-500">*</span>
-      </label>
-      {{ form.username }}
-      <p class="text-xs text-gray-500 mt-1">
-        You log in with this. Changing it means you'll use the new name at your next login.
-        Letters, digits, and <code>@/./+/-/_</code> only.
+  .mp-profile .profile-hero::after {
+    content: "";
+    position: absolute;
+    width: 190px;
+    height: 190px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 50%;
+    right: 65px;
+    bottom: -130px;
+  }
+
+  .mp-profile .profile-avatar {
+    width: 76px;
+    height: 76px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 22px;
+    background: rgba(255,255,255,.18);
+    border: 2px solid rgba(255,255,255,.35);
+    color: #fff;
+    font-size: 25px;
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+
+  .mp-profile .section-icon {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+    color: #047857;
+    background: #ecfdf5;
+  }
+
+  .mp-profile .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 7px;
+  }
+
+  .mp-profile input,
+  .mp-profile select,
+  .mp-profile textarea {
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid #dbe3e8;
+    border-radius: 11px;
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 11px 13px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+
+  .mp-profile input:focus,
+  .mp-profile select:focus,
+  .mp-profile textarea:focus {
+    background: #fff;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5,150,105,.11);
+  }
+
+  .mp-profile input[type="checkbox"],
+  .mp-profile input[type="radio"] {
+    width: auto;
+  }
+
+  .mp-profile .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+
+  .mp-profile .status-active {
+    color: #065f46;
+    background: #d1fae5;
+  }
+
+  .mp-profile .status-partial {
+    color: #1d4ed8;
+    background: #dbeafe;
+  }
+
+  .mp-profile .status-pending {
+    color: #92400e;
+    background: #fef3c7;
+  }
+
+  .mp-profile .status-inactive {
+    color: #475569;
+    background: #e2e8f0;
+  }
+
+  .mp-profile .info-item {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #edf0f2;
+    border-radius: 13px;
+    background: #fafcfc;
+  }
+
+  .mp-profile .info-item dt {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .mp-profile .info-item dd {
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
+  .mp-profile .profile-action {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    border-radius: 11px;
+    padding: 11px 17px;
+    font-size: 13px;
+    font-weight: 800;
+    transition: .2s ease;
+  }
+
+  .mp-profile .profile-action:hover {
+    transform: translateY(-1px);
+  }
+
+  .mp-profile .subscription-banner {
+    border-radius: 16px;
+    padding: 17px;
+  }
+
+  .mp-profile .subscription-banner.active {
+    background: linear-gradient(135deg,#ecfdf5,#d1fae5);
+    border: 1px solid #a7f3d0;
+  }
+
+  .mp-profile .subscription-banner.partial {
+    background: linear-gradient(135deg,#eff6ff,#dbeafe);
+    border: 1px solid #bfdbfe;
+  }
+
+  .mp-profile .subscription-banner.pending {
+    background: linear-gradient(135deg,#fffbeb,#fef3c7);
+    border: 1px solid #fde68a;
+  }
+
+  .mp-profile .subscription-banner.inactive {
+    background: linear-gradient(135deg,#f8fafc,#f1f5f9);
+    border: 1px solid #e2e8f0;
+  }
+
+  @media(max-width:640px) {
+    .mp-profile .profile-hero {
+      border-radius: 17px;
+    }
+    .mp-profile .profile-card {
+      border-radius: 16px;
+    }
+    .mp-profile .profile-avatar {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      font-size: 21px;
+    }
+  }
+</style>
+
+<div class="mp-profile max-w-5xl mx-auto px-1 sm:px-2 pb-10 space-y-6">
+
+  <!-- PAGE INTRO -->
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pt-2">
+    <div>
+      <p class="text-xs font-extrabold text-emerald-700 uppercase tracking-widest mb-1">
+        Account centre
       </p>
-      {% for error in form.username.errors %}
-        <p class="text-xs text-red-600 mt-1">{{ error }}</p>
-      {% endfor %}
+      <h1 class="text-2xl md:text-3xl font-extrabold text-gray-900">
+        My Profile
+      </h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Manage your personal details, subscription and account security.
+      </p>
     </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {% for field in form %}
-        {% if field.name != 'username' %}
-          <div class="{% if field.name == 'email' %}md:col-span-2{% endif %}">
-            <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-              {{ field.label }}{% if field.field.required %} <span class="text-red-500">*</span>{% endif %}
-            </label>
-            {{ field }}
-            {% if field.help_text %}
-              <p class="text-xs text-gray-500 mt-1">{{ field.help_text }}</p>
-            {% endif %}
-            {% for error in field.errors %}
-              <p class="text-xs text-red-600 mt-1">{{ error }}</p>
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endfor %}
-    </div>
-
-    <div class="pt-4 border-t border-gray-100 mt-6 flex flex-col md:flex-row gap-2">
-      <button type="submit"
-              class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5 transition">
-        Save changes
-      </button>
-      <a href="{% url 'dashboard' %}"
-         class="flex-1 text-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg py-2.5 transition">
-        Cancel
-      </a>
-    </div>
-  </form>
-
-  <!-- Password section -->
-  <div class="bg-white rounded-2xl shadow p-6 mb-4">
-    <h2 class="font-semibold text-gray-900 mb-1">Password</h2>
-    <p class="text-sm text-gray-600 mb-3">You can change your password at any time.</p>
-    <a href="{% url 'password_change' %}"
-       class="inline-block bg-white border border-emerald-600 text-emerald-700 font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-50 transition">
-      Change password
+    <a href="{% url 'dashboard' %}"
+       class="profile-action bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">
+      ← Back to dashboard
     </a>
   </div>
 
-  <!-- Read-only info (username removed — it's editable above) -->
-  <div class="bg-gray-50 rounded-2xl border border-gray-200 p-6 mb-8">
-    <h2 class="font-semibold text-gray-700 mb-3 text-sm uppercase tracking-wide">Account information</h2>
-    <dl class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-      <div>
-        <dt class="text-gray-500">Joined</dt>
-        <dd class="font-medium text-gray-900">{{ user.date_joined|date:"j F Y" }}</dd>
+  <!-- PROFILE HERO -->
+  <section class="profile-hero rounded-3xl px-5 py-7 md:px-8 md:py-9 shadow-lg">
+    <div class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-5">
+
+      <div class="profile-avatar">
+        {% if user.first_name or user.last_name %}
+          {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+        {% else %}
+          {{ user.username|first|upper }}
+        {% endif %}
+      </div>
+
+      <div class="min-w-0 flex-1">
+        <p class="text-xs text-emerald-100 font-bold uppercase tracking-widest mb-1">
+          Your MedPracticum account
+        </p>
+
+        <h2 class="text-2xl md:text-3xl text-white font-extrabold truncate">
+          {{ user.get_full_name|default:user.username }}
+        </h2>
+
+        <p class="text-sm text-emerald-100 mt-1">
+          @{{ user.username }}
+          {% if user.index_number %} · {{ user.index_number }}{% endif %}
+        </p>
+
+        <div class="flex flex-wrap items-center gap-2 mt-4">
+          <span class="bg-white/15 border border-white/20 text-white text-xs font-semibold rounded-full px-3 py-1.5">
+            {{ user.get_department_display|default:"Student" }}
+          </span>
+
+          {% if user.level %}
+          <span class="bg-white/15 border border-white/20 text-white text-xs font-semibold rounded-full px-3 py-1.5">
+            Level {{ user.level }}
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="sm:text-right">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-100 mb-2">
+          Subscription
+        </p>
+
+        {% if user_subscription_status == 'subscribed' %}
+          <span class="status-pill status-active">● Active</span>
+        {% elif user_subscription_status == 'partial' %}
+          <span class="status-pill status-partial">● Partial coverage</span>
+        {% elif user_subscription_status == 'pending' %}
+          <span class="status-pill status-pending">● Pending</span>
+        {% else %}
+          <span class="status-pill status-inactive">● Not subscribed</span>
+        {% endif %}
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SUBSCRIPTION OVERVIEW -->
+  <section class="profile-card p-5 md:p-7">
+
+    <div class="flex items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="section-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <path d="M2 10h20M7 15h3"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-gray-900">My Subscription</h2>
+          <p class="text-xs text-gray-500">Payment and access information</p>
+        </div>
+      </div>
+
+      <a href="{% url 'subscribe' %}"
+         class="text-xs font-extrabold text-emerald-700 hover:text-emerald-900">
+        View plans →
+      </a>
+    </div>
+
+    {% if user_subscription_status == 'subscribed' %}
+
+      <div class="subscription-banner active mb-5">
+        <div class="flex items-start gap-3">
+          <div class="text-2xl">✓</div>
+          <div class="min-w-0">
+            <h3 class="font-extrabold text-emerald-900">
+              Your subscription is active
+            </h3>
+            <p class="text-sm text-emerald-800 mt-1 leading-6">
+              Your account has an activated subscription. You can access the
+              subscription features covered by your plan.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    {% elif user_subscription_status == 'partial' %}
+
+      <div class="subscription-banner partial mb-5">
+        <div class="flex items-start gap-3">
+          <div class="text-2xl">◈</div>
+          <div>
+            <h3 class="font-extrabold text-blue-900">
+              Your next practicum period is covered
+            </h3>
+            <p class="text-sm text-blue-800 mt-1 leading-6">
+              Your subscription record indicates partial coverage. Start your
+              next attachment when you are ready to continue.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    {% elif user_subscription_status == 'pending' %}
+
+      <div class="subscription-banner pending mb-5">
+        <div class="flex items-start gap-3">
+          <div class="text-2xl">◷</div>
+          <div>
+            <h3 class="font-extrabold text-amber-900">
+              Payment awaiting verification
+            </h3>
+            <p class="text-sm text-amber-800 mt-1 leading-6">
+              Your payment submission has been received. Your subscription
+              will be activated after the admin team verifies it.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    {% else %}
+
+      <div class="subscription-banner inactive mb-5">
+        <div class="flex items-start gap-3">
+          <div class="text-2xl">○</div>
+          <div>
+            <h3 class="font-extrabold text-gray-900">
+              No active subscription
+            </h3>
+            <p class="text-sm text-gray-600 mt-1 leading-6">
+              You do not currently have an active subscription. Visit the
+              subscription page to review the available plans and payment process.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    {% endif %}
+
+    {% if subscription %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+
+        <dl class="info-item">
+          <dt>Current plan</dt>
+          <dd>
+            {% if subscription.plan == 'double' %}
+              Both Practicum Periods
+            {% elif subscription.pending_plan == 'double' and user_subscription_status == 'pending' %}
+              Both Practicum Periods
+            {% elif subscription.plan == 'single' %}
+              Single Practicum Period
+            {% elif subscription.pending_plan == 'single' and user_subscription_status == 'pending' %}
+              Single Practicum Period
+            {% else %}
+              Not assigned
+            {% endif %}
+          </dd>
+        </dl>
+
+        <dl class="info-item">
+          <dt>Subscription status</dt>
+          <dd>
+            {% if user_subscription_status == 'subscribed' %}
+              Active
+            {% elif user_subscription_status == 'partial' %}
+              Partial coverage
+            {% elif user_subscription_status == 'pending' %}
+              Awaiting verification
+            {% else %}
+              Inactive
+            {% endif %}
+          </dd>
+        </dl>
+
+        <dl class="info-item">
+          <dt>Last amount paid</dt>
+          <dd>
+            {% if subscription.last_amount_paid %}
+              ₵{{ subscription.last_amount_paid|floatformat:2 }}
+            {% else %}
+              —
+            {% endif %}
+          </dd>
+        </dl>
+
+        <dl class="info-item">
+          <dt>Activation date</dt>
+          <dd>
+            {% if subscription.activated_at %}
+              {{ subscription.activated_at|date:"j M Y" }}
+            {% else %}
+              —
+            {% endif %}
+          </dd>
+        </dl>
+
+        <dl class="info-item">
+          <dt>Expiry date</dt>
+          <dd>
+            {% if subscription.expires_at %}
+              {{ subscription.expires_at|date:"j M Y" }}
+            {% else %}
+              Not assigned
+            {% endif %}
+          </dd>
+        </dl>
+
+        <dl class="info-item">
+          <dt>Payment reference</dt>
+          <dd>
+            {% if subscription.last_reference %}
+              {{ subscription.last_reference }}
+            {% elif subscription.pending_reference %}
+              {{ subscription.pending_reference }}
+            {% else %}
+              —
+            {% endif %}
+          </dd>
+        </dl>
+
+      </div>
+
+    {% else %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <dl class="info-item">
+          <dt>Subscription plan</dt>
+          <dd>Not assigned</dd>
+        </dl>
+        <dl class="info-item">
+          <dt>Payment record</dt>
+          <dd>No subscription record available</dd>
+        </dl>
+      </div>
+
+    {% endif %}
+
+    <div class="mt-5 flex flex-wrap gap-3">
+      <a href="{% url 'subscribe' %}"
+         class="profile-action bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+        Manage subscription →
+      </a>
+
+      <a href="{% url 'contact' %}"
+         class="profile-action bg-white border border-gray-200 hover:bg-gray-50 text-gray-700">
+        Contact support
+      </a>
+    </div>
+
+  </section>
+
+  <!-- PERSONAL DETAILS -->
+  <section class="profile-card p-5 md:p-7">
+
+    <div class="flex items-center gap-3 mb-6">
+      <div class="section-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M5 21v-2a7 7 0 0114 0v2"/>
+        </svg>
       </div>
       <div>
-        <dt class="text-gray-500">Last login</dt>
-        <dd class="font-medium text-gray-900">{{ user.last_login|date:"j F Y, H:i"|default:"—" }}</dd>
+        <h2 class="font-extrabold text-gray-900">Personal Information</h2>
+        <p class="text-xs text-gray-500">Update your account details</p>
       </div>
-    </dl>
+    </div>
+
+    <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 mb-5">
+      <p class="text-xs text-emerald-900 leading-6">
+        <strong>Keep your information accurate.</strong>
+        Your details may be used for account identification and practicum records.
+        Changes are saved when you submit this form.
+      </p>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="mb-5">
+        <label for="{{ form.username.id_for_label }}" class="field-label">
+          Username <span class="text-red-500">*</span>
+        </label>
+        {{ form.username }}
+        <p class="text-xs text-gray-500 mt-2">
+          This is the username you use to log in.
+        </p>
+        {% for error in form.username.errors %}
+          <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {% for field in form %}
+          {% if field.name != 'username' %}
+            <div class="{% if field.name == 'email' %}md:col-span-2{% endif %}">
+              <label for="{{ field.id_for_label }}" class="field-label">
+                {{ field.label }}
+                {% if field.field.required %}
+                  <span class="text-red-500">*</span>
+                {% endif %}
+              </label>
+
+              {{ field }}
+
+              {% if field.help_text %}
+                <p class="text-xs text-gray-500 mt-2">{{ field.help_text }}</p>
+              {% endif %}
+
+              {% for error in field.errors %}
+                <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3 border-t border-gray-100 pt-5 mt-6">
+        <button type="submit"
+                class="profile-action flex-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
+            <path d="M17 21v-8H7v8M7 3v5h8"/>
+          </svg>
+          Save profile changes
+        </button>
+
+        <a href="{% url 'dashboard' %}"
+           class="profile-action flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700">
+          Cancel
+        </a>
+      </div>
+    </form>
+
+  </section>
+
+  <!-- PASSWORD & SECURITY -->
+  <section class="profile-card p-5 md:p-7">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+      <div class="flex items-center gap-3">
+        <div class="section-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path d="M7 11V7a5 5 0 0110 0v4"/>
+            <path d="M12 15v3"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-extrabold text-gray-900">Password &amp; Security</h2>
+          <p class="text-xs text-gray-500 mt-1">
+            Keep your account protected with a secure password.
+          </p>
+        </div>
+      </div>
+
+      <a href="{% url 'password_change' %}"
+         class="profile-action border border-emerald-600 text-emerald-700 hover:bg-emerald-50">
+        Change password →
+      </a>
+
+    </div>
+  </section>
+
+  <!-- ACCOUNT INFORMATION -->
+  <section class="profile-card p-5 md:p-7">
+
+    <div class="flex items-center gap-3 mb-5">
+      <div class="section-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 11v5m0-8h.01"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="font-extrabold text-gray-900">Account Information</h2>
+        <p class="text-xs text-gray-500">Your account registration details</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <dl class="info-item">
+        <dt>Account username</dt>
+        <dd>{{ user.username }}</dd>
+      </dl>
+
+      <dl class="info-item">
+        <dt>Email address</dt>
+        <dd>{{ user.email|default:"Not provided" }}</dd>
+      </dl>
+
+      <dl class="info-item">
+        <dt>Account created</dt>
+        <dd>{{ user.date_joined|date:"j F Y" }}</dd>
+      </dl>
+
+      <dl class="info-item">
+        <dt>Last login</dt>
+        <dd>{{ user.last_login|date:"j F Y, H:i"|default:"—" }}</dd>
+      </dl>
+    </div>
+
+  </section>
+
+  <!-- LOGOUT -->
+  <section class="profile-card border border-red-100 p-5 md:p-7">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 flex items-center justify-center rounded-xl bg-red-50 text-red-600 flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M10 17l5-5-5-5"/>
+            <path d="M15 12H3"/>
+            <path d="M12 3h7a2 2 0 012 2v14a2 2 0 01-2 2h-7"/>
+          </svg>
+        </div>
+
+        <div>
+          <h2 class="font-extrabold text-gray-900">Sign out of your account</h2>
+          <p class="text-xs text-gray-500 mt-1">
+            End your current MedPracticum session on this device.
+          </p>
+        </div>
+      </div>
+
+      <form method="post" action="{% url 'logout' %}" data-logout>
+        {% csrf_token %}
+        <button type="submit"
+                class="profile-action bg-red-600 hover:bg-red-700 text-white shadow-sm w-full sm:w-auto">
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 17l5-5-5-5"/>
+            <path d="M15 12H3"/>
+            <path d="M12 3h7a2 2 0 012 2v14a2 2 0 01-2 2h-7"/>
+          </svg>
+          Log Out
+        </button>
+      </form>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <div class="text-center py-3">
+    <p class="text-xs text-gray-400">
+      MedPracticum Studio · Your practicum, organised.
+    </p>
+    <p class="text-[10px] text-gray-400 mt-1">
+      Secure account management
+    </p>
   </div>
 
 </div>
+
 {% endblock %}
