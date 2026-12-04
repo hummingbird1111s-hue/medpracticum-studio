@@ -1,144 +1,469 @@
+
 {% extends 'base.html' %}
 {% block title %}My Logs · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
-  .modern-card { background: #fff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid #e5e7eb; overflow: hidden; margin-bottom: 24px; transition: all 0.3s ease; }
-  .modern-header { background: #047857; color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #065f46; }
-  .modern-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-  .modern-table th { background: #f3f4f6; color: #374151; font-weight: 600; padding: 12px 16px; border-bottom: 2px solid #e5e7eb; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; }
-  .modern-table td { padding: 16px; border-bottom: 1px solid #e5e7eb; vertical-align: top; line-height: 1.5; color: #111827; }
-  .modern-table tr:hover { background: #f9fafb; }
-  .modern-table tr:last-child td { border-bottom: none; }
-  .empty-state { padding: 40px; text-align: center; color: #6b7280; font-style: italic; }
-  
-  /* Action Buttons */
-  .btn-edit { color: #047857; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; margin-right: 4px; }
-  .btn-edit:hover { background: #d1fae5; }
-  .btn-delete { color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .btn-delete:hover { background: #fee2e2; }
+  .logs-page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-bottom: 32px;
+  }
+
+  .logs-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 26px;
+    flex-wrap: wrap;
+  }
+
+  .logs-heading h1 {
+    font-size: 27px;
+    line-height: 1.2;
+    font-weight: 800;
+    color: #111827;
+    letter-spacing: -0.6px;
+  }
+
+  .logs-heading p {
+    color: #6b7280;
+    font-size: 14px;
+    margin-top: 7px;
+  }
+
+  .logs-heading-icon {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 22px;
+  }
+
+  .modern-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+    overflow: hidden;
+    margin-bottom: 24px;
+    transition: box-shadow .25s ease, transform .25s ease;
+    scroll-margin-top: 24px;
+  }
+
+  .modern-header {
+    background: linear-gradient(115deg, #065f46, #047857);
+    color: white;
+    padding: 20px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .facility-title {
+    font-size: 17px;
+    font-weight: 750;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .facility-date {
+    color: #d1fae5;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  .log-count {
+    background: rgba(6, 78, 59, .65);
+    color: #ecfdf5;
+    border: 1px solid rgba(167, 243, 208, .35);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 11px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+
+  .table-container {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .modern-table {
+    width: 100%;
+    min-width: 780px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+  }
+
+  .modern-table th {
+    background: #f8fafc;
+    color: #64748b;
+    font-weight: 750;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: .065em;
+  }
+
+  .modern-table td {
+    padding: 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+    line-height: 1.65;
+    color: #334155;
+  }
+
+  .modern-table tbody tr:hover {
+    background: #f8fffb;
+  }
+
+  .modern-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .log-date {
+    color: #111827 !important;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .log-unit {
+    color: #047857 !important;
+    font-weight: 650;
+  }
+
+  .log-skills {
+    color: #64748b !important;
+  }
+
+  .log-actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .btn-edit,
+  .btn-delete {
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: all .2s ease;
+  }
+
+  .btn-edit {
+    color: #047857;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    margin-right: 4px;
+  }
+
+  .btn-edit:hover {
+    background: #d1fae5;
+    border-color: #6ee7b7;
+  }
+
+  .btn-delete {
+    color: #dc2626;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+  }
+
+  .btn-delete:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+  }
+
+  .log-more-row td {
+    text-align: center;
+    background: #f8fafc;
+    padding: 14px !important;
+  }
+
+  .log-more-btn {
+    color: #047857;
+    font-weight: 750;
+    font-size: 12px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 5px 10px;
+  }
+
+  .log-more-btn:hover {
+    color: #065f46;
+    text-decoration: underline;
+  }
+
+  .empty-state {
+    padding: 42px 20px;
+    text-align: center;
+    color: #64748b;
+  }
+
+  .empty-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 16px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 23px;
+  }
+
+  .empty-state h3 {
+    color: #1f2937;
+    font-weight: 750;
+    font-size: 15px;
+    margin-bottom: 5px;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+  }
+
+  @media (max-width: 640px) {
+    .logs-heading h1 {
+      font-size: 23px;
+    }
+
+    .modern-header {
+      padding: 16px;
+      align-items: flex-start;
+    }
+
+    .facility-title {
+      font-size: 15px;
+    }
+
+    .log-count {
+      padding: 6px 9px;
+      font-size: 10px;
+    }
+  }
 </style>
 
-<div class="max-w-5xl mx-auto space-y-8">
-  <div>
-    <h1 class="text-2xl font-bold text-gray-900">My Daily Logs</h1>
-    <p class="text-sm text-gray-500">All recorded activities grouped by attachment.</p>
+<div class="logs-page">
+
+  <!-- Page Heading -->
+  <div class="logs-heading">
+    <div>
+      <h1>My Daily Logs</h1>
+      <p>Review your recorded practicum activities, skills and attachment history.</p>
+    </div>
+
+    <div class="logs-heading-icon">▤</div>
   </div>
 
   {% for attachment in attachments %}
-    <!-- The ID here is used for the auto-scroll highlight -->
     <div id="attachment-{{ attachment.id }}" class="modern-card">
-      
+
       <!-- Attachment Header -->
       <div class="modern-header">
         <div>
-          <h2 class="text-lg font-bold">{{ attachment.facility.name }}</h2>
-          <p class="text-emerald-100 text-sm mt-1">{{ attachment.start_date|date:"j M Y" }} to {{ attachment.end_date|date:"j M Y" }}</p>
+          <h2 class="facility-title">{{ attachment.facility.name }}</h2>
+          <p class="facility-date">
+            {{ attachment.start_date|date:"j M Y" }}
+            <span style="padding: 0 5px;">→</span>
+            {{ attachment.end_date|date:"j M Y" }}
+          </p>
         </div>
-        <div>
-          <span class="bg-emerald-800 text-emerald-50 text-xs font-bold px-3 py-1 rounded-full border border-emerald-600">
-            {{ attachment.active_logs|length }} logs
-          </span>
-        </div>
+
+        <span class="log-count">
+          {{ attachment.active_logs|length }} logs
+        </span>
       </div>
 
-      <!-- Logs Table -->
+      <!-- Logs -->
       {% if attachment.active_logs %}
-        <div style="overflow-x: auto;">
-          <div class="overflow-x-auto w-full"><table class="modern-table">
+        <div class="table-container">
+          <table class="modern-table">
             <thead>
               <tr>
                 <th style="width: 12%;">Date</th>
                 <th style="width: 18%;">Unit</th>
-                <th style="width: 35%;">Activity Performed</th>
+                <th style="width: 30%;">Activity Performed</th>
                 <th style="width: 25%;">Specific Skills Performed</th>
-                <th style="width: 10%; text-align: right;">Action</th>
+                <th style="width: 15%; text-align: right;">Actions</th>
               </tr>
             </thead>
+
             <tbody>
-              <!-- Show First 15 Logs -->
               {% for log in attachment.active_logs|slice:":15" %}
                 <tr>
-                  <td class="whitespace-nowrap font-medium">{{ log.date|date:"j M Y" }}</td>
-                  <td class="whitespace-nowrap">{{ log.unit_sub_department }}</td>
-                  <td>{{ log.activity_summary|linebreaksbr }}</td>
-                  <td style="color: #4b5563;">{{ log.skills_acquired|default:"—"|linebreaksbr }}</td>
-                  <td style="text-align: right; white-space: nowrap;">
-                    <a href="{% url 'new_log' %}?edit_id={{ log.id }}&attachment_id={{ attachment.id }}" class="btn-edit">Edit</a>
-                    <form method="post" action="{% url 'delete_log' log.id %}" onsubmit="return confirm('Are you sure you want to delete this specific log?');" style="display: inline-block;">
+                  <td class="log-date">
+                    {{ log.date|date:"j M Y" }}
+                  </td>
+
+                  <td class="log-unit">
+                    {{ log.unit_sub_department }}
+                  </td>
+
+                  <td>
+                    {{ log.activity_summary|linebreaksbr }}
+                  </td>
+
+                  <td class="log-skills">
+                    {{ log.skills_acquired|default:"—"|linebreaksbr }}
+                  </td>
+
+                  <td class="log-actions">
+                    <a
+                      href="{% url 'new_log' %}?edit_id={{ log.id }}&attachment_id={{ attachment.id }}"
+                      class="btn-edit">
+                      Edit
+                    </a>
+
+                    <form
+                      method="post"
+                      action="{% url 'delete_log' log.id %}"
+                      onsubmit="return confirm('Are you sure you want to delete this specific log?');"
+                      style="display: inline-block;">
                       {% csrf_token %}
-                      <button type="submit" class="btn-delete">Delete</button>
+                      <button type="submit" class="btn-delete">
+                        Delete
+                      </button>
                     </form>
                   </td>
                 </tr>
               {% endfor %}
 
-              <!-- Show Remaining Logs -->
               {% if attachment.active_logs|length > 15 %}
-                <tbody x-data="{ expanded: false }">
-                  <template x-if="expanded">
-                    <tbody>
-                      {% for log in attachment.active_logs|slice:"15:" %}
-                        <tr>
-                          <td class="whitespace-nowrap font-medium">{{ log.date|date:"j M Y" }}</td>
-                          <td class="whitespace-nowrap">{{ log.unit_sub_department }}</td>
-                          <td>{{ log.activity_summary|linebreaksbr }}</td>
-                          <td style="color: #4b5563;">{{ log.skills_acquired|default:"—"|linebreaksbr }}</td>
-                          <td style="text-align: right; white-space: nowrap;">
-                            <a href="{% url 'new_log' %}?edit_id={{ log.id }}&attachment_id={{ attachment.id }}" class="btn-edit">Edit</a>
-                            <form method="post" action="{% url 'delete_log' log.id %}" onsubmit="return confirm('Are you sure you want to delete this specific log?');" style="display: inline-block;">
-                              {% csrf_token %}
-                              <button type="submit" class="btn-delete">Delete</button>
-                            </form>
-                          </td>
-                        </tr>
-                      {% endfor %}
-                    </tbody>
-                  </template>
-                  
-                  <!-- Expand Button -->
-                  <tr x-show="!expanded">
-                    <td colspan="5" style="text-align: center; background: #f9fafb; padding: 12px;">
-                      <button type="button" @click="expanded = true" style="color: #047857; font-weight: 600; background: none; border: none; cursor: pointer;">
-                        View {{ attachment.active_logs|length|add:"-15" }} more logs &darr;
-                      </button>
+                {% for log in attachment.active_logs|slice:"15:" %}
+                  <tr
+                    class="extra-log-row"
+                    data-attachment="{{ attachment.id }}"
+                    hidden>
+
+                    <td class="log-date">
+                      {{ log.date|date:"j M Y" }}
+                    </td>
+
+                    <td class="log-unit">
+                      {{ log.unit_sub_department }}
+                    </td>
+
+                    <td>
+                      {{ log.activity_summary|linebreaksbr }}
+                    </td>
+
+                    <td class="log-skills">
+                      {{ log.skills_acquired|default:"—"|linebreaksbr }}
+                    </td>
+
+                    <td class="log-actions">
+                      <a
+                        href="{% url 'new_log' %}?edit_id={{ log.id }}&attachment_id={{ attachment.id }}"
+                        class="btn-edit">
+                        Edit
+                      </a>
+
+                      <form
+                        method="post"
+                        action="{% url 'delete_log' log.id %}"
+                        onsubmit="return confirm('Are you sure you want to delete this specific log?');"
+                        style="display: inline-block;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-delete">
+                          Delete
+                        </button>
+                      </form>
                     </td>
                   </tr>
-                </tbody>
+                {% endfor %}
+
+                <tr class="log-more-row" id="more-row-{{ attachment.id }}">
+                  <td colspan="5">
+                    <button
+                      type="button"
+                      class="log-more-btn"
+                      onclick="showMoreLogs('{{ attachment.id }}')">
+                      View {{ attachment.active_logs|length|add:"-15" }} more logs ↓
+                    </button>
+                  </td>
+                </tr>
               {% endif %}
             </tbody>
-          </table></div>
+          </table>
         </div>
+
       {% else %}
         <div class="empty-state">
-          No logs recorded for this attachment yet.
+          <div class="empty-icon">▤</div>
+          <h3>No logs recorded</h3>
+          <p>No daily activities have been recorded for this attachment yet.</p>
         </div>
       {% endif %}
     </div>
+
   {% empty %}
-    <div class="modern-card empty-state">
-      You haven't recorded any logs yet.
+    <div class="modern-card">
+      <div class="empty-state">
+        <div class="empty-icon">▤</div>
+        <h3>No daily logs yet</h3>
+        <p>You haven't recorded any practicum activities yet.</p>
+      </div>
     </div>
   {% endfor %}
+
 </div>
 
-<!-- Auto-scroll and Highlight Script -->
 <script>
+  // Display the remaining logs for a selected attachment.
+  function showMoreLogs(attachmentId) {
+    const rows = document.querySelectorAll(
+      '.extra-log-row[data-attachment="' + attachmentId + '"]'
+    );
+
+    rows.forEach(function(row) {
+      row.hidden = false;
+    });
+
+    const moreButton = document.getElementById('more-row-' + attachmentId);
+
+    if (moreButton) {
+      moreButton.remove();
+    }
+  }
+
+  // Automatically scroll to and highlight a selected attachment.
   document.addEventListener("DOMContentLoaded", function() {
     const urlParams = new URLSearchParams(window.location.search);
     const targetId = urlParams.get('view');
-    
+
     if (targetId) {
       const targetEl = document.getElementById('attachment-' + targetId);
+
       if (targetEl) {
-        setTimeout(() => {
-          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          
-          targetEl.style.boxShadow = '0 0 0 4px #10b981, 0 20px 25px -5px rgba(0, 0, 0, 0.1)';
+        setTimeout(function() {
+          targetEl.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+
+          targetEl.style.boxShadow =
+            '0 0 0 4px #10b981, 0 20px 25px -5px rgba(0, 0, 0, 0.1)';
+
           targetEl.style.transform = 'scale(1.01)';
-          
-          setTimeout(() => {
-            targetEl.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
+
+          setTimeout(function() {
+            targetEl.style.boxShadow =
+              '0 3px 12px rgba(15, 23, 42, 0.045)';
+
             targetEl.style.transform = 'scale(1)';
           }, 3000);
         }, 100);

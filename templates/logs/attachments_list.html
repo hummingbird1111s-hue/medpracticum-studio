@@ -1,333 +1,771 @@
+
 {% extends 'base.html' %}
-{% block title %}All Attachments · MedPracticum Studio{% endblock %}
+{% block title %}My Attachments · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
-  /* Voice recorder styles (modal-scoped) */
-  .cmp-input-wrap {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-  }
-  .cmp-input-wrap .cmp-input {
-    flex: 1;
-    min-width: 0;
-    width: 100%;
-    padding: 8px 42px 8px 10px;   /* right padding leaves room for mic */
-    border: 1px solid #d1d5db;
-    border-radius: 8px;
-    font-size: 14px;
-    box-sizing: border-box;
-  }
-  .cmp-mic {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
-    color: #047857;
-    border-radius: 6px;
-    width: 30px;
-    height: 30px;
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
-  }
-  .cmp-mic:hover { background: #d1fae5; border-color: #6ee7b7; }
-  .cmp-mic.recording {
-    background: #fef2f2;
-    border-color: #fca5a5;
-    color: #dc2626;
-    animation: cmpmic-pulse 1.2s ease-in-out infinite;
-  }
-  @keyframes cmpmic-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
-    50%      { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
-  }
+#mp-attachments {
+    --green: #087f5b;
+    --green-dark: #065f46;
+    --green-light: #e8f7f0;
+    --text: #172b25;
+    --muted: #718078;
+    --border: #e5ece8;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 55px;
+    color: var(--text);
+}
+#mp-attachments * { box-sizing: border-box; }
 
-  /* Spinner for competency transcription */
-  .cmp-spin {
-    display: inline-block; width: 12px; height: 12px;
-    border: 2px solid #d1fae5; border-top-color: #059669;
-    border-radius: 50%; animation: cmpspin .7s linear infinite;
-    vertical-align: -2px; margin-right: 6px;
-  }
-  @keyframes cmpspin { to { transform: rotate(360deg); } }
+#mp-attachments .att-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    flex-wrap:wrap;
+    margin-bottom:25px;
+}
+#mp-attachments .att-eyebrow {
+    color:var(--green);
+    font-size:11px;
+    font-weight:850;
+    letter-spacing:1.4px;
+    text-transform:uppercase;
+    margin-bottom:8px;
+}
+#mp-attachments h1 {
+    font-size:clamp(26px,4vw,34px);
+    line-height:1.2;
+    font-weight:900;
+    letter-spacing:-1px;
+    margin:0 0 8px;
+}
+#mp-attachments .att-subtitle {
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
+    margin:0;
+}
+#mp-attachments .att-primary-btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    background:var(--green);
+    color:white;
+    border:0;
+    border-radius:11px;
+    padding:12px 17px;
+    font-size:13px;
+    font-weight:800;
+    text-decoration:none;
+    transition:.2s;
+}
+#mp-attachments .att-primary-btn:hover {
+    background:var(--green-dark);
+    transform:translateY(-1px);
+}
+#mp-attachments .att-overview {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:13px;
+    margin-bottom:23px;
+}
+#mp-attachments .att-stat {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:15px;
+    padding:17px;
+    box-shadow:0 4px 15px rgba(22,55,40,.035);
+}
+#mp-attachments .att-stat-top {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:9px;
+}
+#mp-attachments .att-stat-label {
+    color:var(--muted);
+    font-size:11px;
+    font-weight:750;
+}
+#mp-attachments .att-stat-icon {
+    width:34px;
+    height:34px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--green-light);
+    color:var(--green);
+    border-radius:10px;
+    font-size:16px;
+}
+#mp-attachments .att-stat-value {
+    font-size:25px;
+    font-weight:900;
+    letter-spacing:-.5px;
+}
+#mp-attachments .att-search-panel {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:15px;
+    margin-bottom:17px;
+    box-shadow:0 4px 15px rgba(22,55,40,.035);
+}
+#mp-attachments .att-search-wrap {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+}
+#mp-attachments .att-search-input-wrap {
+    position:relative;
+    flex:1;
+    min-width:180px;
+}
+#mp-attachments .att-search-icon {
+    position:absolute;
+    left:13px;
+    top:50%;
+    transform:translateY(-50%);
+    font-size:14px;
+    color:#9ca3af;
+    pointer-events:none;
+}
+#mp-attachments .att-search-input {
+    width:100%;
+    padding:12px 42px 12px 39px;
+    border:1px solid #dce6df;
+    border-radius:10px;
+    font-size:13px;
+    outline:none;
+    background:#fff;
+    transition:.2s;
+}
+#mp-attachments .att-search-input:focus {
+    border-color:var(--green);
+    box-shadow:0 0 0 3px rgba(8,127,91,.09);
+}
+#mp-attachments .att-search-clear {
+    position:absolute;
+    right:9px;
+    top:50%;
+    transform:translateY(-50%);
+    width:25px;
+    height:25px;
+    border:0;
+    background:#f1f5f2;
+    color:#64746a;
+    border-radius:50%;
+    font-size:17px;
+    cursor:pointer;
+    display:none;
+}
+#mp-attachments .att-search-clear.visible {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+#mp-attachments .att-search-meta {
+    font-size:11px;
+    color:var(--muted);
+    font-weight:750;
+    white-space:nowrap;
+}
+#mp-attachments .att-card {
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    padding:21px;
+    background:white;
+    border:1px solid var(--border);
+    border-radius:17px;
+    box-shadow:0 4px 18px rgba(22,55,40,.035);
+    transition:border-color .2s,transform .2s,box-shadow .2s;
+    overflow:hidden;
+}
+#mp-attachments .att-card:hover {
+    border-color:#b7ddc8;
+    box-shadow:0 9px 24px rgba(22,55,40,.07);
+    transform:translateY(-1px);
+}
+#mp-attachments .att-card.hidden { display:none; }
+#mp-attachments .att-card.active-card {
+    border-color:#b8e1c9;
+    background:linear-gradient(110deg,#fbfffc,#fff);
+}
+#mp-attachments .att-card.active-card:before {
+    content:"";
+    position:absolute;
+    left:0;
+    top:0;
+    bottom:0;
+    width:5px;
+    background:var(--green);
+}
+#mp-attachments .att-card-main {
+    min-width:0;
+    flex:1;
+}
+#mp-attachments .att-facility-row {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:10px;
+}
+#mp-attachments .att-facility-name {
+    font-size:17px;
+    font-weight:850;
+    overflow-wrap:anywhere;
+    margin:0;
+}
+#mp-attachments .att-active-badge {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    background:#e7f8ee;
+    color:#087443;
+    border:1px solid #ccebd8;
+    padding:5px 9px;
+    border-radius:30px;
+    font-size:9px;
+    font-weight:900;
+    letter-spacing:.7px;
+    text-transform:uppercase;
+}
+#mp-attachments .att-details {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:9px;
+    color:#68776e;
+    font-size:12px;
+    margin-bottom:10px;
+}
+#mp-attachments .att-log-count {
+    background:var(--green-light);
+    color:var(--green-dark);
+    padding:6px 9px;
+    border-radius:7px;
+    font-size:11px;
+    font-weight:800;
+}
+#mp-attachments .att-date {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+}
+#mp-attachments .att-year {
+    color:#8b9890;
+    font-size:10px;
+    font-weight:750;
+    text-transform:uppercase;
+    letter-spacing:.6px;
+}
+#mp-attachments .att-actions {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    flex-wrap:wrap;
+    gap:8px;
+    flex-shrink:0;
+}
+#mp-attachments .att-action {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:10px 12px;
+    font-size:11px;
+    font-weight:800;
+    text-decoration:none;
+    cursor:pointer;
+    transition:.2s;
+    white-space:nowrap;
+}
+#mp-attachments .att-competency {
+    background:#eff9f3;
+    border-color:#ccebd8;
+    color:var(--green-dark);
+}
+#mp-attachments .att-competency:hover { background:#dff3e7; }
+#mp-attachments .att-logs {
+    background:#f6f8f7;
+    color:#46574d;
+}
+#mp-attachments .att-logs:hover { background:#eaf0ec; }
+#mp-attachments .att-delete {
+    background:#fff4f3;
+    border-color:#f5d5d2;
+    color:#c0392b;
+}
+#mp-attachments .att-delete:hover { background:#fee9e7; }
+#mp-attachments .att-delete-form { display:inline; margin:0; }
+#mp-attachments .att-empty {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:45px 20px;
+    text-align:center;
+}
+#mp-attachments .att-empty-icon {
+    width:65px;
+    height:65px;
+    margin:0 auto 15px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--green-light);
+    border-radius:19px;
+    font-size:29px;
+}
+#mp-attachments .att-empty h2 {
+    font-size:19px;
+    font-weight:850;
+    margin:0 0 8px;
+}
+#mp-attachments .att-empty p {
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
+    margin:0 0 18px;
+}
+#mp-attachments #att-no-results {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:35px 20px;
+    text-align:center;
+}
+#mp-attachments #att-no-results.hidden { display:none; }
 
-  /* ── Search bar ─────────────────────────────────────────── */
-  .att-search-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .att-search-input-wrap {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-  }
-  .att-search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 15px;
-    color: #9ca3af;
-    pointer-events: none;
-    line-height: 1;
-  }
-  .att-search-clear {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 24px;
-    height: 24px;
-    border: 0;
-    background: #f3f4f6;
-    color: #6b7280;
-    border-radius: 50%;
-    font-size: 14px;
-    line-height: 1;
-    cursor: pointer;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.15s, color 0.15s;
-  }
-  .att-search-clear:hover { background: #e5e7eb; color: #111827; }
-  .att-search-clear.visible { display: flex; }
-  .att-search-input {
-    width: 100%;
-    padding: 10px 40px 10px 38px;
-    border: 1px solid #d1d5db;
-    border-radius: 10px;
-    font-size: 14px;
-    background: #fff;
-    box-sizing: border-box;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .att-search-input:focus {
-    outline: none;
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
-  }
-  .att-search-meta {
-    font-size: 12px;
-    color: #6b7280;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .att-card { transition: opacity 0.15s; }
-  .att-card.hidden { display: none; }
+/* Modal */
+#cmp-modal {
+    backdrop-filter:blur(4px);
+}
+#cmp-modal .cmp-modal-shell {
+    background:#fff;
+    border:1px solid rgba(255,255,255,.3);
+    border-radius:19px;
+    width:100%;
+    max-width:590px;
+    max-height:92vh;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    box-shadow:0 25px 80px rgba(0,0,0,.28);
+}
+#cmp-modal .cmp-modal-header {
+    padding:18px 20px;
+    border-bottom:1px solid #e5ece8;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+}
+#cmp-modal .cmp-modal-header h3 {
+    margin:0;
+    color:#065f46;
+    font-size:17px;
+    font-weight:900;
+}
+#cmp-modal .cmp-modal-header p {
+    margin:4px 0 0;
+    font-size:11px;
+    color:#718078;
+}
+#cmp-modal .cmp-modal-close {
+    background:#f3f7f4;
+    border:0;
+    border-radius:9px;
+    width:34px;
+    height:34px;
+    color:#65736b;
+    font-size:23px;
+    cursor:pointer;
+}
+#cmp-modal .cmp-modal-body {
+    flex:1;
+    overflow-y:auto;
+    padding:18px;
+}
+#cmp-modal .cmp-modal-footer {
+    padding:13px 18px;
+    border-top:1px solid #e5ece8;
+    background:#f8faf9;
+    display:flex;
+    justify-content:flex-end;
+    gap:9px;
+}
+#cmp-modal .cmp-footer-btn {
+    border:0;
+    border-radius:9px;
+    padding:10px 15px;
+    font-size:12px;
+    font-weight:850;
+    cursor:pointer;
+}
+#cmp-modal .cmp-cancel {
+    background:#edf1ee;
+    color:#46574d;
+}
+#cmp-modal .cmp-save {
+    background:#087f5b;
+    color:white;
+}
+#cmp-modal .cmp-save:hover { background:#065f46; }
+#cmp-modal .cmp-save:disabled { opacity:.6; cursor:not-allowed; }
+#cmp-modal .cmp-row {
+    display:flex;
+    gap:8px;
+    margin-bottom:9px;
+    align-items:center;
+}
+#cmp-modal .cmp-input-wrap {
+    position:relative;
+    flex:1;
+    min-width:0;
+    display:flex;
+    align-items:center;
+}
+#cmp-modal .cmp-input {
+    flex:1;
+    min-width:0;
+    width:100%;
+    padding:11px 43px 11px 12px;
+    border:1px solid #dce6df;
+    border-radius:9px;
+    font-size:13px;
+    outline:none;
+}
+#cmp-modal .cmp-input:focus {
+    border-color:#087f5b;
+    box-shadow:0 0 0 3px rgba(8,127,91,.08);
+}
+#cmp-modal .cmp-mic {
+    position:absolute;
+    right:6px;
+    top:50%;
+    transform:translateY(-50%);
+    background:#ecfdf5;
+    border:1px solid #a7f3d0;
+    color:#047857;
+    border-radius:7px;
+    width:30px;
+    height:30px;
+    font-size:14px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+#cmp-modal .cmp-mic:hover {
+    background:#d1fae5;
+}
+#cmp-modal .cmp-mic.recording {
+    background:#fef2f2;
+    border-color:#fca5a5;
+    color:#dc2626;
+    animation:cmpmic-pulse 1.2s ease-in-out infinite;
+}
+@keyframes cmpmic-pulse {
+    0%,100% { box-shadow:0 0 0 0 rgba(220,38,38,.4); }
+    50% { box-shadow:0 0 0 6px rgba(220,38,38,0); }
+}
+#cmp-modal .cmp-spin {
+    display:inline-block;
+    width:12px;
+    height:12px;
+    border:2px solid #d1fae5;
+    border-top-color:#059669;
+    border-radius:50%;
+    animation:cmpspin .7s linear infinite;
+    vertical-align:-2px;
+    margin-right:6px;
+}
+@keyframes cmpspin { to { transform:rotate(360deg); } }
+
+@media(max-width:760px) {
+    #mp-attachments { padding:18px 12px 40px; }
+    #mp-attachments .att-overview { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    #mp-attachments .att-stat { padding:12px 10px; }
+    #mp-attachments .att-stat-value { font-size:21px; }
+    #mp-attachments .att-stat-label { font-size:10px; }
+    #mp-attachments .att-card { flex-direction:column; align-items:stretch; gap:16px; padding:17px; }
+    #mp-attachments .att-actions { justify-content:flex-start; }
+    #mp-attachments .att-action { flex:1; }
+}
+@media(max-width:430px) {
+    #mp-attachments .att-overview { grid-template-columns:1fr 1fr; }
+    #mp-attachments .att-overview .att-stat:last-child { grid-column:1/-1; }
+    #mp-attachments .att-actions { display:grid; grid-template-columns:1fr 1fr; }
+    #mp-attachments .att-delete-form { display:block; }
+    #mp-attachments .att-delete-form button { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+    #mp-attachments *, #cmp-modal * { animation:none!important; transition:none!important; }
+}
 </style>
 
-<div class="max-w-4xl mx-auto space-y-6">
+<div id="mp-attachments">
 
-  <!-- Header -->
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900">My Attachments</h1>
-      <p class="text-sm text-gray-500">History of all your practicum placements.</p>
-    </div>
-    <a href="{% url 'start_attachment' %}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-5 py-2.5 text-sm shadow-sm transition-colors text-center">
-      + New Attachment
-    </a>
-  </div>
-
-  {% if attachments %}
-  <!-- Search bar -->
-  <div class="att-search-wrap">
-    <div class="att-search-input-wrap">
-      <span class="att-search-icon">🔍</span>
-      <input type="search"
-             id="att-search"
-             class="att-search-input"
-             placeholder="Search by facility, academic year, or date…"
-             autocomplete="off"
-             aria-label="Search attachments">
-      <button type="button"
-              id="att-search-clear"
-              class="att-search-clear"
-              aria-label="Clear search"
-              title="Clear search">&times;</button>
-    </div>
-    <span class="att-search-meta" id="att-search-meta"></span>
-  </div>
-  {% endif %}
-
-  <!-- Attachment Cards -->
-  <div class="space-y-4" id="att-cards">
-    {% for att in attachments %}
-      <div class="att-card bg-white rounded-2xl shadow-sm border border-gray-200 p-5 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4"
-           data-search="{{ att.facility.name|lower }} {{ att.academic_year|default:''|lower }} {{ att.start_date|date:'j M Y'|lower }} {{ att.end_date|date:'j M Y'|lower }} {{ att.start_date|date:'Y-m-d'|default:'' }} {{ att.end_date|date:'Y-m-d'|default:'' }} {{ att.report_title|default:'practicum report'|lower }}">
-
-        {% if att.id == active_id %}
-          <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
-        {% endif %}
-
+    <div class="att-header">
         <div>
-          <div class="flex items-center gap-3 mb-1">
-            <h2 class="text-lg font-bold text-gray-900">{{ att.facility.name }}</h2>
-            {% if att.id == active_id %}
-              <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Active</span>
-            {% endif %}
-          </div>
-
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 mb-2">
-            <span class="font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">{{ att.active_logs|length }} Logs</span>
-            <span>{{ att.start_date|date:"j M Y" }} &mdash; {{ att.end_date|date:"j M Y" }}</span>
-          </div>
-
-          <p class="text-xs text-gray-400 uppercase tracking-wide">{{ att.academic_year }} &middot; {{ att.report_title|default:"Practicum Report" }}</p>
+            <div class="att-eyebrow">Practicum management</div>
+            <h1>My Attachments</h1>
+            <p class="att-subtitle">
+                View and manage your practicum placements, competency areas and activity logs.
+            </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 mt-2 md:mt-0">
-          <button type="button"
-                  class="cmp-view-btn bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-700 font-semibold rounded-lg px-4 py-2 text-sm transition-colors"
-                  data-attachment-id="{{ att.id }}"
-                  data-facility="{{ att.facility.name }}">
-            Competency Area
-          </button>
-          <a href="{% url 'logs_list' %}?view={{ att.id }}" class="bg-gray-50 border border-gray-200 hover:bg-gray-100 text-gray-700 font-semibold rounded-lg px-4 py-2 text-sm transition-colors">
-            View Logs
-          </a>
-          <form method="post" action="{% url 'delete_attachment' att.id %}" onsubmit="return confirm('Are you sure you want to move this attachment to the archive?');" class="inline-block">
-            {% csrf_token %}
-            <button type="submit" class="bg-red-50 border border-red-200 hover:bg-red-100 text-red-600 font-semibold rounded-lg px-4 py-2 text-sm transition-colors">
-              Delete
-            </button>
-          </form>
-        </div>
-
-      </div>
-    {% empty %}
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-10 text-center">
-        <div class="text-4xl mb-3">🏥</div>
-        <h2 class="text-lg font-bold text-gray-900 mb-2">No attachments yet</h2>
-        <p class="text-sm text-gray-500 mb-4">You haven't started any practicum attachments yet.</p>
-        <a href="{% url 'start_attachment' %}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-6 py-2.5 shadow-sm transition-colors inline-block">
-          Start your first attachment
+        <a href="{% url 'start_attachment' %}" class="att-primary-btn">
+            <span>＋</span> New Attachment
         </a>
-      </div>
-    {% endfor %}
-
-    <!-- No search results -->
-    <div id="att-no-results" class="hidden bg-white rounded-2xl shadow-sm border border-gray-200 p-10 text-center">
-      <div class="text-4xl mb-3">🔍</div>
-      <h2 class="text-lg font-bold text-gray-900 mb-2">No matching attachments</h2>
-      <p class="text-sm text-gray-500 mb-4">Try a different facility name, year, or date.</p>
-      <button type="button" id="att-no-results-clear" class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg px-5 py-2 text-sm transition-colors">
-        Clear search
-      </button>
     </div>
-  </div>
+
+    {% if attachments %}
+    <div class="att-overview">
+        <div class="att-stat">
+            <div class="att-stat-top">
+                <span class="att-stat-label">Total attachments</span>
+                <span class="att-stat-icon">🏥</span>
+            </div>
+            <div class="att-stat-value">{{ attachments|length }}</div>
+        </div>
+
+        <div class="att-stat">
+            <div class="att-stat-top">
+                <span class="att-stat-label">Active attachment</span>
+                <span class="att-stat-icon">✓</span>
+            </div>
+            <div class="att-stat-value">
+                {% if active_id %}1{% else %}0{% endif %}
+            </div>
+        </div>
+
+        <div class="att-stat">
+            <div class="att-stat-top">
+                <span class="att-stat-label">Your records</span>
+                <span class="att-stat-icon">📋</span>
+            </div>
+            <div class="att-stat-value">Logs</div>
+        </div>
+    </div>
+
+    <div class="att-search-panel">
+        <div class="att-search-wrap">
+            <div class="att-search-input-wrap">
+                <span class="att-search-icon">⌕</span>
+                <input type="search"
+                       id="att-search"
+                       class="att-search-input"
+                       placeholder="Search facility, academic year, or date..."
+                       autocomplete="off"
+                       aria-label="Search attachments">
+                <button type="button"
+                        id="att-search-clear"
+                        class="att-search-clear"
+                        aria-label="Clear search"
+                        title="Clear search">&times;</button>
+            </div>
+            <span class="att-search-meta" id="att-search-meta"></span>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="space-y-4" id="att-cards">
+
+        {% for att in attachments %}
+        <div class="att-card {% if att.id == active_id %}active-card{% endif %}"
+             data-search="{{ att.facility.name|lower }} {{ att.academic_year|default:''|lower }} {{ att.start_date|date:'j M Y'|lower }} {{ att.end_date|date:'j M Y'|lower }} {{ att.start_date|date:'Y-m-d'|default:'' }} {{ att.end_date|date:'Y-m-d'|default:'' }} {{ att.report_title|default:'practicum report'|lower }}">
+
+            <div class="att-card-main">
+                <div class="att-facility-row">
+                    <h2 class="att-facility-name">{{ att.facility.name }}</h2>
+                    {% if att.id == active_id %}
+                    <span class="att-active-badge">● Active</span>
+                    {% endif %}
+                </div>
+
+                <div class="att-details">
+                    <span class="att-log-count">
+                        {{ att.active_logs|length }} Logs
+                    </span>
+                    <span class="att-date">
+                        <span>📅</span>
+                        {{ att.start_date|date:"j M Y" }} &mdash; {{ att.end_date|date:"j M Y" }}
+                    </span>
+                </div>
+
+                <div class="att-year">
+                    {{ att.academic_year }} &middot;
+                    {{ att.report_title|default:"Practicum Report" }}
+                </div>
+            </div>
+
+            <div class="att-actions">
+                <button type="button"
+                        class="att-action att-competency cmp-view-btn"
+                        data-attachment-id="{{ att.id }}"
+                        data-facility="{{ att.facility.name }}">
+                    <span>✦</span> Competencies
+                </button>
+
+                <a href="{% url 'logs_list' %}?view={{ att.id }}"
+                   class="att-action att-logs">
+                    <span>📋</span> View Logs
+                </a>
+
+                <form method="post"
+                      action="{% url 'delete_attachment' att.id %}"
+                      onsubmit="return confirm('Are you sure you want to move this attachment to the archive?');"
+                      class="att-delete-form">
+                    {% csrf_token %}
+                    <button type="submit" class="att-action att-delete">
+                        <span>⌫</span> Delete
+                    </button>
+                </form>
+            </div>
+
+        </div>
+        {% empty %}
+        <div class="att-empty">
+            <div class="att-empty-icon">🏥</div>
+            <h2>No attachments yet</h2>
+            <p>
+                You haven't started any practicum attachments yet.
+                Create your first attachment to begin recording your activities.
+            </p>
+            <a href="{% url 'start_attachment' %}" class="att-primary-btn">
+                Start your first attachment →
+            </a>
+        </div>
+        {% endfor %}
+
+        <div id="att-no-results" class="hidden">
+            <div style="font-size:34px;margin-bottom:12px;">🔍</div>
+            <h2 style="font-size:17px;font-weight:850;margin:0 0 7px;">
+                No matching attachments
+            </h2>
+            <p style="font-size:12px;color:#718078;margin:0 0 15px;">
+                Try a different facility name, academic year or date.
+            </p>
+            <button type="button"
+                    id="att-no-results-clear"
+                    class="att-action att-logs">
+                Clear search
+            </button>
+        </div>
+    </div>
 
 </div>
 
-<!-- ═══════════════════════════════════════════════════════════ -->
-<!-- Competency editor modal                                    -->
-<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- Competency editor modal -->
 <div id="cmp-modal"
-     style="display:none; position:fixed; inset:0; z-index:99999;
-            background:rgba(17,24,39,0.6); backdrop-filter:blur(2px);
-            align-items:center; justify-content:center; padding:16px;">
-  <div style="background:#fff; border-radius:16px; width:100%; max-width:560px;
-              max-height:90vh; display:flex; flex-direction:column; overflow:hidden;
-              box-shadow:0 20px 60px rgba(0,0,0,0.35);">
+     style="display:none;position:fixed;inset:0;z-index:99999;
+            background:rgba(17,24,39,.65);
+            align-items:center;justify-content:center;padding:12px;">
 
-    <div style="padding:16px; border-bottom:1px solid #e5e7eb;
-                display:flex; align-items:center; justify-content:space-between;">
-      <div>
-        <h3 style="margin:0; font-size:17px; font-weight:700; color:#065f46;">
-          Competency areas
-        </h3>
-        <p id="cmp-modal-facility" style="margin:2px 0 0; font-size:12px; color:#6b7280;"></p>
-      </div>
-      <button type="button" id="cmp-modal-close"
-              style="background:none; border:0; font-size:24px; line-height:1;
-                     cursor:pointer; color:#6b7280; padding:4px 8px;">&times;</button>
-    </div>
+    <div class="cmp-modal-shell">
 
-    <!-- Persistent upload banner (stays visible even when the modal body scrolls) -->
-    <div id="cmp-modal-banner" style="display:none; padding:10px 16px; font-size:13px; font-weight:600; flex-shrink:0;"></div>
-
-    <div style="flex:1; overflow-y:auto; padding:16px;">
-      <div id="cmp-modal-rows"></div>
-      <div style="margin-top:6px;">
-        <button type="button" id="cmp-modal-add"
-                style="background:#ecfdf5; color:#047857; border:1px dashed #6ee7b7;
-                       border-radius:8px; padding:8px 14px; font-size:13px;
-                       font-weight:600; cursor:pointer;">
-          + Add competency
-        </button>
-      </div>
-
-      <!-- Dual Buttons for Upload / Camera -->
-      <div style="margin-top:12px; border:1px dashed #d1d5db; border-radius:10px; padding:12px; background:#f9fafb;">
-        <p style="margin:0 0 4px; font-size:13px; font-weight:600; color:#111827;">
-          Or capture a photo / upload a file
-        </p>
-        <p style="margin:0 0 8px; font-size:12px; color:#6b7280;">
-          Images, PDFs, Word docs, and text files are supported.
-        </p>
-
-        <input type="file" id="cmp-modal-upload"
-               accept="image/*,.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-               style="display:none;">
-        <input type="file" id="cmp-modal-camera" accept="image/*" capture="environment" style="display:none;">
-
-        <div style="display:flex; gap:8px; margin-top:8px;">
-          <button type="button" onclick="document.getElementById('cmp-modal-upload').click()" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors flex items-center gap-2">
-            📁 Choose File
-          </button>
-          <button type="button" id="btn-modal-take-photo" class="bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors flex items-center gap-2">
-            📷 Take Photo
-          </button>
+        <div class="cmp-modal-header">
+            <div>
+                <h3>Competency areas</h3>
+                <p id="cmp-modal-facility"></p>
+            </div>
+            <button type="button" id="cmp-modal-close" class="cmp-modal-close">&times;</button>
         </div>
-        <span id="cmp-modal-file-status" style="font-size:12px; color:#6b7280; display:block; margin-top:8px; min-height:16px;"></span>
-      </div>
 
-      <p id="cmp-modal-empty"
-         style="display:none; margin-top:12px; font-size:13px; color:#92400e;
-                background:#fef3c7; border:1px solid #fde68a;
-                border-radius:8px; padding:8px 10px;">
-        No competency areas saved for this attachment yet. Add rows above and save —
-        you can always come back.
-      </p>
-    </div>
+        <div id="cmp-modal-banner"
+             style="display:none;padding:11px 18px;font-size:12px;font-weight:700;flex-shrink:0;">
+        </div>
 
-    <div style="padding:12px 16px; border-top:1px solid #e5e7eb; background:#f9fafb;
-                display:flex; justify-content:flex-end; gap:8px;">
-      <button type="button" id="cmp-modal-cancel"
-              style="background:#f3f4f6; color:#374151; border:0;
-                     border-radius:8px; padding:8px 14px; font-size:14px;
-                     font-weight:600; cursor:pointer;">Cancel</button>
-      <button type="button" id="cmp-modal-save"
-              style="background:#059669; color:#fff; border:0;
-                     border-radius:8px; padding:8px 14px; font-size:14px;
-                     font-weight:600; cursor:pointer;">Save competencies</button>
+        <div class="cmp-modal-body">
+            <div id="cmp-modal-rows"></div>
+
+            <button type="button" id="cmp-modal-add"
+                    style="background:#eff9f3;color:#065f46;border:1px dashed #9bd5b3;
+                           border-radius:9px;padding:10px 13px;font-size:12px;
+                           font-weight:850;cursor:pointer;margin-top:5px;">
+                ＋ Add competency
+            </button>
+
+            <div style="margin-top:17px;border:1px dashed #cbd8cf;border-radius:12px;
+                        padding:15px;background:#f8fbf9;">
+                <p style="margin:0 0 5px;font-size:13px;font-weight:850;color:#172b25;">
+                    Capture a photo or upload a document
+                </p>
+                <p style="margin:0 0 12px;font-size:11px;line-height:1.6;color:#718078;">
+                    Images, PDFs, Word documents and text files are supported.
+                </p>
+
+                <input type="file" id="cmp-modal-upload"
+                       accept="image/*,.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                       style="display:none;">
+
+                <input type="file" id="cmp-modal-camera"
+                       accept="image/*" capture="environment"
+                       style="display:none;">
+
+                <div style="display:flex;gap:9px;flex-wrap:wrap;">
+                    <button type="button"
+                            onclick="document.getElementById('cmp-modal-upload').click()"
+                            class="att-action att-logs">
+                        📁 Choose File
+                    </button>
+
+                    <button type="button"
+                            id="btn-modal-take-photo"
+                            class="att-action att-competency">
+                        📷 Take Photo
+                    </button>
+                </div>
+
+                <span id="cmp-modal-file-status"
+                      style="font-size:11px;color:#718078;display:block;margin-top:10px;min-height:16px;">
+                </span>
+            </div>
+
+            <p id="cmp-modal-empty"
+               style="display:none;margin-top:12px;font-size:12px;color:#92400e;
+                      background:#fef3c7;border:1px solid #fde68a;
+                      border-radius:9px;padding:10px;">
+                No competency areas saved for this attachment yet.
+                Add rows above and save — you can always come back.
+            </p>
+        </div>
+
+        <div class="cmp-modal-footer">
+            <button type="button" id="cmp-modal-cancel" class="cmp-footer-btn cmp-cancel">
+                Cancel
+            </button>
+            <button type="button" id="cmp-modal-save" class="cmp-footer-btn cmp-save">
+                Save competencies
+            </button>
+        </div>
+
     </div>
-  </div>
 </div>
 
 <script>
 (function () {
+  'use strict';
+
   /* ── Search filter ────────────────────────────────────────── */
   var searchInput = document.getElementById('att-search');
   var searchClear = document.getElementById('att-search-clear');
   var searchMeta  = document.getElementById('att-search-meta');
   var noResults   = document.getElementById('att-no-results');
   var noResClear  = document.getElementById('att-no-results-clear');
-  var cards       = Array.prototype.slice.call(document.querySelectorAll('.att-card'));
+  var cards       = Array.prototype.slice.call(document.querySelectorAll('#att-cards .att-card'));
 
   function updateMeta(shown, total, query) {
     if (!searchMeta) return;
@@ -335,70 +773,59 @@
       searchMeta.textContent = '';
       return;
     }
-    if (shown === total) {
-      searchMeta.textContent = 'Showing all ' + total;
-    } else {
-      searchMeta.textContent = 'Showing ' + shown + ' of ' + total;
-    }
+    searchMeta.textContent = 'Showing ' + shown + ' of ' + total;
   }
 
   function applyFilter() {
+    if (!searchInput) return;
     var q = (searchInput.value || '').trim().toLowerCase();
     var shown = 0;
+
     cards.forEach(function (card) {
       var haystack = (card.getAttribute('data-search') || '').toLowerCase();
       var match = !q || haystack.indexOf(q) !== -1;
-      if (match) {
-        card.classList.remove('hidden');
-        shown++;
-      } else {
-        card.classList.add('hidden');
-      }
+      card.classList.toggle('hidden', !match);
+      if (match) shown++;
     });
+
     if (searchClear) searchClear.classList.toggle('visible', q.length > 0);
     if (noResults) noResults.classList.toggle('hidden', shown > 0 || !q);
     updateMeta(shown, cards.length, q);
   }
 
-  if (searchInput) {
-    searchInput.addEventListener('input', applyFilter);
-  }
-  if (searchClear) {
-    searchClear.addEventListener('click', function () {
-      searchInput.value = '';
-      applyFilter();
-      searchInput.focus();
-    });
-  }
-  if (noResClear) {
-    noResClear.addEventListener('click', function () {
-      searchInput.value = '';
-      applyFilter();
-      searchInput.focus();
-    });
+  if (searchInput) searchInput.addEventListener('input', applyFilter);
+
+  function clearSearch() {
+    if (!searchInput) return;
+    searchInput.value = '';
+    applyFilter();
+    searchInput.focus();
   }
 
+  if (searchClear) searchClear.addEventListener('click', clearSearch);
+  if (noResClear) noResClear.addEventListener('click', clearSearch);
+
   /* ── Element refs ─────────────────────────────────────────── */
-  var modal     = document.getElementById('cmp-modal');
-  var modalFac  = document.getElementById('cmp-modal-facility');
-  var rowsBox   = document.getElementById('cmp-modal-rows');
-  var addBtn    = document.getElementById('cmp-modal-add');
-  var fileUpload= document.getElementById('cmp-modal-upload');
-  var fileCamera= document.getElementById('cmp-modal-camera');
-  var fileStat  = document.getElementById('cmp-modal-file-status');
-  var banner    = document.getElementById('cmp-modal-banner');
-  var emptyNote = document.getElementById('cmp-modal-empty');
-  var saveBtn   = document.getElementById('cmp-modal-save');
-  var cancelBtn = document.getElementById('cmp-modal-cancel');
-  var closeBtn  = document.getElementById('cmp-modal-close');
-  var photoBtn  = document.getElementById('btn-modal-take-photo');
+  var modal      = document.getElementById('cmp-modal');
+  var modalFac   = document.getElementById('cmp-modal-facility');
+  var rowsBox    = document.getElementById('cmp-modal-rows');
+  var addBtn     = document.getElementById('cmp-modal-add');
+  var fileUpload = document.getElementById('cmp-modal-upload');
+  var fileCamera = document.getElementById('cmp-modal-camera');
+  var fileStat   = document.getElementById('cmp-modal-file-status');
+  var banner     = document.getElementById('cmp-modal-banner');
+  var emptyNote  = document.getElementById('cmp-modal-empty');
+  var saveBtn    = document.getElementById('cmp-modal-save');
+  var cancelBtn  = document.getElementById('cmp-modal-cancel');
+  var closeBtn   = document.getElementById('cmp-modal-close');
+  var photoBtn   = document.getElementById('btn-modal-take-photo');
 
   var currentAttId = null;
 
-  /* ── Banner helpers ───────────────────────────────────────── */
   function showBanner(type, msg) {
     if (!banner) return;
     banner.style.display = 'block';
+
     if (type === 'success') {
       banner.style.background = '#ecfdf5';
       banner.style.borderBottom = '1px solid #a7f3d0';
@@ -412,40 +839,68 @@
       banner.style.borderBottom = '1px solid #fde68a';
       banner.style.color = '#92400e';
     }
+
     banner.textContent = msg;
   }
-  function hideBanner() { if (banner) banner.style.display = 'none'; }
 
-  /* ── Modal open / close ───────────────────────────────────── */
-  function openModal()  { modal.style.display = 'flex'; }
-  function closeModal() { modal.style.display = 'none'; hideBanner(); }
+  function hideBanner() {
+    if (banner) banner.style.display = 'none';
+  }
 
-  /* ── Row helpers ──────────────────────────────────────────── */
+  function openModal() {
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+    hideBanner();
+  }
+
   function addRow(text, source) {
     var row = document.createElement('div');
     row.className = 'cmp-row';
     row.dataset.source = source || 'manual';
-    row.style.cssText = 'display:flex; gap:8px; margin-bottom:8px; align-items:center;';
-    row.innerHTML =
-      '<div class="cmp-input-wrap">' +
-        '<input type="text" class="cmp-input" maxlength="500" value="' +
-          (text ? String(text).replace(/"/g, '&quot;') : '') + '" ' +
-          'placeholder="e.g. ICD coding accuracy">' +
-        '<button type="button" class="cmp-mic" title="Speak">🎤</button>' +
-      '</div>' +
-      '<button type="button" class="cmp-del" title="Remove" ' +
-        'style="background:none; border:0; color:#dc2626; font-size:20px; ' +
-        'line-height:1; cursor:pointer; padding:4px 8px;">&times;</button>';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cmp-input-wrap';
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'cmp-input';
+    input.maxLength = 500;
+    input.placeholder = 'e.g. ICD coding accuracy';
+    input.value = text || '';
+
+    var mic = document.createElement('button');
+    mic.type = 'button';
+    mic.className = 'cmp-mic';
+    mic.title = 'Speak';
+    mic.textContent = '🎤';
+
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'cmp-del';
+    del.title = 'Remove';
+    del.textContent = '×';
+    del.style.cssText = 'background:none;border:0;color:#dc2626;font-size:23px;line-height:1;cursor:pointer;padding:4px 8px;';
+
+    wrap.appendChild(input);
+    wrap.appendChild(mic);
+    row.appendChild(wrap);
+    row.appendChild(del);
     rowsBox.appendChild(row);
+
     refreshEmpty();
     return row;
   }
+
   function refreshEmpty() {
     var has = rowsBox.querySelectorAll('.cmp-input').length > 0;
     emptyNote.style.display = has ? 'none' : 'block';
   }
 
-  /* ── Load competencies for an attachment ──────────────────── */
   async function loadFor(attachmentId, facilityName) {
     currentAttId = attachmentId;
     modalFac.textContent = facilityName || '';
@@ -456,15 +911,18 @@
 
     try {
       var res = await fetch('/attachments/' + attachmentId + '/competencies/', {
-        credentials: 'same-origin',
+        credentials: 'same-origin'
       });
+
       var data = await res.json().catch(function () { return {}; });
+
       if (!res.ok) {
         addRow('', 'manual');
       } else {
         (data.competencies || []).forEach(function (c) {
           addRow(c.text, c.source);
         });
+
         if (!data.competencies || !data.competencies.length) {
           addRow('', 'manual');
         }
@@ -472,11 +930,12 @@
     } catch (e) {
       console.error('[competency load]', e);
       addRow('', 'manual');
+      showBanner('error', 'Could not load competencies. Check your connection and try again.');
     }
+
     refreshEmpty();
   }
 
-  /* ── Bind modal open buttons ──────────────────────────────── */
   document.querySelectorAll('.cmp-view-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {
       loadFor(btn.dataset.attachmentId, btn.dataset.facility);
@@ -497,18 +956,25 @@
 
   /* ── Camera check ─────────────────────────────────────────── */
   if (photoBtn) {
-    photoBtn.addEventListener('click', function(e) {
+    photoBtn.addEventListener('click', function () {
       var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
       if (isMobile) {
         fileCamera.click();
       } else {
-        var proceed = confirm("On a laptop or desktop, clicking 'Take Photo' will open your file browser.\n\nIf you have a webcam connected, you can usually use your OS camera app to take a photo first, then select that file here.\n\nClick OK to open the file browser.");
+        var proceed = confirm(
+          "On a laptop or desktop, clicking 'Take Photo' will open your file browser.\n\n" +
+          "If you have a webcam connected, you can usually use your OS camera app " +
+          "to take a photo first, then select that file here.\n\n" +
+          "Click OK to open the file browser."
+        );
+
         if (proceed) fileCamera.click();
       }
     });
   }
 
-  /* ── Transcribing dynamics ────────────────────────────────── */
+  /* ── Transcription status ─────────────────────────────────── */
   function startTranscribing(statusEl) {
     var stages = [
       'Uploading file…',
@@ -517,31 +983,47 @@
       'Extracting competencies…',
       'Almost there…'
     ];
+
     var idx = 0;
+
     function render() {
-      statusEl.innerHTML = '<span class="cmp-spin"></span><span style="color:#065f46;">' + stages[idx] + '</span>';
+      statusEl.innerHTML =
+        '<span class="cmp-spin"></span>' +
+        '<span style="color:#065f46;">' + stages[idx] + '</span>';
     }
+
     render();
-    var timer = setInterval(function() {
+
+    var timer = setInterval(function () {
       idx++;
       if (idx >= stages.length) return;
       render();
     }, 2500);
+
     return {
-      stop:    function() { clearInterval(timer); },
-      success: function(count, total) {
+      stop: function () {
         clearInterval(timer);
-        var plural = (count === 1) ? 'competency' : 'competencies';
-        var suffix = (typeof total === 'number' && total > count) ? ' (' + total + ' total)' : '';
-        statusEl.innerHTML = '<span style="color:#059669; font-weight:600;">✅ Added ' + count + ' ' + plural + suffix + '</span>';
       },
-      empty:   function() {
+      success: function (count, total) {
         clearInterval(timer);
-        statusEl.innerHTML = '<span style="color:#b45309; font-weight:600;">⚠️ No text found — try a clearer image or file.</span>';
+        var plural = count === 1 ? 'competency' : 'competencies';
+        var suffix = typeof total === 'number' && total > count
+          ? ' (' + total + ' total)'
+          : '';
+
+        statusEl.innerHTML =
+          '<span style="color:#059669;font-weight:700;">✅ Added ' +
+          count + ' ' + plural + suffix + '</span>';
       },
-      error:   function(msg) {
+      empty: function () {
         clearInterval(timer);
-        statusEl.innerHTML = '<span style="color:#dc2626; font-weight:600;">⚠️ ' + msg + '</span>';
+        statusEl.innerHTML =
+          '<span style="color:#b45309;font-weight:700;">⚠️ No text found — try a clearer image or file.</span>';
+      },
+      error: function (msg) {
+        clearInterval(timer);
+        statusEl.textContent = '⚠️ ' + msg;
+        statusEl.style.color = '#dc2626';
       }
     };
   }
@@ -549,7 +1031,9 @@
   /* ── Upload / Camera → OCR ────────────────────────────────── */
   async function handleFileUpload(fileObj) {
     if (!fileObj) return;
+
     hideBanner();
+
     var job = startTranscribing(fileStat);
     showBanner('info', '⏳ Working on your file — this usually takes 10–20 seconds…');
 
@@ -561,11 +1045,13 @@
         method: 'POST',
         body: fd,
         credentials: 'same-origin',
-        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+        headers: {
+          'X-CSRFToken': '{{ csrf_token }}'
+        }
       });
 
-      // Detect non-JSON responses (auth redirects, HTML errors)
       var ct = (res.headers.get('content-type') || '').toLowerCase();
+
       if (ct.indexOf('application/json') === -1) {
         console.error('[competency upload] non-JSON response', res.status, res.url);
         job.error('Server error (' + res.status + '). Please refresh and try again.');
@@ -585,7 +1071,9 @@
 
       var lines = (data.lines && data.lines.length)
         ? data.lines
-        : (data.text || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+        : (data.text || '').split(/\r?\n/)
+            .map(function (s) { return s.trim(); })
+            .filter(Boolean);
 
       if (!lines.length) {
         job.empty();
@@ -599,11 +1087,20 @@
 
       var total = rowsBox.querySelectorAll('.cmp-input').length;
       job.success(lines.length, total);
-      var plural = (lines.length === 1) ? 'competency' : 'competencies';
-      showBanner('success', '✅ Added ' + lines.length + ' ' + plural + ' from file — ' + total + ' total in this attachment. Click "Save competencies" to keep them.');
 
-      // Scroll new rows into view
-      try { rowsBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+      var plural = lines.length === 1 ? 'competency' : 'competencies';
+
+      showBanner(
+        'success',
+        '✅ Added ' + lines.length + ' ' + plural +
+        ' from file — ' + total +
+        ' total in this attachment. Click "Save competencies" to keep them.'
+      );
+
+      try {
+        rowsBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (_) {}
+
     } catch (err) {
       console.error('[competency upload]', err);
       job.error('Network error. Check your connection and try again.');
@@ -614,41 +1111,59 @@
     }
   }
 
-  fileUpload.addEventListener('change', function() { handleFileUpload(this.files[0]); });
-  fileCamera.addEventListener('change', function() { handleFileUpload(this.files[0]); });
+  fileUpload.addEventListener('change', function () {
+    handleFileUpload(this.files[0]);
+  });
+
+  fileCamera.addEventListener('change', function () {
+    handleFileUpload(this.files[0]);
+  });
 
   /* ── Save competencies ────────────────────────────────────── */
   saveBtn.addEventListener('click', async function () {
     if (!currentAttId) return;
+
     var items = [];
+
     rowsBox.querySelectorAll('.cmp-row').forEach(function (row) {
       var text = row.querySelector('.cmp-input').value.trim();
       if (!text) return;
-      items.push({ text: text, source: row.dataset.source || 'manual' });
+
+      items.push({
+        text: text,
+        source: row.dataset.source || 'manual'
+      });
     });
 
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving…';
+
     try {
       var csrfRow = document.cookie.split('; ').find(function (r) {
         return r.indexOf('csrftoken=') === 0;
       });
+
       var csrf = csrfRow ? csrfRow.split('=')[1] : '';
+
       var res = await fetch('/attachments/' + currentAttId + '/competencies/', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': csrf,
+          'X-CSRFToken': csrf
         },
-        body: JSON.stringify({ competencies: items }),
+        body: JSON.stringify({ competencies: items })
       });
+
       var data = await res.json().catch(function () { return {}; });
+
       if (!res.ok) {
         alert(data.error || 'Could not save competencies.');
         return;
       }
+
       closeModal();
+
     } catch (e) {
       console.error('[competency save]', e);
       alert('Network error while saving.');
@@ -660,28 +1175,25 @@
 
   cancelBtn.addEventListener('click', closeModal);
   closeBtn.addEventListener('click', closeModal);
+
   modal.addEventListener('click', function (e) {
     if (e.target === modal) closeModal();
   });
+
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal.style.display === 'flex') closeModal();
+    if (e.key === 'Escape' && modal.style.display === 'flex') {
+      closeModal();
+    }
   });
 
   /* ── Voice recorder for competency inputs ─────────────────── */
   (function () {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
     if (!SR) {
-      document.querySelectorAll('.cmp-mic').forEach(function (b) { b.style.display = 'none'; });
-      var origAppend = Element.prototype.appendChild;
-      Element.prototype.appendChild = function (child) {
-        var result = origAppend.call(this, child);
-        if (child.nodeType === 1 && child.querySelectorAll) {
-          child.querySelectorAll('.cmp-mic').forEach(function (b) {
-            b.style.display = 'none';
-          });
-        }
-        return result;
-      };
+      document.querySelectorAll('.cmp-mic').forEach(function (b) {
+        b.style.display = 'none';
+      });
       return;
     }
 
@@ -693,6 +1205,7 @@
         try { activeRec.stop(); } catch (e) {}
         activeRec = null;
       }
+
       if (activeBtn) {
         activeBtn.classList.remove('recording');
         activeBtn.textContent = '🎤';
@@ -704,6 +1217,7 @@
     document.addEventListener('click', function (e) {
       var btn = e.target.closest('.cmp-mic');
       if (!btn) return;
+
       e.preventDefault();
       e.stopPropagation();
 
@@ -711,10 +1225,12 @@
         stopActive();
         return;
       }
+
       stopActive();
 
-      var wrap  = btn.closest('.cmp-input-wrap');
+      var wrap = btn.closest('.cmp-input-wrap');
       var input = wrap && wrap.querySelector('.cmp-input');
+
       if (!input) return;
 
       var rec = new SR();
@@ -729,35 +1245,48 @@
       rec.onresult = function (event) {
         var interim = '';
         var finalChunk = '';
+
         for (var i = event.resultIndex; i < event.results.length; i++) {
           var r = event.results[i];
+
           if (r.isFinal) finalChunk += r[0].transcript;
-          else           interim    += r[0].transcript;
+          else interim += r[0].transcript;
         }
+
         if (finalChunk) {
           finalText = (finalText + ' ' + finalChunk).trim();
         }
-        var preview = [baseValue, finalText, interim].filter(Boolean).join(' ').trim();
+
+        var preview = [baseValue, finalText, interim]
+          .filter(Boolean)
+          .join(' ')
+          .trim();
+
         input.value = preview.slice(0, 500);
       };
 
       rec.onerror = function (event) {
         if (event.error === 'no-speech') return;
+
         if (event.error === 'not-allowed') {
           alert('Microphone access was denied. Please allow it in your browser settings, then try again.');
         }
+
         if (event.error === 'aborted') return;
+
         stopActive();
       };
 
       rec.onend = function () {
         if (activeRec === rec) stopActive();
+
         input.value = (input.value || '').trim().slice(0, 500);
         input.dispatchEvent(new Event('input', { bubbles: true }));
       };
 
       activeRec = rec;
       activeBtn = btn;
+
       btn.classList.add('recording');
       btn.textContent = '⏹';
       btn.setAttribute('title', 'Stop recording');
@@ -774,10 +1303,17 @@
     });
 
     var closeWatcher = new MutationObserver(function () {
-      if (modal.style.display !== 'flex' && activeRec) stopActive();
+      if (modal.style.display !== 'flex' && activeRec) {
+        stopActive();
+      }
     });
-    closeWatcher.observe(modal, { attributes: true, attributeFilter: ['style'] });
+
+    closeWatcher.observe(modal, {
+      attributes: true,
+      attributeFilter: ['style']
+    });
   })();
+
 })();
 </script>
 {% endblock %}

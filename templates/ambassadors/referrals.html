@@ -1,88 +1,706 @@
+
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Referrals · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
-  .ref-wrap       { max-width: 860px; margin: 0 auto; }
-  .ref-hero       { background: linear-gradient(135deg,#047857 0%,#10b981 100%); color:#fff; border-radius:14px; padding:24px; margin-bottom:20px; position:relative; overflow:hidden; }
-  .ref-hero::before { content:''; position:absolute; top:-80px; right:-80px; width:280px; height:280px; border-radius:50%; background:rgba(255,255,255,0.08); }
-  .ref-hero::after  { content:''; position:absolute; bottom:-100px; left:-60px; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,0.06); }
-  .ref-hero h1    { margin:0 0 8px; font-size:22px; position:relative; z-index:1; }
-  .ref-hero p     { margin:0; opacity:0.92; font-size:14px; position:relative; z-index:1; }
+  .ref-wrap {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding-bottom: 32px;
+  }
 
-  .ref-code-box   { margin-top:18px; background:rgba(255,255,255,0.16); padding:16px; border-radius:12px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; position:relative; z-index:1; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
-  .ref-code-label { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; font-weight:700; opacity:0.85; margin-bottom:4px; }
-  .ref-code-value { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-  .ref-code       { font-family: ui-monospace, monospace; font-size:20px; font-weight:800; letter-spacing:1.5px; background:#fff; color:#047857; padding:8px 16px; border-radius:8px; -webkit-user-select:all; user-select:all; }
-  .ref-username   { font-size:14px; font-weight:600; opacity:0.95; }
-  .ref-username::before { content:'· '; opacity:0.7; font-weight:400; }
+  /* Hero */
+  .ref-hero {
+    background: linear-gradient(125deg, #064e3b 0%, #047857 55%, #10b981 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 22px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(4, 120, 87, .16);
+  }
 
-  .ref-btn-group  { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+  .ref-hero::before,
+  .ref-hero::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,.07);
+    pointer-events: none;
+  }
+
+  .ref-hero::before {
+    width: 310px;
+    height: 310px;
+    top: -170px;
+    right: -65px;
+  }
+
+  .ref-hero::after {
+    width: 220px;
+    height: 220px;
+    bottom: -150px;
+    left: 35%;
+  }
+
+  .ref-hero-content {
+    position: relative;
+    z-index: 1;
+  }
+
+  .ref-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.13);
+    color: #d1fae5;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    margin-bottom: 13px;
+  }
+
+  .ref-hero h1 {
+    margin: 0 0 8px;
+    font-size: 27px;
+    font-weight: 850;
+    letter-spacing: -.6px;
+  }
+
+  .ref-hero > .ref-hero-content > p {
+    margin: 0;
+    color: #d1fae5;
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 560px;
+  }
+
+  .ref-code-box {
+    margin-top: 24px;
+    background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.2);
+    padding: 18px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  .ref-code-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    font-weight: 800;
+    color: #d1fae5;
+    margin-bottom: 8px;
+  }
+
+  .ref-code-value {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ref-code {
+    font-family: ui-monospace, monospace;
+    font-size: 21px;
+    font-weight: 850;
+    letter-spacing: 1.5px;
+    background: #fff;
+    color: #047857;
+    padding: 9px 17px;
+    border-radius: 9px;
+    user-select: all;
+  }
+
+  .ref-username {
+    font-size: 13px;
+    font-weight: 650;
+    color: #ecfdf5;
+  }
+
+  .ref-username::before {
+    content: '· ';
+    opacity: .7;
+  }
+
+  .ref-btn-group {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
   .ref-copy,
-  .ref-share      { background:#fff; color:#047857; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px; display:inline-flex; align-items:center; gap:6px; transition:all 0.15s; }
-  .ref-copy:hover,
-  .ref-share:hover { background:#ecfdf5; transform:translateY(-1px); }
-  .ref-share      { background:#065f46; color:#fff; }
-  .ref-share:hover { background:#064e3b; color:#fff; }
-  .ref-share:disabled { opacity:0.6; cursor:wait; transform:none; }
+  .ref-share {
+    background: #fff;
+    color: #047857;
+    border: 1px solid rgba(255,255,255,.3);
+    padding: 11px 16px;
+    border-radius: 9px;
+    font-weight: 750;
+    cursor: pointer;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all .2s ease;
+  }
 
-  .ref-grid       { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:20px; }
-  .ref-stat       { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:16px; }
-  .ref-stat-label { font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:#6b7280; font-weight:600; }
-  .ref-stat-value { font-size:24px; font-weight:800; color:#111827; margin-top:4px; }
-  .ref-card       { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px; margin-bottom:20px; }
-  .ref-card h2    { margin:0 0 12px; font-size:16px; }
-  .ref-form       { display:grid; gap:12px; }
-  .ref-form label { font-size:13px; font-weight:600; color:#374151; }
-  .ref-form input, .ref-form select { width:100%; padding:10px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; box-sizing:border-box; }
-  .ref-form input:focus, .ref-form select:focus { outline:2px solid #93c5fd; border-color:#2563eb; }
-  .ref-form button { background:#059669; color:#fff; border:none; padding:10px 20px; border-radius:8px; font-weight:700; cursor:pointer; font-size:14px; }
-  .ref-form button:hover { background:#047857; }
-  .ref-note       { background:#fef3c7; color:#92400e; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:16px; }
-  .ref-list       { width:100%; border-collapse:collapse; }
-  .ref-list th, .ref-list td { padding:10px; text-align:left; border-bottom:1px solid #f3f4f6; font-size:14px; }
-  .ref-list th    { font-size:11px; text-transform:uppercase; color:#6b7280; }
-  .ref-list .mono { font-family:ui-monospace, monospace; }
-  .ref-list .mono-sm { font-size:12px; }
-  .badge-sub      { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-  .badge-nosub    { background:#f3f4f6; color:#6b7280; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-  .badge-paid     { background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-  .empty          { padding:32px; text-align:center; color:#9ca3af; font-size:14px; }
+  .ref-copy:hover {
+    background: #ecfdf5;
+    transform: translateY(-1px);
+  }
 
-  .ref-msg         { padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:14px; }
-  .ref-msg--error  { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
-  .ref-msg--ok     { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
+  .ref-share {
+    background: #064e3b;
+    color: #fff;
+    border-color: #065f46;
+  }
 
-  /* ===== Share modal ===== */
-  .share-backdrop { position:fixed; inset:0; background:rgba(17,24,39,0.65); display:none; align-items:center; justify-content:center; z-index:300; padding:16px; overflow-y:auto; }
-  .share-backdrop.active { display:flex; }
-  .share-modal { background:#fff; border-radius:16px; padding:20px; max-width:480px; width:100%; box-shadow:0 24px 80px rgba(0,0,0,0.4); max-height:calc(100vh - 32px); overflow-y:auto; }
-  .share-modal h2 { margin:0 0 4px; font-size:18px; color:#111827; }
-  .share-modal .sub { margin:0 0 16px; font-size:13px; color:#6b7280; line-height:1.5; }
-  .share-preview { background:#f3f4f6; border-radius:12px; padding:8px; margin-bottom:14px; text-align:center; }
-  .share-preview img { max-width:100%; max-height:340px; border-radius:8px; display:block; margin:0 auto; }
-  .share-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .share-actions .full { grid-column:1 / -1; }
-  .share-btn { padding:12px 14px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; transition:all 0.15s; border:none; font-family:inherit; }
-  .share-btn.primary { background:#059669; color:#fff; }
-  .share-btn.primary:hover { background:#047857; }
-  .share-btn.wa { background:#25d366; color:#fff; }
-  .share-btn.wa:hover { background:#128c7e; }
-  .share-btn.outline { background:#fff; color:#374151; border:1px solid #d1d5db; }
-  .share-btn.outline:hover { background:#f9fafb; }
-  .share-btn.secondary { background:transparent; color:#6b7280; grid-column:1 / -1; }
-  .share-btn.secondary:hover { color:#111827; }
-  .share-helper { font-size:11px; color:#9ca3af; margin-top:12px; text-align:center; line-height:1.5; }
-  .share-hint { background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:10px 12px; border-radius:8px; font-size:12px; line-height:1.5; margin-bottom:14px; }
+  .ref-share:hover {
+    background: #022c22;
+    transform: translateY(-1px);
+  }
+
+  .ref-share:disabled {
+    opacity: .65;
+    cursor: wait;
+    transform: none;
+  }
+
+  /* Messages */
+  .ref-msg {
+    padding: 12px 15px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    font-weight: 550;
+  }
+
+  .ref-msg--error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+  }
+
+  .ref-msg--ok {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+
+  /* Statistics */
+  .ref-section-heading {
+    margin: 26px 0 13px;
+  }
+
+  .ref-section-heading h2 {
+    font-size: 16px;
+    font-weight: 800;
+    color: #111827;
+  }
+
+  .ref-section-heading p {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-top: 3px;
+  }
+
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 22px;
+  }
+
+  .ref-stat {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 17px;
+    box-shadow: 0 2px 8px rgba(15,23,42,.025);
+    min-width: 0;
+  }
+
+  .ref-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .ref-stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .065em;
+    color: #64748b;
+    font-weight: 800;
+    line-height: 1.5;
+  }
+
+  .ref-stat-icon {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .ref-stat-value {
+    font-size: 25px;
+    font-weight: 850;
+    color: #111827;
+    letter-spacing: -.6px;
+    overflow-wrap: anywhere;
+  }
+
+  .ref-stat-hint {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 5px;
+  }
+
+  /* Cards */
+  .ref-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 15px;
+    padding: 21px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 9px rgba(15,23,42,.025);
+  }
+
+  .ref-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-bottom: 18px;
+  }
+
+  .ref-card-icon {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .ref-card h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+  }
+
+  .ref-card-heading p {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 3px;
+  }
+
+  .ref-form {
+    display: grid;
+    gap: 15px;
+  }
+
+  .ref-form label {
+    display: block;
+    font-size: 12px;
+    font-weight: 750;
+    color: #374151;
+    margin-bottom: 7px;
+  }
+
+  .ref-form input,
+  .ref-form select {
+    width: 100%;
+    padding: 12px 13px;
+    border: 1px solid #d1d5db;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #111827;
+    background: #fff;
+    box-sizing: border-box;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .ref-form input:focus,
+  .ref-form select:focus {
+    outline: none;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(16,185,129,.12);
+  }
+
+  .ref-form button {
+    background: #047857;
+    color: #fff;
+    border: none;
+    padding: 12px 19px;
+    border-radius: 9px;
+    font-weight: 750;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background .2s;
+  }
+
+  .ref-form button:hover {
+    background: #065f46;
+  }
+
+  .ref-form .ref-save {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3px;
+  }
+
+  .ref-note {
+    background: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+    padding: 13px 15px;
+    border-radius: 11px;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+
+  /* Tables */
+  .ref-table-wrap {
+    overflow-x: auto;
+    width: 100%;
+  }
+
+  .ref-list {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 470px;
+  }
+
+  .ref-list th,
+  .ref-list td {
+    padding: 13px 12px;
+    text-align: left;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 12px;
+    vertical-align: middle;
+  }
+
+  .ref-list th {
+    background: #f8fafc;
+    font-size: 10px;
+    text-transform: uppercase;
+    color: #64748b;
+    font-weight: 800;
+    letter-spacing: .06em;
+  }
+
+  .ref-list tbody tr:hover {
+    background: #f8fffb;
+  }
+
+  .ref-list tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .ref-list td {
+    color: #374151;
+  }
+
+  .ref-list .mono {
+    font-family: ui-monospace, monospace;
+  }
+
+  .ref-list .mono-sm {
+    font-size: 11px;
+  }
+
+  .badge-sub,
+  .badge-nosub,
+  .badge-paid {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .badge-sub {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .badge-nosub {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .badge-paid {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .empty {
+    padding: 35px 20px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .empty-icon {
+    width: 45px;
+    height: 45px;
+    margin: 0 auto 11px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 19px;
+  }
+
+  /* Share modal */
+  .share-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    padding: 16px;
+    overflow-y: auto;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .share-backdrop.active {
+    display: flex;
+  }
+
+  .share-modal {
+    background: #fff;
+    border-radius: 17px;
+    padding: 22px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 24px 80px rgba(0,0,0,.35);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+
+  .share-modal h2 {
+    margin: 0 0 5px;
+    font-size: 19px;
+    font-weight: 850;
+    color: #111827;
+  }
+
+  .share-modal .sub {
+    margin: 0 0 16px;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.6;
+  }
+
+  .share-preview {
+    background: #f1f5f9;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 9px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+
+  .share-preview img {
+    max-width: 100%;
+    max-height: 340px;
+    border-radius: 8px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .share-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .share-actions .full {
+    grid-column: 1 / -1;
+  }
+
+  .share-btn {
+    padding: 12px 14px;
+    border-radius: 9px;
+    font-weight: 750;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all .15s;
+    border: none;
+    font-family: inherit;
+  }
+
+  .share-btn.primary {
+    background: #047857;
+    color: #fff;
+  }
+
+  .share-btn.primary:hover {
+    background: #065f46;
+  }
+
+  .share-btn.wa {
+    background: #25d366;
+    color: #fff;
+  }
+
+  .share-btn.wa:hover {
+    background: #128c7e;
+  }
+
+  .share-btn.outline {
+    background: #fff;
+    color: #374151;
+    border: 1px solid #d1d5db;
+  }
+
+  .share-btn.outline:hover {
+    background: #f8fafc;
+  }
+
+  .share-btn.secondary {
+    background: transparent;
+    color: #64748b;
+    grid-column: 1 / -1;
+  }
+
+  .share-btn.secondary:hover {
+    color: #111827;
+  }
+
+  .share-helper {
+    font-size: 10px;
+    color: #94a3b8;
+    margin-top: 13px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .share-hint {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 760px) {
+    .ref-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 
   @media (max-width: 640px) {
-    .ref-btn-group { margin-left:0; width:100%; }
-    .ref-copy, .ref-share { flex:1; justify-content:center; }
+    .ref-hero {
+      padding: 21px 17px;
+      border-radius: 15px;
+    }
+
+    .ref-hero h1 {
+      font-size: 23px;
+    }
+
+    .ref-code-box {
+      padding: 14px;
+      gap: 13px;
+    }
+
+    .ref-btn-group {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    .ref-copy,
+    .ref-share {
+      flex: 1;
+    }
+
+    .ref-code {
+      font-size: 18px;
+      padding: 8px 12px;
+    }
+
+    .ref-card {
+      padding: 16px;
+    }
+
+    .ref-stat {
+      padding: 13px;
+    }
+
+    .ref-stat-value {
+      font-size: 21px;
+    }
+
+    .ref-stat-icon {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .ref-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .ref-stat-label {
+      font-size: 9px;
+    }
+
+    .ref-stat-value {
+      font-size: 19px;
+    }
   }
 </style>
 
-{# Server data for the page JavaScript. All Django tags for it live here in data attributes. #}
 <div id="ref-data" hidden
      data-code="{{ ambassador.referral_code }}"
      data-username="{{ ambassador.user.get_username }}"
@@ -92,25 +710,46 @@
 
 <div class="ref-wrap">
 
+  <!-- Referral Hero -->
   <div class="ref-hero">
-    <h1>🎉 Ambassador Program</h1>
-    <p>Share your code. Earn ₵5.00 every time someone you refer subscribes.</p>
+    <div class="ref-hero-content">
 
-    <div class="ref-code-box">
-      <div>
-        <div class="ref-code-label">Your referral code</div>
-        <div class="ref-code-value">
-          <span class="ref-code" id="ref-code">{{ ambassador.referral_code }}</span>
-          <span class="ref-username" id="ref-username">{{ ambassador.user.get_username }}</span>
+      <div class="ref-eyebrow">
+        ✦ MedPracticum Community
+      </div>
+
+      <h1>Ambassador Program</h1>
+
+      <p>
+        Invite others to MedPracticum Studio and earn ₵5.00
+        for every successful subscribed referral.
+      </p>
+
+      <div class="ref-code-box">
+        <div>
+          <div class="ref-code-label">Your personal referral code</div>
+
+          <div class="ref-code-value">
+            <span class="ref-code" id="ref-code">{{ ambassador.referral_code }}</span>
+            <span class="ref-username" id="ref-username">{{ ambassador.user.get_username }}</span>
+          </div>
+        </div>
+
+        <div class="ref-btn-group">
+          <button type="button" class="ref-copy" onclick="copyRefCode(this)">
+            📋 Copy Code
+          </button>
+
+          <button type="button" class="ref-share" id="share-btn" onclick="handleShare(this)">
+            🚀 Share Flyer
+          </button>
         </div>
       </div>
-      <div class="ref-btn-group">
-        <button type="button" class="ref-copy" onclick="copyRefCode(this)">📋 Copy</button>
-        <button type="button" class="ref-share" id="share-btn" onclick="handleShare(this)">🚀 Share Flyer</button>
-      </div>
+
     </div>
   </div>
 
+  <!-- Django Messages -->
   {% if messages %}
     {% for m in messages %}
       <div class="ref-msg {% if 'error' in m.tags %}ref-msg--error{% else %}ref-msg--ok{% endif %}">
@@ -119,101 +758,192 @@
     {% endfor %}
   {% endif %}
 
-  <div class="ref-grid">
-    <div class="ref-stat">
-      <div class="ref-stat-label">Users referred</div>
-      <div class="ref-stat-value">{{ referred_count }}</div>
-    </div>
-    <div class="ref-stat">
-      <div class="ref-stat-label">Subscribed</div>
-      <div class="ref-stat-value">{{ subscribed_count }}</div>
-    </div>
-    <div class="ref-stat">
-      <div class="ref-stat-label">Total earned</div>
-      <div class="ref-stat-value">₵{{ ambassador.total_earnings|floatformat:2 }}</div>
-    </div>
-    <div class="ref-stat">
-      <div class="ref-stat-label">Pending payout</div>
-      <div class="ref-stat-value">₵{{ ambassador.pending_payout|floatformat:2 }}</div>
-    </div>
+  <!-- Referral Statistics -->
+  <div class="ref-section-heading">
+    <h2>Your referral overview</h2>
+    <p>A summary of your ambassador activity and earnings.</p>
   </div>
 
+  <div class="ref-grid">
+
+    <div class="ref-stat">
+      <div class="ref-stat-top">
+        <div class="ref-stat-label">Users referred</div>
+        <div class="ref-stat-icon">👥</div>
+      </div>
+      <div class="ref-stat-value">{{ referred_count }}</div>
+      <div class="ref-stat-hint">People who joined using your code</div>
+    </div>
+
+    <div class="ref-stat">
+      <div class="ref-stat-top">
+        <div class="ref-stat-label">Subscribed</div>
+        <div class="ref-stat-icon">✓</div>
+      </div>
+      <div class="ref-stat-value">{{ subscribed_count }}</div>
+      <div class="ref-stat-hint">Successful subscriptions</div>
+    </div>
+
+    <div class="ref-stat">
+      <div class="ref-stat-top">
+        <div class="ref-stat-label">Total earned</div>
+        <div class="ref-stat-icon">₵</div>
+      </div>
+      <div class="ref-stat-value">₵{{ ambassador.total_earnings|floatformat:2 }}</div>
+      <div class="ref-stat-hint">Your recorded referral earnings</div>
+    </div>
+
+    <div class="ref-stat">
+      <div class="ref-stat-top">
+        <div class="ref-stat-label">Pending payout</div>
+        <div class="ref-stat-icon">◷</div>
+      </div>
+      <div class="ref-stat-value">₵{{ ambassador.pending_payout|floatformat:2 }}</div>
+      <div class="ref-stat-hint">Earnings awaiting payout</div>
+    </div>
+
+  </div>
+
+  <!-- Payout Notice -->
   {% if not ambassador.has_momo_details %}
     <div class="ref-note">
-      ⚠️ Add your mobile money details below so you can receive your earnings once you hit ₵10.
+      ⚠️ <strong>Complete your payout details.</strong>
+      Add your mobile money information below so your earnings can be sent
+      once you reach ₵10.
     </div>
   {% endif %}
 
+  <!-- Payout Details -->
   <div class="ref-card">
-    <h2>💳 Payout details</h2>
+
+    <div class="ref-card-heading">
+      <div class="ref-card-icon">💳</div>
+      <div>
+        <h2>Payout details</h2>
+        <p>Manage the mobile money account for receiving your earnings.</p>
+      </div>
+    </div>
+
     <form method="post" class="ref-form">
       {% csrf_token %}
+
       <div>
         <label for="{{ form.momo_number.id_for_label }}">Mobile money number</label>
         {{ form.momo_number }}
       </div>
+
       <div>
         <label for="{{ form.momo_name.id_for_label }}">Name on the account</label>
         {{ form.momo_name }}
       </div>
+
       <div>
         <label for="{{ form.momo_provider.id_for_label }}">Provider</label>
         {{ form.momo_provider }}
       </div>
-      <div><button type="submit">Save payout details</button></div>
+
+      <div class="ref-save">
+        <button type="submit">Save payout details →</button>
+      </div>
     </form>
+
   </div>
 
+  <!-- Referred Users -->
   <div class="ref-card">
-    <h2>👥 Users you've referred</h2>
+
+    <div class="ref-card-heading">
+      <div class="ref-card-icon">👥</div>
+      <div>
+        <h2>Users you've referred</h2>
+        <p>People who registered with your referral code.</p>
+      </div>
+    </div>
+
     {% if referred %}
-      <table class="ref-list">
-        <thead>
-          <tr><th>Username</th><th>Joined</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-          {% for r in referred %}
+      <div class="ref-table-wrap">
+        <table class="ref-list">
+          <thead>
             <tr>
-              <td><strong>{{ r.referred_user.get_username }}</strong></td>
-              <td>{{ r.created_at|date:"d M Y" }}</td>
-              <td>
-                {% if r.is_subscribed %}
-                  <span class="badge-sub">✓ Subscribed</span>
-                {% else %}
-                  <span class="badge-nosub">Not yet</span>
-                {% endif %}
-              </td>
+              <th>Username</th>
+              <th>Joined</th>
+              <th>Status</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+
+          <tbody>
+            {% for r in referred %}
+              <tr>
+                <td><strong>{{ r.referred_user.get_username }}</strong></td>
+                <td>{{ r.created_at|date:"d M Y" }}</td>
+                <td>
+                  {% if r.is_subscribed %}
+                    <span class="badge-sub">✓ Subscribed</span>
+                  {% else %}
+                    <span class="badge-nosub">Not yet</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
-      <div class="empty">No one has used your code yet. Share it to start earning.</div>
+      <div class="empty">
+        <div class="empty-icon">👥</div>
+        No one has used your code yet.<br>
+        Share your referral code to start building your network.
+      </div>
     {% endif %}
+
   </div>
 
+  <!-- Payout History -->
   <div class="ref-card">
-    <h2>💸 Payout history</h2>
+
+    <div class="ref-card-heading">
+      <div class="ref-card-icon">💸</div>
+      <div>
+        <h2>Payout history</h2>
+        <p>A record of your previous referral payouts.</p>
+      </div>
+    </div>
+
     {% if payouts %}
-      <table class="ref-list">
-        <thead>
-          <tr><th>Date paid</th><th>Amount</th><th>MoMo</th><th>Status</th><th>Reference</th></tr>
-        </thead>
-        <tbody>
-          {% for p in payouts %}
+      <div class="ref-table-wrap">
+        <table class="ref-list">
+          <thead>
             <tr>
-              <td>{{ p.paid_at|date:"d M Y"|default:"—" }}</td>
-              <td><strong>₵{{ p.amount|floatformat:2 }}</strong></td>
-              <td class="mono">{{ p.momo_number_snapshot|default:"—" }}</td>
-              <td><span class="badge-paid">{{ p.get_status_display }}</span></td>
-              <td class="mono mono-sm">{{ p.note|default:"—" }}</td>
+              <th>Date paid</th>
+              <th>Amount</th>
+              <th>MoMo</th>
+              <th>Status</th>
+              <th>Reference</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+
+          <tbody>
+            {% for p in payouts %}
+              <tr>
+                <td>{{ p.paid_at|date:"d M Y"|default:"—" }}</td>
+                <td><strong>₵{{ p.amount|floatformat:2 }}</strong></td>
+                <td class="mono">{{ p.momo_number_snapshot|default:"—" }}</td>
+                <td><span class="badge-paid">{{ p.get_status_display }}</span></td>
+                <td class="mono mono-sm">{{ p.note|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
-      <div class="empty">No payouts yet. Earn ₵5.00 per subscribed referral — once you reach ₵10, admin will send your earnings via MoMo.</div>
+      <div class="empty">
+        <div class="empty-icon">💸</div>
+        No payouts yet.<br>
+        Earn ₵5.00 per subscribed referral. Once you reach ₵10,
+        admin can send your earnings via MoMo.
+      </div>
     {% endif %}
+
   </div>
 
 </div>
@@ -221,11 +951,17 @@
 <!-- Share fallback modal -->
 <div class="share-backdrop" id="share-modal" role="dialog" aria-modal="true">
   <div class="share-modal">
+
     <h2>🚀 Share your flyer</h2>
-    <p class="sub">The flyer includes a QR code that opens the registration page — so it works even when the caption text gets dropped by an app.</p>
+
+    <p class="sub">
+      Your flyer includes a QR code that opens the registration page.
+      Recipients can scan it to register.
+    </p>
 
     <div class="share-hint">
-      💡 <strong>Tip:</strong> We already copied your caption to the clipboard. If the app drops the text when you share, just paste it in the message box.
+      💡 <strong>Tip:</strong> Your caption is copied to the clipboard
+      before sharing. If an app drops the caption, paste it into the message box.
     </div>
 
     <div class="share-preview">
@@ -233,23 +969,30 @@
     </div>
 
     <div class="share-actions">
+
       <a id="share-download" class="share-btn primary full" download="medpracticum-referral.png">
         ⬇ Download flyer image
       </a>
+
       <button type="button" id="share-wa" class="share-btn wa">
         💬 WhatsApp
       </button>
+
       <button type="button" id="share-copy-msg" class="share-btn outline">
         📋 Copy caption
       </button>
+
       <button type="button" id="share-close" class="share-btn secondary">
         Close
       </button>
+
     </div>
 
     <p class="share-helper">
-      The flyer image has your code, username, QR code, and registration URL. The caption button copies the exact text to paste — so the link is always shareable, no matter where the recipient sees it.
+      The flyer contains your referral code, username, QR code and registration URL.
+      The caption can be copied separately for sharing.
     </p>
+
   </div>
 </div>
 
@@ -257,18 +1000,19 @@
 (function () {
   var cfg = document.getElementById('ref-data');
   var ds = (cfg && cfg.dataset) ? cfg.dataset : {};
+
   var CODE         = ds.code || '';
   var USERNAME     = ds.username || '';
   var DISPLAY_NAME = ds.displayName || USERNAME;
   var REGISTER_URL = ds.registerUrl || (window.location.origin + '/accounts/register/');
   var LOGO_URL     = ds.logoUrl || '';
 
-  // Derive the host shown on the flyer from the actual register URL
   var REGISTER_HOST = 'medpracticum-studio.onrender.com';
+
   try {
     var _u = new URL(REGISTER_URL);
     if (_u.host) REGISTER_HOST = _u.host;
-  } catch (e) { /* keep fallback */ }
+  } catch (e) {}
 
   var shareText = "You're invited to MedPracticum Studio! 🎉\n\n" +
     'Use my referral code to get ₵5 off your first subscription:\n' +
@@ -276,6 +1020,7 @@
     'Register at: ' + REGISTER_URL;
 
   /* =============== SMALL HELPERS =============== */
+
   function fallbackCopy(text) {
     var ta = document.createElement('textarea');
     ta.value = text;
@@ -285,7 +1030,11 @@
     document.body.appendChild(ta);
     ta.focus();
     ta.select();
-    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+
+    try {
+      document.execCommand('copy');
+    } catch (e) {}
+
     document.body.removeChild(ta);
   }
 
@@ -293,6 +1042,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text);
     }
+
     fallbackCopy(text);
     return Promise.resolve();
   }
@@ -300,7 +1050,12 @@
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
       var existing = document.querySelector('script[src="' + src + '"]');
-      if (existing) { resolve(); return; }
+
+      if (existing) {
+        resolve();
+        return;
+      }
+
       var s = document.createElement('script');
       s.src = src;
       s.onload = resolve;
@@ -312,30 +1067,51 @@
   function showToast(msg) {
     var t = document.createElement('div');
     t.textContent = msg;
-    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);' +
-      'background:#111827;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;' +
-      'font-weight:600;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.3);max-width:90%;' +
-      'text-align:center;opacity:0;transition:opacity 0.25s;pointer-events:none;';
+
+    t.style.cssText =
+      'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);' +
+      'background:#111827;color:#fff;padding:12px 20px;border-radius:10px;' +
+      'font-size:13px;font-weight:650;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.3);' +
+      'max-width:90%;text-align:center;opacity:0;transition:opacity 0.25s;pointer-events:none;';
+
     document.body.appendChild(t);
-    requestAnimationFrame(function () { t.style.opacity = '1'; });
+
+    requestAnimationFrame(function () {
+      t.style.opacity = '1';
+    });
+
     setTimeout(function () {
       t.style.opacity = '0';
-      setTimeout(function () { t.remove(); }, 300);
+      setTimeout(function () {
+        t.remove();
+      }, 300);
     }, 3000);
   }
 
-  /* =============== COPY CODE + USERNAME (top button) =============== */
+  /* =============== COPY CODE + USERNAME =============== */
+
   window.copyRefCode = function (btn) {
     var text = CODE + ' · ' + USERNAME;
+
     var done = function () {
       var orig = btn.innerHTML;
       btn.innerHTML = '✓ Copied!';
-      setTimeout(function () { btn.innerHTML = orig; }, 1600);
+
+      setTimeout(function () {
+        btn.innerHTML = orig;
+      }, 1600);
     };
-    copyToClipboard(text).then(done).catch(function () { fallbackCopy(text); done(); });
+
+    copyToClipboard(text)
+      .then(done)
+      .catch(function () {
+        fallbackCopy(text);
+        done();
+      });
   };
 
   /* =============== CANVAS HELPERS =============== */
+
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -352,83 +1128,110 @@
 
   function loadImage(url) {
     return new Promise(function (resolve, reject) {
-      if (!url) { reject(new Error('No URL')); return; }
+      if (!url) {
+        reject(new Error('No URL'));
+        return;
+      }
+
       var img = new Image();
-      img.onload = function () { resolve(img); };
+
+      img.onload = function () {
+        resolve(img);
+      };
+
       img.onerror = reject;
       img.src = url;
     });
   }
 
-  /* =============== QR CODE (client-side, cached) =============== */
+  /* =============== QR CODE =============== */
+
   var qrPromise = null;
 
   function getQRImage() {
     if (qrPromise) return qrPromise;
+
     qrPromise = (async function () {
       try {
         if (typeof QRCode === 'undefined') {
           await loadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js');
         }
+
         if (typeof QRCode === 'undefined') {
           throw new Error('QRCode library failed to load');
         }
+
         var holder = document.createElement('div');
+
         new QRCode(holder, {
           text: REGISTER_URL,
           width: 256,
           height: 256,
           colorDark: '#047857',
           colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M,
+          correctLevel: QRCode.CorrectLevel.M
         });
+
         var canvas = holder.querySelector('canvas');
         var img = holder.querySelector('img');
+
         if (canvas) {
           return await loadImage(canvas.toDataURL('image/png'));
         }
+
         if (img) {
           if (!img.complete) {
-            await new Promise(function (res) { img.onload = res; });
+            await new Promise(function (res) {
+              img.onload = res;
+            });
           }
+
           return img;
         }
+
         throw new Error('No QR output');
+
       } catch (e) {
         console.warn('QR generation failed:', e);
         return null;
       }
     })();
+
     return qrPromise;
   }
 
   /* =============== FLYER =============== */
+
   async function generateFlyer() {
     var W = 1080, H = 1080;
+
     var canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
+
     var ctx = canvas.getContext('2d');
 
-    // Background gradient
     var grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, '#047857');
     grad.addColorStop(0.55, '#059669');
     grad.addColorStop(1, '#10b981');
+
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Decorative circles
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
+
     ctx.beginPath();
     ctx.arc(W - 80, 80, 420, 0, Math.PI * 2);
     ctx.fill();
+
     ctx.beginPath();
     ctx.arc(60, H - 60, 360, 0, Math.PI * 2);
     ctx.fill();
 
     // Logo
     var logoSize = 100, logoX = 60, logoY = 60;
+
     ctx.fillStyle = '#ffffff';
     roundRect(ctx, logoX, logoY, logoSize, logoSize, 22);
     ctx.fill();
@@ -449,10 +1252,21 @@
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 40px system-ui';
-    ctx.fillText('MedPracticum Studio', logoX + logoSize + 24, logoY + logoSize / 2 - 10);
+
+    ctx.fillText(
+      'MedPracticum Studio',
+      logoX + logoSize + 24,
+      logoY + logoSize / 2 - 10
+    );
+
     ctx.font = '500 22px system-ui';
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillText('YOUR PRACTICUM COMPANION', logoX + logoSize + 24, logoY + logoSize / 2 + 26);
+
+    ctx.fillText(
+      'YOUR PRACTICUM COMPANION',
+      logoX + logoSize + 24,
+      logoY + logoSize / 2 + 26
+    );
 
     // Center
     ctx.textAlign = 'center';
@@ -473,6 +1287,7 @@
     // Code box
     var codeBoxW = 780, codeBoxH = 170;
     var codeBoxX = (W - codeBoxW) / 2, codeBoxY = 590;
+
     ctx.fillStyle = '#ffffff';
     roundRect(ctx, codeBoxX, codeBoxY, codeBoxW, codeBoxH, 28);
     ctx.fill();
@@ -494,28 +1309,27 @@
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
     ctx.fillText('your first subscription', W / 2, 855);
 
-    /* =============== QR + URL section =============== */
+    // QR + URL section
     var qrSize = 150;
-    var qrX = W - 260;   // 820
+    var qrX = W - 260;
     var qrY = 890;
 
     var qrImg = await getQRImage();
 
     if (qrImg) {
-      // White card behind QR
       ctx.fillStyle = '#ffffff';
       roundRect(ctx, qrX - 12, qrY - 12, qrSize + 24, qrSize + 24, 14);
       ctx.fill();
+
       ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
 
-      // Small label under the QR
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.font = '500 18px system-ui';
       ctx.fillText('Scan to register', qrX + qrSize / 2, qrY + qrSize + 30);
     }
 
-    // URL block on the left (vertically aligned with the QR)
+    // URL block
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.font = '500 20px system-ui';
@@ -529,65 +1343,90 @@
     ctx.font = '500 24px system-ui';
     ctx.fillText('or use code ' + CODE, 60, qrY + 122);
 
-    ctx.textAlign = 'center'; // restore for any future calls
+    ctx.textAlign = 'center';
+
     return canvas;
   }
 
   /* =============== SHARE MODAL =============== */
+
   function showShareModal(blob, filename) {
-    var modal   = document.getElementById('share-modal');
-    var img     = document.getElementById('share-preview-img');
-    var dl      = document.getElementById('share-download');
-    var wa      = document.getElementById('share-wa');
+    var modal = document.getElementById('share-modal');
+    var img = document.getElementById('share-preview-img');
+    var dl = document.getElementById('share-download');
+    var wa = document.getElementById('share-wa');
     var copyMsg = document.getElementById('share-copy-msg');
-    var close   = document.getElementById('share-close');
+    var close = document.getElementById('share-close');
+
     if (!modal || !img || !dl || !wa || !copyMsg || !close) return;
 
     var url = URL.createObjectURL(blob);
+
     img.src = url;
     dl.href = url;
     dl.download = filename;
 
     wa.onclick = function () {
-      window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
+      window.open(
+        'https://wa.me/?text=' + encodeURIComponent(shareText),
+        '_blank'
+      );
     };
 
     copyMsg.onclick = function () {
       var orig = copyMsg.innerHTML;
-      copyToClipboard(shareText).then(function () {
-        copyMsg.innerHTML = '✓ Caption copied!';
-        setTimeout(function () { copyMsg.innerHTML = orig; }, 1600);
-      }).catch(function () {
-        fallbackCopy(shareText);
-        copyMsg.innerHTML = '✓ Caption copied!';
-        setTimeout(function () { copyMsg.innerHTML = orig; }, 1600);
-      });
+
+      copyToClipboard(shareText)
+        .then(function () {
+          copyMsg.innerHTML = '✓ Caption copied!';
+
+          setTimeout(function () {
+            copyMsg.innerHTML = orig;
+          }, 1600);
+        })
+        .catch(function () {
+          fallbackCopy(shareText);
+          copyMsg.innerHTML = '✓ Caption copied!';
+
+          setTimeout(function () {
+            copyMsg.innerHTML = orig;
+          }, 1600);
+        });
     };
 
-    close.onclick = function () { modal.classList.remove('active'); };
+    close.onclick = function () {
+      modal.classList.remove('active');
+    };
+
     modal.classList.add('active');
   }
 
   /* =============== SHARE HANDLER =============== */
+
   window.handleShare = async function (btn) {
     var orig = btn.innerHTML;
+
     btn.disabled = true;
     btn.innerHTML = '⏳ Preparing…';
 
     try {
-      // 🔑 Auto-copy caption BEFORE sharing.
-      // Platforms that drop the text from Web Share leave the caption on the
-      // clipboard, so the sender can simply paste it in the receiving app.
-      try { await copyToClipboard(shareText); } catch (e) { /* best effort */ }
+      try {
+        await copyToClipboard(shareText);
+      } catch (e) {}
 
       var canvas = await generateFlyer();
+
       var blob = await new Promise(function (resolve) {
         canvas.toBlob(resolve, 'image/png', 0.95);
       });
+
+      if (!blob) {
+        throw new Error('Could not create flyer image');
+      }
+
       var filename = 'medpracticum-referral-' + CODE + '.png';
       var file = new File([blob], filename, { type: 'image/png' });
 
-      // Try Web Share API with files + text
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({
@@ -595,47 +1434,60 @@
             title: 'Join MedPracticum Studio',
             text: shareText
           });
+
           showToast('Caption copied — paste it if the app drops the text.');
+
           btn.disabled = false;
           btn.innerHTML = orig;
           return;
+
         } catch (err) {
           if (err && err.name === 'AbortError') {
             btn.disabled = false;
             btn.innerHTML = orig;
             return;
           }
-          // Otherwise fall through to the fallback modal
         }
       }
 
       showShareModal(blob, filename);
+
       showToast('Caption copied — use “Copy caption” in the modal if needed.');
+
       btn.disabled = false;
       btn.innerHTML = orig;
+
     } catch (err) {
       console.error('Flyer generation failed:', err);
+
       btn.disabled = false;
       btn.innerHTML = orig;
+
       alert('Could not generate the flyer. Please try again.');
     }
   };
 
-  // Close share modal on backdrop click + escape
+  // Close modal on backdrop click and Escape
   document.addEventListener('DOMContentLoaded', function () {
     var modal = document.getElementById('share-modal');
+
     if (modal) {
       modal.addEventListener('click', function (e) {
-        if (e.target === modal) modal.classList.remove('active');
+        if (e.target === modal) {
+          modal.classList.remove('active');
+        }
       });
     }
+
     document.addEventListener('keydown', function (e) {
       var m = document.getElementById('share-modal');
+
       if (e.key === 'Escape' && m && m.classList.contains('active')) {
         m.classList.remove('active');
       }
     });
   });
+
 })();
 </script>
 {% endblock %}

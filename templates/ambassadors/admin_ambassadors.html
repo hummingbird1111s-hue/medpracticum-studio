@@ -1,250 +1,876 @@
+
 {% extends 'base.html' %}
 {% block title %}Admin Ambassadors · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
-  .adm-wrap  { max-width:1300px; margin:0 auto; }
-  .adm-head  { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; gap:1rem; flex-wrap:wrap; }
-  .adm-head h1 { margin:0; font-size:1.5rem; color:#111827; }
-  .adm-back  { padding:0.5rem 1rem; border-radius:6px; background:#eef2ff; color:#3730a3; text-decoration:none; font-size:0.88rem; font-weight:600; }
-  .adm-back:hover { background:#e0e7ff; }
-  .tbl-wrap  { overflow:auto; border:1px solid #e5e7eb; border-radius:8px; background:#fff; }
-  .adm-table { width:100%; min-width:1180px; border-collapse:separate; border-spacing:0; background:#fff; }
-  .adm-table th, .adm-table td { padding:0.75rem 1rem; text-align:left; border-bottom:1px solid #f3f4f6; font-size:0.9rem; vertical-align:top; }
-  .adm-table thead th { position:sticky; top:0; z-index:2; background:#f5f7fa; font-weight:600; color:#4a5568; font-size:0.74rem; text-transform:uppercase; letter-spacing:0.04em; border-bottom:1px solid #e5e7eb; white-space:nowrap; }
-  .code  { font-family: ui-monospace, monospace; background:#ecfdf5; color:#047857; padding:3px 8px; border-radius:6px; font-weight:700; font-size:0.82rem; }
-  .empty { padding:3rem 1rem; text-align:center; color:#9ca3af; }
-  .stat  { font-weight:700; color:#111827; }
-  .stat-warn { color:#b45309; }
-  .stat-ok   { color:#047857; }
-  .mono  { font-family: ui-monospace, monospace; font-size:0.82rem; color:#6b7280; }
+  .adm-wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    color: #1f2937;
+  }
 
-  .profile-cell { line-height:1.5; }
-  .profile-cell .p-name  { font-weight:700; color:#111827; font-size:0.92rem; }
-  .profile-cell .p-sub   { color:#6b7280; font-size:0.78rem; }
-  .profile-cell .p-meta  { color:#6b7280; font-size:0.76rem; margin-top:2px; }
-  .profile-cell .p-dept  { display:inline-block; background:#eef2ff; color:#3730a3; padding:1px 6px; border-radius:4px; font-size:0.7rem; font-weight:600; margin-right:4px; }
-  .profile-cell .p-lvl   { display:inline-block; background:#fef3c7; color:#92400e; padding:1px 6px; border-radius:4px; font-size:0.7rem; font-weight:600; }
+  .adm-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
 
-  .btn-pay { display:inline-block; margin-top:4px; background:#059669; color:#fff; border:none; padding:3px 9px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; }
-  .btn-pay:hover { background:#047857; }
+  .adm-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .adm-icon {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 22px;
+  }
+
+  .adm-head h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #111827;
+    letter-spacing: -0.03em;
+  }
+
+  .adm-subtitle {
+    margin-top: 4px;
+    font-size: 13px;
+    color: #6b7280;
+  }
+
+  .adm-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: 9px;
+    background: #ecfdf5;
+    color: #047857;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    transition: .2s;
+  }
+
+  .adm-back:hover {
+    background: #d1fae5;
+    transform: translateY(-1px);
+  }
+
+  .adm-summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    color: #6b7280;
+    font-size: 13px;
+  }
+
+  .adm-summary strong {
+    color: #047857;
+    font-size: 15px;
+  }
+
+  .adm-panel {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+  }
+
+  .adm-panel-head {
+    padding: 17px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .adm-panel-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #111827;
+  }
+
+  .adm-panel-head p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .adm-count {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .tbl-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: #fff;
+  }
+
+  .adm-table {
+    width: 100%;
+    min-width: 1180px;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .adm-table th,
+  .adm-table td {
+    padding: 15px 14px;
+    text-align: left;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+    vertical-align: top;
+  }
+
+  .adm-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    white-space: nowrap;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .adm-table tbody tr.main-row {
+    transition: background .15s;
+  }
+
+  .adm-table tbody tr.main-row:hover {
+    background: #f8fffb;
+  }
+
+  .adm-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .profile-cell {
+    line-height: 1.55;
+    min-width: 180px;
+  }
+
+  .profile-cell .p-name {
+    font-weight: 800;
+    color: #111827;
+    font-size: 13px;
+  }
+
+  .profile-cell .p-sub {
+    color: #6b7280;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-cell .p-meta {
+    color: #6b7280;
+    font-size: 11px;
+    margin-top: 4px;
+  }
+
+  .profile-cell .p-dept {
+    display: inline-block;
+    background: #eef2ff;
+    color: #4338ca;
+    padding: 3px 7px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    margin: 3px 3px 0 0;
+  }
+
+  .profile-cell .p-lvl {
+    display: inline-block;
+    background: #fef3c7;
+    color: #92400e;
+    padding: 3px 7px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+
+  .code {
+    display: inline-block;
+    font-family: ui-monospace, monospace;
+    background: #ecfdf5;
+    color: #047857;
+    padding: 6px 9px;
+    border: 1px solid #d1fae5;
+    border-radius: 7px;
+    font-weight: 800;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .mono {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: #64748b;
+    overflow-wrap: anywhere;
+  }
+
+  .stat {
+    font-weight: 800;
+    color: #111827;
+    white-space: nowrap;
+  }
+
+  .stat-warn { color: #b45309; }
+  .stat-ok { color: #047857; }
+
+  .btn-pay {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 7px;
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 7px 11px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .2s;
+  }
+
+  .btn-pay:hover {
+    background: #047857;
+    transform: translateY(-1px);
+  }
+
+  .adm-expand {
+    background: #fafcfb;
+  }
 
   .adm-expand summary {
-    cursor:pointer; padding:0.65rem 1rem; font-size:0.86rem; color:#047857;
-    font-weight:600; list-style:none; user-select:none;
+    cursor: pointer;
+    padding: 14px 18px;
+    font-size: 12px;
+    color: #047857;
+    font-weight: 800;
+    list-style: none;
+    user-select: none;
+    transition: background .15s;
   }
-  .adm-expand summary::-webkit-details-marker { display:none; }
-  .adm-expand summary::before { content:'▸ '; display:inline-block; margin-right:4px; }
-  .adm-expand[open] summary::before { content:'▾ '; }
-  .adm-expand[open] summary { border-bottom:1px solid #f3f4f6; }
 
-  .ref-sublist { width:100%; border-collapse:collapse; background:#fff; }
-  .ref-sublist th, .ref-sublist td {
-    padding:0.6rem 1rem; text-align:left; font-size:0.82rem;
-    border-bottom:1px solid #f3f4f6; vertical-align:top;
+  .adm-expand summary:hover {
+    background: #f0fdf4;
   }
+
+  .adm-expand summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .adm-expand summary::before {
+    content: '＋';
+    display: inline-block;
+    margin-right: 9px;
+    font-size: 11px;
+  }
+
+  .adm-expand[open] summary::before {
+    content: '−';
+  }
+
+  .adm-expand[open] summary {
+    border-bottom: 1px solid #e5e7eb;
+    background: #f0fdf4;
+  }
+
+  .ref-sublist {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+  }
+
+  .ref-sublist th,
+  .ref-sublist td {
+    padding: 11px 14px;
+    text-align: left;
+    font-size: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+  }
+
   .ref-sublist th {
-    background:#f9fafb; color:#6b7280; font-weight:600;
-    font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em;
-    white-space:nowrap;
+    background: #f8fafc;
+    color: #64748b;
+    font-weight: 800;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    white-space: nowrap;
   }
-  .ref-sublist tbody tr:last-child td { border-bottom:none; }
-  .ref-sublist tbody tr:hover td { background:#fafbfc; }
-  .badge-sub   { background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
-  .badge-nosub { background:#f3f4f6; color:#6b7280; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
-  .badge-paid  { background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
-  .ref-empty   { padding:1rem; text-align:center; color:#9ca3af; font-size:0.82rem; }
+
+  .ref-sublist tbody tr:hover td {
+    background: #f8fffb;
+  }
+
+  .ref-sublist tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .badge-sub,
+  .badge-nosub,
+  .badge-paid {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .badge-sub {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .badge-nosub {
+    background: #f3f4f6;
+    color: #6b7280;
+  }
+
+  .badge-paid {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .ref-empty {
+    padding: 25px 15px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 12px;
+  }
+
+  .empty {
+    padding: 55px 20px;
+    text-align: center;
+    color: #6b7280;
+  }
+
+  .empty-icon {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 14px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 26px;
+  }
+
+  .empty strong {
+    display: block;
+    color: #374151;
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  .empty a {
+    color: #047857;
+    font-weight: 700;
+    text-decoration: underline;
+  }
 
   /* Payout modal */
-  .modal-backdrop { position:fixed; inset:0; background:rgba(17,24,39,0.55); display:none; align-items:center; justify-content:center; z-index:200; padding:1rem; }
-  .modal-backdrop.active { display:flex; }
-  .modal { background:#fff; border-radius:12px; padding:1.5rem; width:100%; max-width:500px; box-shadow:0 20px 60px rgba(0,0,0,0.3); }
-  .modal h2 { margin:0 0 0.35rem; font-size:1.15rem; color:#111827; }
-  .modal .modal-sub { color:#6b7280; font-size:0.85rem; margin-bottom:1rem; }
-  .modal .momo-box { background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:0.75rem 1rem; font-size:0.85rem; color:#065f46; margin-bottom:1rem; }
-  .modal .momo-box strong { color:#064e3b; }
-  .modal label { display:block; font-size:0.82rem; font-weight:600; color:#374151; margin-bottom:0.35rem; margin-top:0.75rem; }
-  .modal input, .modal textarea { width:100%; padding:0.6rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem; font-family:inherit; box-sizing:border-box; }
-  .modal input:focus, .modal textarea:focus { outline:2px solid #93c5fd; outline-offset:1px; border-color:#2563eb; }
-  .modal .hint { font-size:0.75rem; color:#9ca3af; margin-top:0.3rem; }
-  .modal-actions { display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.25rem; }
-  .btn-primary { background:#059669; color:#fff; border:none; padding:0.6rem 1.25rem; border-radius:6px; cursor:pointer; font-weight:700; font-size:0.9rem; }
-  .btn-primary:hover { background:#047857; }
-  .btn-secondary { background:#f3f4f6; color:#374151; border:none; padding:0.6rem 1.25rem; border-radius:6px; cursor:pointer; font-size:0.9rem; }
-  .btn-secondary:hover { background:#e5e7eb; }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .65);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .modal-backdrop.active {
+    display: flex;
+  }
+
+  .modal {
+    background: #fff;
+    border-radius: 17px;
+    padding: 24px;
+    width: 100%;
+    max-width: 500px;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, .3);
+    animation: modalIn .2s ease-out;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(10px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .modal-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .modal h2 {
+    margin: 0 0 5px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #111827;
+  }
+
+  .modal .modal-sub {
+    color: #6b7280;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .modal .momo-box {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 11px;
+    padding: 14px;
+    font-size: 12px;
+    color: #065f46;
+    margin-bottom: 18px;
+  }
+
+  .modal .momo-box strong {
+    display: block;
+    color: #064e3b;
+    font-family: ui-monospace, monospace;
+    font-size: 17px;
+    margin-top: 5px;
+  }
+
+  .modal label {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #374151;
+    margin: 14px 0 6px;
+  }
+
+  .modal input,
+  .modal textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 9px;
+    font-size: 13px;
+    font-family: inherit;
+    box-sizing: border-box;
+    background: #fff;
+    color: #111827;
+    transition: .2s;
+  }
+
+  .modal input:focus,
+  .modal textarea:focus {
+    outline: none;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, .12);
+  }
+
+  .modal .hint {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 5px;
+    line-height: 1.5;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 11px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 12px;
+    transition: .2s;
+  }
+
+  .btn-primary {
+    background: #059669;
+    color: #fff;
+    border: 1px solid #059669;
+  }
+
+  .btn-primary:hover {
+    background: #047857;
+  }
+
+  .btn-secondary {
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #e5e7eb;
+  }
+
+  .btn-secondary:hover {
+    background: #e5e7eb;
+  }
+
+  @media (max-width: 640px) {
+    .adm-head h1 { font-size: 1.3rem; }
+    .adm-head { align-items: flex-start; }
+    .adm-back { width: 100%; justify-content: center; }
+    .adm-panel-head { padding: 14px; }
+    .modal { padding: 19px; }
+    .modal-actions { flex-direction: column-reverse; }
+    .modal-actions button { width: 100%; }
+  }
 </style>
 
 <div class="adm-wrap">
+
   <div class="adm-head">
-    <h1>Ambassadors ({{ total_count }})</h1>
-    <a class="adm-back" href="{% url 'admin_all_users' %}">← Back to All Users</a>
+    <div class="adm-title">
+      <div class="adm-icon">👥</div>
+      <div>
+        <h1>Ambassador Management</h1>
+        <div class="adm-subtitle">Manage referrals, earnings and ambassador payouts.</div>
+      </div>
+    </div>
+
+    <a class="adm-back" href="{% url 'admin_all_users' %}">
+      ← Back to All Users
+    </a>
+  </div>
+
+  <div class="adm-summary">
+    <span>Registered ambassadors</span>
+    <strong>{{ total_count }}</strong>
   </div>
 
   {% if rows %}
-    <div class="tbl-wrap">
-      <table class="adm-table">
-        <thead>
-          <tr>
-            <th>Ambassador</th>
-            <th>Code</th>
-            <th>MoMo</th>
-            <th>Referred</th>
-            <th>Subscribed</th>
-            <th>Earned</th>
-            <th>Paid out</th>
-            <th>Pending</th>
-            <th>Since</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for row in rows %}
-            {% with a=row.ambassador %}
-            <tr>
-              <td class="profile-cell">
-                <div class="p-name">{{ a.user.get_username }}</div>
-                {% if a.user.get_full_name %}<div class="p-sub">{{ a.user.get_full_name }}</div>{% endif %}
-                <div class="p-sub">{{ a.user.email|default:"—" }}</div>
-                <div class="p-meta">
-                  {% if a.user.index_number %}<span class="mono">{{ a.user.index_number }}</span>{% endif %}
-                </div>
-                <div class="p-meta">
-                  {% if a.user.department %}<span class="p-dept">{{ a.user.get_department_display }}</span>{% endif %}
-                  {% if a.user.level %}<span class="p-lvl">Level {{ a.user.level }}</span>{% endif %}
-                </div>
-              </td>
-              <td><span class="code">{{ a.referral_code }}</span></td>
-              <td>
-                {% if a.has_momo_details %}
-                  {{ a.momo_name }}<br>
-                  <span class="mono">{{ a.momo_number }}</span><br>
-                  <span class="mono">{{ a.get_momo_provider_display|default:"—" }}</span>
-                {% else %}
-                  <span style="color:#dc2626;font-size:0.82rem;">Not set</span>
-                {% endif %}
-              </td>
-              <td class="stat">{{ row.referral_count }}</td>
-              <td class="stat {% if row.subscribed_count %}stat-ok{% endif %}">{{ row.subscribed_count }}</td>
-              <td class="stat">₵{{ a.total_earnings|floatformat:2 }}</td>
-              <td class="stat">₵{{ a.total_paid_out|floatformat:2 }}</td>
-              <td class="stat {% if a.pending_payout %}stat-warn{% endif %}">
-                ₵{{ a.pending_payout|floatformat:2 }}
-                {% if a.pending_payout > 0 %}
-                  <br>
-                  <button type="button" class="btn-pay"
-                          data-amb-id="{{ a.pk }}"
-                          data-amb-name="{{ a.user.get_username }}"
-                          data-pending="{{ a.pending_payout|floatformat:2 }}"
-                          data-momo-num="{{ a.momo_number|default:'Not set' }}"
-                          data-momo-name="{{ a.momo_name|default:'' }}">
-                    💸 Pay
-                  </button>
-                {% endif %}
-              </td>
-              <td class="mono">{{ a.created_at|date:"d M Y" }}</td>
-            </tr>
-            <tr>
-              <td colspan="9" style="padding:0;background:#fafafa;border-bottom:1px solid #f3f4f6;">
-                <details class="adm-expand">
-                  <summary>👥 View {{ row.referral_count }} referred user{{ row.referral_count|pluralize }} &nbsp;·&nbsp; {{ row.subscribed_count }} subscribed</summary>
-                  {% if row.referrals %}
-                    <table class="ref-sublist">
-                      <thead>
-                        <tr>
-                          <th>User</th>
-                          <th>Index</th>
-                          <th>Department</th>
-                          <th>Level</th>
-                          <th>Joined</th>
-                          <th>Status</th>
-                          <th>Subscribed since</th>
-                          <th>Code used</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {% for r in row.referrals %}
-                          <tr>
-                            <td class="profile-cell">
-                              <div class="p-name">{{ r.referred_user.get_username }}</div>
-                              {% if r.referred_user.get_full_name %}<div class="p-sub">{{ r.referred_user.get_full_name }}</div>{% endif %}
-                              <div class="p-sub">{{ r.referred_user.email|default:"—" }}</div>
-                            </td>
-                            <td class="mono">{{ r.referred_user.index_number|default:"—" }}</td>
-                            <td>
-                              {% if r.referred_user.department %}
-                                <span class="p-dept">{{ r.referred_user.get_department_display }}</span>
-                              {% else %}—{% endif %}
-                            </td>
-                            <td>
-                              {% if r.referred_user.level %}
-                                <span class="p-lvl">Level {{ r.referred_user.level }}</span>
-                              {% else %}—{% endif %}
-                            </td>
-                            <td>{{ r.created_at|date:"d M Y" }}</td>
-                            <td>
-                              {% if r.is_subscribed %}
-                                <span class="badge-sub">✓ Subscribed</span>
-                              {% else %}
-                                <span class="badge-nosub">Not yet</span>
-                              {% endif %}
-                            </td>
-                            <td>{% if r.first_subscribed_at %}{{ r.first_subscribed_at|date:"d M Y" }}{% else %}—{% endif %}</td>
-                            <td class="mono">{{ r.referral_code_used }}</td>
-                          </tr>
-                        {% endfor %}
-                      </tbody>
-                    </table>
-                  {% else %}
-                    <div class="ref-empty">No referred users yet. Share your referral code to start earning.</div>
-                  {% endif %}
-                </details>
+    <div class="adm-panel">
 
-                <details class="adm-expand" style="border-top:1px solid #f3f4f6;">
-                  <summary>💸 Payout history — {{ row.payout_count }} payout{{ row.payout_count|pluralize }} · ₵{{ a.total_paid_out|floatformat:2 }} paid out total</summary>
-                  {% if row.payouts %}
-                    <table class="ref-sublist">
-                      <thead>
-                        <tr>
-                          <th>Date paid</th>
-                          <th>Amount</th>
-                          <th>MoMo (snapshot)</th>
-                          <th>Status</th>
-                          <th>Paid by</th>
-                          <th>Note / reference</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {% for p in row.payouts %}
-                          <tr>
-                            <td>{{ p.paid_at|date:"d M Y H:i"|default:"—" }}</td>
-                            <td class="stat">₵{{ p.amount|floatformat:2 }}</td>
-                            <td>
-                              {{ p.momo_name_snapshot|default:"—" }}<br>
-                              <span class="mono">{{ p.momo_number_snapshot|default:"—" }}</span>
-                            </td>
-                            <td><span class="badge-paid">{{ p.get_status_display }}</span></td>
-                            <td class="mono">{{ p.paid_by.get_username|default:"—" }}</td>
-                            <td class="mono">{{ p.note|default:"—" }}</td>
-                          </tr>
-                        {% endfor %}
-                      </tbody>
-                    </table>
-                  {% else %}
-                    <div class="ref-empty">No payouts recorded yet for this ambassador.</div>
-                  {% endif %}
-                </details>
-              </td>
+      <div class="adm-panel-head">
+        <div>
+          <h2>All Ambassadors</h2>
+          <p>Referral performance, mobile money details and payout balances.</p>
+        </div>
+        <span class="adm-count">{{ total_count }} ambassador{{ total_count|pluralize }}</span>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Ambassador</th>
+              <th>Code</th>
+              <th>MoMo Details</th>
+              <th>Referred</th>
+              <th>Subscribed</th>
+              <th>Earned</th>
+              <th>Paid Out</th>
+              <th>Pending</th>
+              <th>Since</th>
             </tr>
-            {% endwith %}
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+
+          <tbody>
+            {% for row in rows %}
+              {% with a=row.ambassador %}
+
+              <tr class="main-row">
+                <td class="profile-cell">
+                  <div class="p-name">{{ a.user.get_username }}</div>
+
+                  {% if a.user.get_full_name %}
+                    <div class="p-sub">{{ a.user.get_full_name }}</div>
+                  {% endif %}
+
+                  <div class="p-sub">{{ a.user.email|default:"—" }}</div>
+
+                  <div class="p-meta">
+                    {% if a.user.index_number %}
+                      <span class="mono">{{ a.user.index_number }}</span>
+                    {% endif %}
+                  </div>
+
+                  <div class="p-meta">
+                    {% if a.user.department %}
+                      <span class="p-dept">{{ a.user.get_department_display }}</span>
+                    {% endif %}
+
+                    {% if a.user.level %}
+                      <span class="p-lvl">Level {{ a.user.level }}</span>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <td>
+                  <span class="code">{{ a.referral_code }}</span>
+                </td>
+
+                <td>
+                  {% if a.has_momo_details %}
+                    <strong>{{ a.momo_name }}</strong><br>
+                    <span class="mono">{{ a.momo_number }}</span><br>
+                    <span class="mono">{{ a.get_momo_provider_display|default:"—" }}</span>
+                  {% else %}
+                    <span style="color:#dc2626;font-size:12px;font-weight:700;">
+                      Not set
+                    </span>
+                  {% endif %}
+                </td>
+
+                <td class="stat">{{ row.referral_count }}</td>
+
+                <td class="stat {% if row.subscribed_count %}stat-ok{% endif %}">
+                  {{ row.subscribed_count }}
+                </td>
+
+                <td class="stat">
+                  ₵{{ a.total_earnings|floatformat:2 }}
+                </td>
+
+                <td class="stat">
+                  ₵{{ a.total_paid_out|floatformat:2 }}
+                </td>
+
+                <td class="stat {% if a.pending_payout %}stat-warn{% endif %}">
+                  ₵{{ a.pending_payout|floatformat:2 }}
+
+                  {% if a.pending_payout > 0 %}
+                    <br>
+                    <button
+                      type="button"
+                      class="btn-pay"
+                      data-amb-id="{{ a.pk }}"
+                      data-amb-name="{{ a.user.get_username }}"
+                      data-pending="{{ a.pending_payout|floatformat:2 }}"
+                      data-momo-num="{{ a.momo_number|default:'Not set' }}"
+                      data-momo-name="{{ a.momo_name|default:'' }}">
+                      💸 Pay
+                    </button>
+                  {% endif %}
+                </td>
+
+                <td class="mono">{{ a.created_at|date:"d M Y" }}</td>
+              </tr>
+
+              <tr>
+                <td colspan="9" style="padding:0;background:#fafcfb;border-bottom:1px solid #e5e7eb;">
+
+                  <details class="adm-expand">
+                    <summary>
+                      👥 View {{ row.referral_count }} referred user{{ row.referral_count|pluralize }}
+                      &nbsp;·&nbsp; {{ row.subscribed_count }} subscribed
+                    </summary>
+
+                    {% if row.referrals %}
+                      <div class="tbl-wrap">
+                        <table class="ref-sublist">
+                          <thead>
+                            <tr>
+                              <th>User</th>
+                              <th>Index</th>
+                              <th>Department</th>
+                              <th>Level</th>
+                              <th>Joined</th>
+                              <th>Status</th>
+                              <th>Subscribed Since</th>
+                              <th>Code Used</th>
+                            </tr>
+                          </thead>
+
+                          <tbody>
+                            {% for r in row.referrals %}
+                              <tr>
+                                <td class="profile-cell">
+                                  <div class="p-name">{{ r.referred_user.get_username }}</div>
+
+                                  {% if r.referred_user.get_full_name %}
+                                    <div class="p-sub">{{ r.referred_user.get_full_name }}</div>
+                                  {% endif %}
+
+                                  <div class="p-sub">{{ r.referred_user.email|default:"—" }}</div>
+                                </td>
+
+                                <td class="mono">
+                                  {{ r.referred_user.index_number|default:"—" }}
+                                </td>
+
+                                <td>
+                                  {% if r.referred_user.department %}
+                                    <span class="p-dept">{{ r.referred_user.get_department_display }}</span>
+                                  {% else %}
+                                    —
+                                  {% endif %}
+                                </td>
+
+                                <td>
+                                  {% if r.referred_user.level %}
+                                    <span class="p-lvl">Level {{ r.referred_user.level }}</span>
+                                  {% else %}
+                                    —
+                                  {% endif %}
+                                </td>
+
+                                <td>{{ r.created_at|date:"d M Y" }}</td>
+
+                                <td>
+                                  {% if r.is_subscribed %}
+                                    <span class="badge-sub">✓ Subscribed</span>
+                                  {% else %}
+                                    <span class="badge-nosub">Not yet</span>
+                                  {% endif %}
+                                </td>
+
+                                <td>
+                                  {% if r.first_subscribed_at %}
+                                    {{ r.first_subscribed_at|date:"d M Y" }}
+                                  {% else %}
+                                    —
+                                  {% endif %}
+                                </td>
+
+                                <td class="mono">{{ r.referral_code_used }}</td>
+                              </tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    {% else %}
+                      <div class="ref-empty">
+                        No referred users yet. Share your referral code to start earning.
+                      </div>
+                    {% endif %}
+                  </details>
+
+                  <details class="adm-expand" style="border-top:1px solid #e5e7eb;">
+                    <summary>
+                      💸 Payout history — {{ row.payout_count }} payout{{ row.payout_count|pluralize }}
+                      · ₵{{ a.total_paid_out|floatformat:2 }} paid out total
+                    </summary>
+
+                    {% if row.payouts %}
+                      <div class="tbl-wrap">
+                        <table class="ref-sublist">
+                          <thead>
+                            <tr>
+                              <th>Date Paid</th>
+                              <th>Amount</th>
+                              <th>MoMo Snapshot</th>
+                              <th>Status</th>
+                              <th>Paid By</th>
+                              <th>Note / Reference</th>
+                            </tr>
+                          </thead>
+
+                          <tbody>
+                            {% for p in row.payouts %}
+                              <tr>
+                                <td>{{ p.paid_at|date:"d M Y H:i"|default:"—" }}</td>
+
+                                <td class="stat">
+                                  ₵{{ p.amount|floatformat:2 }}
+                                </td>
+
+                                <td>
+                                  {{ p.momo_name_snapshot|default:"—" }}<br>
+                                  <span class="mono">{{ p.momo_number_snapshot|default:"—" }}</span>
+                                </td>
+
+                                <td>
+                                  <span class="badge-paid">{{ p.get_status_display }}</span>
+                                </td>
+
+                                <td class="mono">
+                                  {{ p.paid_by.get_username|default:"—" }}
+                                </td>
+
+                                <td class="mono">{{ p.note|default:"—" }}</td>
+                              </tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    {% else %}
+                      <div class="ref-empty">
+                        No payouts recorded yet for this ambassador.
+                      </div>
+                    {% endif %}
+                  </details>
+
+                </td>
+              </tr>
+
+              {% endwith %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
+
   {% else %}
-    <div class="empty">
-      No ambassadors yet.<br>
-      <span style="font-size:0.85rem;">Mark users from the <a href="{% url 'admin_all_users' %}" style="color:#047857;text-decoration:underline;">All Users</a> page.</span>
+    <div class="adm-panel">
+      <div class="empty">
+        <div class="empty-icon">👥</div>
+        <strong>No ambassadors yet</strong>
+        <p style="font-size:13px;margin:0 0 12px;">
+          There are currently no users registered as ambassadors.
+        </p>
+        <a href="{% url 'admin_all_users' %}">Go to All Users</a>
+        to mark users as ambassadors.
+      </div>
     </div>
   {% endif %}
+
 </div>
 
 <!-- Payout modal -->
@@ -254,29 +880,65 @@
 
 <div class="modal-backdrop" id="pay-modal" role="dialog" aria-modal="true">
   <div class="modal">
-    <h2>💸 Record a payout</h2>
-    <div class="modal-sub" id="pay-modal-subtitle">Sending money to…</div>
+
+    <div class="modal-top">
+      <div class="modal-icon">💸</div>
+      <div>
+        <h2>Record a Payout</h2>
+        <div class="modal-sub" id="pay-modal-subtitle">
+          Sending money to…
+        </div>
+      </div>
+    </div>
 
     <div class="momo-box">
-      <div>Send via MoMo to:</div>
+      <div>Send via Mobile Money to:</div>
       <strong id="pay-momo-num">—</strong>
-      <div id="pay-momo-name" style="font-size:0.82rem;margin-top:0.2rem;"></div>
+      <div id="pay-momo-name" style="font-size:12px;margin-top:5px;"></div>
     </div>
 
     <label for="pay-amount">Amount (₵)</label>
-    <input type="number" id="pay-amount" name="amount" step="0.01" min="0.01" required form="pay-form">
-    <div class="hint" id="pay-amount-hint">Enter the amount you actually sent. Full pending amount pre-filled.</div>
+    <input
+      type="number"
+      id="pay-amount"
+      name="amount"
+      step="0.01"
+      min="0.01"
+      required
+      form="pay-form">
+
+    <div class="hint" id="pay-amount-hint">
+      Enter the amount you actually sent. Full pending amount pre-filled.
+    </div>
 
     <label for="pay-reference">MoMo transaction reference (optional)</label>
-    <input type="text" id="pay-reference" name="reference" maxlength="100" placeholder="e.g. MP241123.1401.A12345" form="pay-form">
+    <input
+      type="text"
+      id="pay-reference"
+      name="reference"
+      maxlength="100"
+      placeholder="e.g. MP241123.1401.A12345"
+      form="pay-form">
 
     <label for="pay-note">Internal note (optional)</label>
-    <textarea id="pay-note" name="note" rows="2" maxlength="400" placeholder="Any note for the record…" form="pay-form"></textarea>
+    <textarea
+      id="pay-note"
+      name="note"
+      rows="2"
+      maxlength="400"
+      placeholder="Any note for the record…"
+      form="pay-form"></textarea>
 
     <div class="modal-actions">
-      <button type="button" class="btn-secondary" id="pay-cancel">Cancel</button>
-      <button type="submit" class="btn-primary" form="pay-form" id="pay-submit">✓ Mark as paid</button>
+      <button type="button" class="btn-secondary" id="pay-cancel">
+        Cancel
+      </button>
+
+      <button type="submit" class="btn-primary" form="pay-form" id="pay-submit">
+        ✓ Mark as Paid
+      </button>
     </div>
+
   </div>
 </div>
 
@@ -305,8 +967,10 @@
     amountInput.value = pending.toFixed(2);
     amountInput.max   = pending.toFixed(2);
     amountHint.textContent = 'Can enter less than ₵' + pending.toFixed(2) + ' for partial payouts.';
+
     document.getElementById('pay-reference').value = '';
     document.getElementById('pay-note').value = '';
+
     modal.classList.add('active');
     setTimeout(() => amountInput.focus(), 40);
   }
@@ -316,7 +980,11 @@
   });
 
   btnCancel.addEventListener('click', () => modal.classList.remove('active'));
-  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('active'); });
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) modal.classList.remove('active');
+  });
+
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && modal.classList.contains('active')) {
       modal.classList.remove('active');
@@ -326,17 +994,23 @@
   form.addEventListener('submit', e => {
     const amount = parseFloat(amountInput.value || '0');
     const max    = parseFloat(amountInput.max || '0');
+
     if (isNaN(amount) || amount <= 0) {
       e.preventDefault();
       alert('Enter a valid amount.');
       return;
     }
+
     if (amount > max) {
       e.preventDefault();
       alert('Amount cannot exceed the pending balance of ₵' + max.toFixed(2) + '.');
       return;
     }
-    if (!confirm('Mark ₵' + amount.toFixed(2) + ' as paid to ' + momoNum.textContent + '?\n\nThis creates a permanent payout record and reduces the pending balance.')) {
+
+    if (!confirm(
+      'Mark ₵' + amount.toFixed(2) + ' as paid to ' + momoNum.textContent +
+      '?\n\nThis creates a permanent payout record and reduces the pending balance.'
+    )) {
       e.preventDefault();
     }
   });

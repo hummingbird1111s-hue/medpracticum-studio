@@ -1,33 +1,299 @@
- {% extends 'base.html' %}
+
+{% extends 'base.html' %}
+
 {% block title %}Log in · MedPracticum Studio{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
-  <h1 class="text-2xl font-bold mb-1">Welcome back</h1>
-  <p class="text-sm text-gray-600 mb-1">Log in to continue your practicum log.</p>
-  <p class="text-xs text-gray-500 mb-6">
-    Sign in with your
-    <strong class="font-semibold text-gray-700">username</strong>,
-    <strong class="font-semibold text-gray-700">email</strong>, or
-    <strong class="font-semibold text-gray-700">phone number</strong>.
-  </p>
 
-  <form method="post">
-    {% csrf_token %}
-    {% include 'partials/form_fields.html' %}
-    <button type="submit" class="w-full mt-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5 transition-colors">
-      Log in
-    </button>
-  </form>
+<style>
+#mp-login {
+    --green: #087f5b;
+    --green-dark: #065f46;
+    --text: #172b25;
+    --muted: #718078;
+    --border: #e5ece8;
 
-  <p class="text-sm text-center mt-3 text-gray-600">
-    <a href="{% url 'password_reset_request' %}" class="text-emerald-700 font-medium underline hover:text-emerald-900">
-      Forgot your password?
-    </a>
-  </p>
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 35px 16px;
+}
 
-  <p class="text-sm text-center mt-2 text-gray-600">
-    New here? <a href="{% url 'register' %}" class="text-emerald-700 font-medium underline hover:text-emerald-900">Create an account</a>
-  </p>
+#mp-login * {
+    box-sizing: border-box;
+}
+
+#mp-login .login-card {
+    width: 100%;
+    max-width: 445px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 34px;
+    box-shadow: 0 12px 40px rgba(20, 55, 38, .07);
+}
+
+#mp-login .login-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 27px;
+}
+
+#mp-login .brand-icon {
+    width: 48px;
+    height: 48px;
+    background: #e8f7f0;
+    color: var(--green);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+}
+
+#mp-login .brand-name {
+    font-size: 15px;
+    font-weight: 850;
+    color: var(--text);
+    letter-spacing: -.3px;
+}
+
+#mp-login .brand-caption {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+#mp-login .login-eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 850;
+    color: var(--green);
+    margin-bottom: 9px;
+}
+
+#mp-login h1 {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1.2;
+    color: var(--text);
+    margin: 0 0 9px;
+}
+
+#mp-login .login-description {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    margin: 0 0 8px;
+}
+
+#mp-login .login-methods {
+    background: #f5faf7;
+    border: 1px solid #e2eee6;
+    border-radius: 11px;
+    padding: 12px 14px;
+    margin: 18px 0 23px;
+    color: #52675b;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+#mp-login .login-methods strong {
+    color: var(--green-dark);
+    font-weight: 800;
+}
+
+#mp-login form {
+    margin: 0;
+}
+
+#mp-login form p {
+    margin-bottom: 16px;
+}
+
+#mp-login form label {
+    display: block;
+    color: #344a3e;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 7px;
+}
+
+#mp-login form input,
+#mp-login form select,
+#mp-login form textarea {
+    display: block;
+    width: 100%;
+    min-height: 45px;
+    border: 1px solid #dce6df;
+    background: #fff;
+    border-radius: 10px;
+    padding: 11px 13px;
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+#mp-login form input:focus,
+#mp-login form select:focus,
+#mp-login form textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(8,127,91,.09);
+}
+
+#mp-login form input::placeholder {
+    color: #a0aaa3;
+}
+
+#mp-login form .errorlist {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 0;
+    color: #c0392b;
+    font-size: 11px;
+}
+
+#mp-login .login-submit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    border: 0;
+    border-radius: 11px;
+    background: var(--green);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 850;
+    padding: 14px;
+    margin-top: 7px;
+    cursor: pointer;
+    transition: background .2s, transform .2s;
+}
+
+#mp-login .login-submit:hover {
+    background: var(--green-dark);
+    transform: translateY(-1px);
+}
+
+#mp-login .login-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 23px 0;
+}
+
+#mp-login .login-links {
+    display: grid;
+    gap: 13px;
+    text-align: center;
+}
+
+#mp-login .login-links p {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 0;
+}
+
+#mp-login .login-links a {
+    color: var(--green);
+    font-weight: 800;
+    text-decoration: none;
+}
+
+#mp-login .login-links a:hover {
+    color: var(--green-dark);
+    text-decoration: underline;
+}
+
+#mp-login .login-footer {
+    text-align: center;
+    color: #98a49c;
+    font-size: 10px;
+    margin-top: 25px;
+}
+
+@media (max-width: 480px) {
+    #mp-login {
+        padding: 20px 10px;
+        min-height: 70vh;
+    }
+
+    #mp-login .login-card {
+        padding: 25px 19px;
+        border-radius: 17px;
+    }
+
+    #mp-login h1 {
+        font-size: 27px;
+    }
+}
+</style>
+
+<div id="mp-login">
+
+    <div class="login-card">
+
+        <div class="login-brand">
+            <div class="brand-icon">📚</div>
+            <div>
+                <div class="brand-name">MedPracticum Studio</div>
+                <div class="brand-caption">Your practicum companion</div>
+            </div>
+        </div>
+
+        <div class="login-eyebrow">Welcome back</div>
+
+        <h1>Sign in to your account</h1>
+
+        <p class="login-description">
+            Continue your practicum journey. Log in to access your
+            reports, presentations and practicum activities.
+        </p>
+
+        <div class="login-methods">
+            Sign in using your
+            <strong>username</strong>,
+            <strong>email address</strong>, or
+            <strong>phone number</strong>.
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {% include 'partials/form_fields.html' %}
+
+            <button type="submit" class="login-submit">
+                Log in to MedPracticum <span style="margin-left:8px;">→</span>
+            </button>
+        </form>
+
+        <div class="login-divider"></div>
+
+        <div class="login-links">
+
+            <p>
+                <a href="{% url 'password_reset_request' %}">
+                    Forgot your password?
+                </a>
+            </p>
+
+            <p>
+                New to MedPracticum Studio?
+                <a href="{% url 'register' %}">Create an account</a>
+            </p>
+
+        </div>
+
+        <div class="login-footer">
+            MedPracticum Studio · Learn, document and grow.
+        </div>
+
+    </div>
+
 </div>
+
 {% endblock %}

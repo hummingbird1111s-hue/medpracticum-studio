@@ -576,6 +576,8 @@
     opacity: 1;
     transition: opacity 0.28s ease-in-out;
   }
+  /* Smaller captions so they don't wrap and get clipped on phones */
+  #mp-tour-video::cue { font-size: 15px; line-height: 1.3; }
 
   #mp-tour-loading {
     position: absolute;
@@ -2041,6 +2043,12 @@
   var fromSidebar = wantsTour;   /* true only for the page load that came from the sidebar */
 
   if (wantsTour) {
+    /* Tell the PWA-escape script at the bottom of this page not to redirect.
+       Must be set BEFORE the URL is cleaned: that script reads ?tour=1 from
+       the address bar and would otherwise find it gone and bounce the user
+       to the dashboard. */
+    document.body.setAttribute('data-mp-tour-active', '1');
+
     /* Remove ?tour=1 from the address bar so a refresh does not re-open the tour */
     try {
       var cleanUrl = window.location.pathname + window.location.hash;

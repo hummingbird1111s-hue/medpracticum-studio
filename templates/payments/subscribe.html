@@ -1,1183 +1,1411 @@
+
 {% extends 'base.html' %}
+{% load static %}
 
 {% block title %}Subscribe · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
-  /* ============================================================
-     Subscription page styles — scoped to #subscribe-page so the
-     rest of the app is untouched.
-     ============================================================ */
-  #subscribe-page {
-    color: #1f2937;
-    color-scheme: light;
-  }
-  #subscribe-page,
-  #subscribe-page * {
+#subscribe-page {
+    --mp-green: #087f5b;
+    --mp-green-dark: #065f46;
+    --mp-green-light: #e8f7f0;
+    --mp-text: #172b25;
+    --mp-muted: #718078;
+    --mp-border: #e5ece8;
+    --mp-bg: #f6f9f7;
+    color: var(--mp-text);
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 18px 55px;
+}
+
+#subscribe-page * {
     box-sizing: border-box;
-  }
+}
 
-  /* Initial hidden state, set from the server via a class (no template
-     tags in attribute-name position). JS overrides it with inline
-     style.display when it needs to show/hide a section. */
-  #subscribe-page .mp-is-hidden {
-    display: none;
-  }
+#subscribe-page .mp-header {
+    margin-bottom: 26px;
+}
 
-  #subscribe-page .subscribe-heading,
-  #subscribe-page .subscribe-card-title {
-    color: #111827 !important;
-  }
-  #subscribe-page .subscribe-muted { color: #4b5563 !important; }
-
-  #subscribe-page .subscribe-emerald-surface { background-color: #ecfdf5 !important; }
-  #subscribe-page .subscribe-amber-surface   { background-color: #fffbeb !important; }
-
-  #subscribe-page .subscribe-primary-button {
-    background-color: #047857 !important;
-    color: #ffffff !important;
-  }
-  #subscribe-page .subscribe-primary-button:hover { background-color: #065f46 !important; }
-
-  #subscribe-page .subscribe-secondary-button {
-    background-color: #ffffff !important;
-    color: #065f46 !important;
-    border: 1px solid #a7f3d0 !important;
-  }
-  #subscribe-page .subscribe-secondary-button:hover { background-color: #ecfdf5 !important; }
-
-  #subscribe-page a:focus-visible,
-  #subscribe-page button:focus-visible {
-    outline: 3px solid #0f766e;
-    outline-offset: 3px;
-  }
-
-  /* ============================================================
-     Plan picker — two large radio cards
-     ============================================================ */
-  .mp-plan-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  @media (min-width: 640px) {
-    .mp-plan-grid { grid-template-columns: 1fr 1fr; }
-  }
-
-  .mp-plan-card {
-    position: relative;
-    display: block;
-    border: 2px solid #e5e7eb;
-    border-radius: 16px;
-    padding: 20px;
-    cursor: pointer;
-    background: #ffffff;
-    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
-  }
-  .mp-plan-card:hover {
-    border-color: #10b981;
-    box-shadow: 0 4px 14px rgba(5,150,105,0.08);
-  }
-  .mp-plan-card input[type="radio"] {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .mp-plan-card.is-selected {
-    border-color: #059669;
-    box-shadow: 0 0 0 4px rgba(5,150,105,0.15);
-    background: #f0fdf4;
-  }
-  .mp-plan-card__badge {
-    display: inline-block;
-    font-size: 10px;
+#subscribe-page .mp-eyebrow {
+    color: var(--mp-green);
+    font-size: 12px;
     font-weight: 800;
-    letter-spacing: .06em;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: #fef3c7;
-    color: #92400e;
-    margin-bottom: 10px;
-  }
-  .mp-plan-card__badge--single {
-    background: #d1fae5;
-    color: #065f46;
-  }
-  .mp-plan-card__badge--discount {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: #dcfce7;
-    color: #166534;
-    margin-bottom: 10px;
-  }
-  .mp-plan-card__name {
+    margin-bottom: 9px;
+}
+
+#subscribe-page .mp-header h1 {
+    font-size: clamp(27px, 4vw, 36px);
+    font-weight: 850;
+    letter-spacing: -1.2px;
+    margin: 0 0 9px;
+}
+
+#subscribe-page .mp-header p {
+    color: var(--mp-muted);
     font-size: 15px;
-    font-weight: 700;
-    color: #111827;
-    margin: 0 0 6px;
-  }
-  .mp-plan-card__price {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    margin: 0 0 10px;
-  }
-  .mp-plan-card__currency {
-    font-size: 16px;
-    font-weight: 700;
-    color: #047857;
-  }
-  .mp-plan-card__amount {
-    font-size: 34px;
-    font-weight: 900;
-    color: #047857;
-    line-height: 1;
-  }
-  .mp-plan-card__old-price {
-    font-size: 16px;
-    font-weight: 600;
-    color: #9ca3af;
-    text-decoration: line-through;
-    margin-left: 8px;
-  }
-  .mp-plan-card__desc {
-    font-size: 12.5px;
-    color: #4b5563;
-    line-height: 1.55;
+    line-height: 1.7;
+    max-width: 680px;
     margin: 0;
-  }
-  .mp-plan-card__check {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 2px solid #d1d5db;
-    background: #ffffff;
+}
+
+#subscribe-page .mp-card {
+    background: #fff;
+    border: 1px solid var(--mp-border);
+    border-radius: 19px;
+    padding: 23px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 22px rgba(22, 55, 40, .045);
+}
+
+#subscribe-page .mp-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 17px;
+}
+
+#subscribe-page .mp-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 13px;
+    background: var(--mp-green-light);
+    color: var(--mp-green);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
-    color: transparent;
-    transition: all .15s ease;
-  }
-  .mp-plan-card.is-selected .mp-plan-card__check {
-    background: #059669;
-    border-color: #059669;
-    color: #ffffff;
-  }
-
-  /* ============================================================
-     Ambassador referral discount banner
-     ============================================================ */
-  .mp-discount-banner {
-    background: #ecfdf5;
-    border: 2px solid #6ee7b7;
-    border-radius: 16px;
-    padding: 16px;
-    margin-bottom: 16px;
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .mp-discount-banner__icon {
-    font-size: 26px;
+    font-size: 20px;
     flex-shrink: 0;
-    line-height: 1;
-  }
-  .mp-discount-banner__body {
-    flex: 1;
-    min-width: 0;
-  }
-  .mp-discount-banner__title {
-    margin: 0 0 4px;
-    font-size: 14px;
-    font-weight: 800;
-    color: #065f46;
-  }
-  .mp-discount-banner__text {
-    margin: 0;
-    font-size: 13px;
-    color: #047857;
-    line-height: 1.5;
-  }
-  .mp-discount-note {
-    font-size: 11px;
-    font-weight: 600;
-    color: #065f46;
-    margin-top: 4px;
-    margin-bottom: 0;
-  }
+}
 
-  /* ============================================================
-     MoMo instruction card
-     ============================================================ */
-  .mp-momo-card {
-    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-    border: 1px solid #fcd34d;
-    border-radius: 16px;
+#subscribe-page .mp-card-heading h2 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+}
+
+#subscribe-page .mp-card-heading p {
+    font-size: 13px;
+    color: var(--mp-muted);
+    margin: 4px 0 0;
+}
+
+#subscribe-page .mp-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
     padding: 20px;
-  }
-  .mp-momo-row {
+    border-radius: 16px;
+    margin-bottom: 22px;
+    border: 1px solid transparent;
+}
+
+#subscribe-page .mp-status.success {
+    background: #eaf8f0;
+    border-color: #ccebd8;
+}
+
+#subscribe-page .mp-status.warning {
+    background: #fff8e8;
+    border-color: #f5e4b8;
+}
+
+#subscribe-page .mp-status.info {
+    background: #edf5ff;
+    border-color: #d5e6fb;
+}
+
+#subscribe-page .mp-status-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+#subscribe-page .mp-status h3 {
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0 0 5px;
+}
+
+#subscribe-page .mp-status p {
+    font-size: 13px;
+    line-height: 1.65;
+    color: #56675e;
+    margin: 0;
+}
+
+#subscribe-page .mp-status strong {
+    color: var(--mp-text);
+}
+
+#subscribe-page .mp-status .mp-status-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 12px;
+}
+
+#subscribe-page .mp-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(255,255,255,.8);
+    border: 1px solid rgba(0,0,0,.06);
+    padding: 7px 11px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#subscribe-page .mp-discount-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 19px;
+    background: linear-gradient(120deg, #e8f8ef, #f3fbf6);
+    border: 1px solid #ccebd8;
+    border-radius: 15px;
+    margin-bottom: 22px;
+}
+
+#subscribe-page .mp-discount-banner .mp-discount-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: #d0f0dc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+}
+
+#subscribe-page .mp-discount-banner h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--mp-green-dark);
+}
+
+#subscribe-page .mp-discount-banner p {
+    margin: 0;
+    color: #557263;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#subscribe-page .mp-discount-value {
+    margin-left: auto;
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--mp-green);
+    white-space: nowrap;
+}
+
+#subscribe-page .mp-section-title {
+    margin: 29px 0 14px;
+}
+
+#subscribe-page .mp-section-title h2 {
+    font-size: 20px;
+    font-weight: 850;
+    margin: 0 0 5px;
+}
+
+#subscribe-page .mp-section-title p {
+    color: var(--mp-muted);
+    font-size: 13px;
+    margin: 0;
+}
+
+#subscribe-page .mp-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+#subscribe-page [data-plan-card] {
+    position: relative;
+    border: 2px solid var(--mp-border);
+    border-radius: 18px;
+    padding: 22px;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s, transform .2s;
+    background: #fff;
+    min-width: 0;
+}
+
+#subscribe-page [data-plan-card]:hover {
+    border-color: #9ed8bb;
+    transform: translateY(-2px);
+}
+
+#subscribe-page [data-plan-card].is-selected {
+    border-color: var(--mp-green);
+    box-shadow: 0 0 0 3px rgba(8,127,91,.09);
+    background: #fbfffc;
+}
+
+#subscribe-page .mp-plan-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#subscribe-page .mp-plan-name {
+    font-size: 18px;
+    font-weight: 850;
+    margin: 0 0 6px;
+}
+
+#subscribe-page .mp-plan-description {
+    color: var(--mp-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0;
+}
+
+#subscribe-page .mp-plan-radio {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--mp-green);
+    flex-shrink: 0;
+}
+
+#subscribe-page .mp-plan-price {
+    margin: 22px 0 5px;
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+#subscribe-page .mp-plan-price strong {
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    color: var(--mp-green-dark);
+}
+
+#subscribe-page .mp-plan-price del {
+    font-size: 14px;
+    color: #9aa69f;
+}
+
+#subscribe-page .mp-plan-price span {
+    font-size: 12px;
+    color: var(--mp-muted);
+}
+
+#subscribe-page .mp-plan-features {
+    list-style: none;
+    padding: 0;
+    margin: 17px 0 0;
+    display: grid;
+    gap: 10px;
+}
+
+#subscribe-page .mp-plan-features li {
+    display: flex;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #52645a;
+}
+
+#subscribe-page .mp-plan-features li span {
+    color: var(--mp-green);
+    font-weight: 900;
+}
+
+#subscribe-page .mp-plan-tag {
+    display: inline-block;
+    padding: 5px 9px;
+    background: var(--mp-green-light);
+    color: var(--mp-green-dark);
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    margin-bottom: 13px;
+}
+
+#subscribe-page .mp-payment-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 17px;
+}
+
+#subscribe-page .mp-momo-option {
+    border: 1px solid var(--mp-border);
+    border-radius: 15px;
+    padding: 17px;
+    margin-bottom: 12px;
+    background: #fcfdfc;
+}
+
+#subscribe-page .mp-momo-network {
+    font-size: 11px;
+    font-weight: 850;
+    color: var(--mp-muted);
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    margin-bottom: 7px;
+}
+
+#subscribe-page .mp-momo-number-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px dashed rgba(180,83,9,0.2);
-  }
-  .mp-momo-row:last-child { border-bottom: 0; }
-  .mp-momo-row__label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: #92400e;
-    margin: 0 0 2px;
-  }
-  .mp-momo-row__value {
-    font-size: 15px;
-    font-weight: 800;
-    color: #111827;
-    margin: 0;
-    word-break: break-word;
-  }
-  .mp-momo-row__value code {
-    background: rgba(255,255,255,0.6);
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 15px;
-    font-weight: 800;
-  }
+    gap: 10px;
+}
 
-  /* PHASE 3-ADJ: Copy button for MoMo numbers */
-  .mp-copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    margin-left: 8px;
-    padding: 3px 9px;
-    border: 1px solid #fcd34d;
-    background: rgba(255,255,255,0.75);
-    border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #92400e;
+#subscribe-page .mp-momo-number {
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: .5px;
+}
+
+#subscribe-page .mp-account-name {
+    color: var(--mp-muted);
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+#subscribe-page .mp-copy-btn {
+    border: 1px solid #cfe7da;
+    color: var(--mp-green-dark);
+    background: #eff9f3;
+    padding: 8px 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 800;
     cursor: pointer;
-    transition: all .15s ease;
-    font-family: inherit;
-    vertical-align: middle;
-    -webkit-user-select: none;
-    user-select: none;
-  }
-  .mp-copy-btn:hover {
-    background: #ffffff;
-    border-color: #f59e0b;
-    transform: translateY(-1px);
-  }
-  .mp-copy-btn:active { transform: translateY(0); }
-  .mp-copy-btn.is-copied {
-    background: #10b981;
-    border-color: #10b981;
-    color: #ffffff;
-  }
+    white-space: nowrap;
+}
 
-  /* Two MoMo numbers, stacked */
-  .mp-momo-number-card {
-    background: rgba(255, 255, 255, 0.65);
-    border: 1px solid #fcd34d;
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-  }
-  .mp-momo-number-card:last-child { margin-bottom: 0; }
-  .mp-momo-number-card__network {
+#subscribe-page .mp-copy-btn:hover {
+    background: #dff3e7;
+}
+
+#subscribe-page .mp-instructions {
+    background: #f6faf7;
+    border: 1px solid var(--mp-border);
+    border-radius: 14px;
+    padding: 16px;
+}
+
+#subscribe-page .mp-instructions h3 {
+    font-size: 14px;
+    font-weight: 850;
+    margin: 0 0 12px;
+}
+
+#subscribe-page .mp-instructions ol {
+    padding-left: 19px;
+    margin: 0;
+    color: #586a60;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+#subscribe-page .mp-amount-box {
+    background: #eaf8f0;
+    border: 1px solid #ccebd8;
+    padding: 15px;
+    border-radius: 13px;
+    margin: 17px 0;
+}
+
+#subscribe-page .mp-amount-box small {
+    display: block;
     font-size: 11px;
     font-weight: 800;
+    color: #557263;
     text-transform: uppercase;
-    letter-spacing: .06em;
-    color: #92400e;
-    margin: 0 0 6px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+    letter-spacing: .6px;
+    margin-bottom: 5px;
+}
 
-  /* ============================================================
-     Reference input
-     ============================================================ */
-  .mp-ref-input {
+#subscribe-page #mp-amount-to-send {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--mp-green-dark);
+}
+
+#subscribe-page .mp-field {
+    margin-top: 17px;
+}
+
+#subscribe-page .mp-field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+#subscribe-page .mp-field input {
+    display: block;
     width: 100%;
-    padding: 12px 14px;
-    border: 2px solid #d1d5db;
-    border-radius: 10px;
-    font-size: 15px;
-    color: #111827;
-    background: #ffffff;
-    transition: border-color .15s ease, box-shadow .15s ease;
-    font-family: inherit;
-  }
-  .mp-ref-input:focus {
+    border: 1px solid #dce6df;
+    border-radius: 11px;
+    padding: 14px;
+    font-size: 14px;
     outline: none;
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5,150,105,0.15);
-  }
-  .mp-ref-input.is-invalid {
-    border-color: #dc2626;
-    box-shadow: 0 0 0 3px rgba(220,38,38,0.15);
-  }
+    background: #fff;
+    color: var(--mp-text);
+    transition: border-color .2s, box-shadow .2s;
+}
 
-  /* ============================================================
-     Awaiting verification card
-     ============================================================ */
-  .mp-awaiting-card {
-    background: #ecfdf5;
-    border: 2px solid #6ee7b7;
-    border-radius: 20px;
-    padding: 24px;
-    text-align: center;
-  }
-  .mp-awaiting-icon {
+#subscribe-page .mp-field input:focus {
+    border-color: var(--mp-green);
+    box-shadow: 0 0 0 3px rgba(8,127,91,.09);
+}
+
+#subscribe-page .mp-hint {
+    color: var(--mp-muted);
+    font-size: 11px;
+    line-height: 1.6;
+    margin-top: 7px;
+}
+
+#subscribe-page .mp-primary-btn {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 0;
+    background: var(--mp-green);
+    color: #fff;
+    padding: 15px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 850;
+    cursor: pointer;
+    transition: background .2s, transform .2s;
+    margin-top: 17px;
+}
+
+#subscribe-page .mp-primary-btn:hover {
+    background: var(--mp-green-dark);
+    transform: translateY(-1px);
+}
+
+#subscribe-page .mp-secondary-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    background: #d1fae5;
-    font-size: 36px;
-    margin-bottom: 14px;
-    animation: mpPulseA 2s ease-out infinite;
-  }
-  @keyframes mpPulseA {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.06); }
-  }
-  .mp-awaiting-summary {
-    background: #ffffff;
-    border: 1px solid #d1fae5;
-    border-radius: 12px;
-    padding: 14px 16px;
-    text-align: left;
-    max-width: 380px;
-    margin: 18px auto 0;
-    font-size: 13px;
-  }
-  .mp-awaiting-summary dt {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: #6b7280;
-    margin-top: 10px;
-  }
-  .mp-awaiting-summary dt:first-child { margin-top: 0; }
-  .mp-awaiting-summary dd {
-    margin: 2px 0 0;
-    color: #111827;
-    font-weight: 600;
-    word-break: break-word;
-  }
-
-  /* PHASE 3-ADJ: Refund policy card */
-  .mp-refund-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 16px;
-    padding: 20px;
-  }
-  .mp-refund-card h3 {
-    font-size: 14px;
+    gap: 8px;
+    padding: 11px 15px;
+    border: 1px solid var(--mp-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--mp-text);
+    font-size: 12px;
     font-weight: 800;
-    color: #111827;
-    margin: 0 0 10px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#subscribe-page .mp-secondary-btn:hover {
+    background: #f6faf7;
+}
+
+#subscribe-page .mp-awaiting {
+    background: #fff;
+    border: 1px solid #f0dfb7;
+    border-radius: 18px;
+    padding: 23px;
+    margin-top: 20px;
+    box-shadow: 0 5px 22px rgba(22,55,40,.04);
+}
+
+#subscribe-page .mp-awaiting-heading {
+    display: flex;
+    gap: 13px;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+#subscribe-page .mp-awaiting-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
-    gap: 8px;
-  }
-  .mp-refund-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    font-size: 13px;
-    color: #4b5563;
-    line-height: 1.65;
-  }
-  .mp-refund-list li {
-    padding-left: 22px;
-    position: relative;
-    margin-bottom: 7px;
-  }
-  .mp-refund-list li::before {
-    content: '•';
-    position: absolute;
-    left: 8px;
-    color: #059669;
-    font-weight: 900;
-  }
+    justify-content: center;
+    background: #fff4d9;
+    font-size: 22px;
+}
 
-  @media (max-width: 480px) {
-    #subscribe-page .subscribe-page-title {
-      font-size: 1.65rem;
-      line-height: 1.2;
+#subscribe-page .mp-awaiting h2 {
+    font-size: 18px;
+    font-weight: 850;
+    margin: 0 0 4px;
+}
+
+#subscribe-page .mp-awaiting-heading p {
+    font-size: 12px;
+    color: var(--mp-muted);
+    margin: 0;
+}
+
+#subscribe-page .mp-awaiting-details {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 10px;
+    margin: 17px 0;
+}
+
+#subscribe-page .mp-awaiting-detail {
+    background: #fafbf9;
+    border: 1px solid var(--mp-border);
+    border-radius: 11px;
+    padding: 12px;
+    min-width: 0;
+}
+
+#subscribe-page .mp-awaiting-detail small {
+    display: block;
+    color: var(--mp-muted);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-bottom: 6px;
+}
+
+#subscribe-page .mp-awaiting-detail strong {
+    display: block;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+#subscribe-page .mp-awaiting-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+#subscribe-page .mp-policy {
+    background: #f7f9f8;
+    border: 1px solid var(--mp-border);
+    border-radius: 15px;
+    padding: 18px;
+    margin-top: 22px;
+}
+
+#subscribe-page .mp-policy h3 {
+    font-size: 14px;
+    font-weight: 850;
+    margin: 0 0 8px;
+}
+
+#subscribe-page .mp-policy p {
+    color: var(--mp-muted);
+    font-size: 12px;
+    line-height: 1.8;
+    margin: 0;
+}
+
+#subscribe-page .mp-bottom-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+#subscribe-page .mp-bottom-links a {
+    text-decoration: none;
+    color: var(--mp-green-dark);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+#subscribe-page .mp-bottom-links a:hover {
+    text-decoration: underline;
+}
+
+#subscribe-page .mp-hidden {
+    display: none !important;
+}
+
+@media (max-width: 720px) {
+    #subscribe-page {
+        padding: 17px 12px 40px;
     }
-  }
+
+    #subscribe-page .mp-card {
+        padding: 17px;
+        border-radius: 16px;
+    }
+
+    #subscribe-page .mp-plan-grid,
+    #subscribe-page .mp-payment-layout {
+        grid-template-columns: 1fr;
+    }
+
+    #subscribe-page .mp-awaiting-details {
+        grid-template-columns: 1fr;
+    }
+
+    #subscribe-page .mp-discount-banner {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    #subscribe-page .mp-discount-value {
+        margin-left: 58px;
+    }
+
+    #subscribe-page .mp-plan-price strong {
+        font-size: 31px;
+    }
+}
+
+@media (max-width: 380px) {
+    #subscribe-page .mp-momo-number {
+        font-size: 17px;
+    }
+
+    #subscribe-page .mp-copy-btn {
+        padding: 7px 9px;
+    }
+
+    #subscribe-page .mp-status {
+        padding: 15px;
+    }
+}
 </style>
 
-<div id="subscribe-page" class="max-w-3xl mx-auto space-y-6">
+<div id="subscribe-page">
 
-  <!-- HEADER -->
-  <div class="text-center mt-4">
-    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mb-4 shadow-sm text-3xl">
-      ✨
-    </div>
-    <h1 class="subscribe-heading subscribe-page-title text-3xl font-bold text-gray-900 mb-2">
-      Unlock Your Full Potential
-    </h1>
-    <p class="subscribe-muted text-sm text-gray-700 max-w-2xl mx-auto">
-      Unlimited daily logs, AI-drafted reports, and PowerPoint decks —
-      for your whole practicum. Pay once, use it all.
-    </p>
-  </div>
-
-  {% if subscribed %}
-
-  {# STATE A — ACTIVE SUBSCRIPTION #}
-  <div class="subscribe-emerald-surface bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-6 text-center shadow-sm">
-    <div class="text-4xl mb-3">✅</div>
-    <h2 class="text-xl font-bold text-emerald-900 mb-2">
-      You're all set!
-    </h2>
-
-    <p class="text-sm text-emerald-800 mb-1">
-      Your subscription is active
-      {% if subscription.expires_at %}
-        until <strong>{{ subscription.expires_at|date:"j F Y" }}</strong>
-      {% endif %}.
-    </p>
-
-    {% if subscription_plan == 'double' %}
-      <p class="text-xs text-emerald-700 mt-2 inline-block bg-emerald-100 px-3 py-1 rounded-full font-semibold">
-        ⭐ Both Practicum Periods plan
-      </p>
-    {% elif subscription_plan == 'single' %}
-      <p class="text-xs text-emerald-700 mt-2 inline-block bg-emerald-100 px-3 py-1 rounded-full font-semibold">
-        Single Practicum Period plan
-      </p>
-    {% endif %}
-
-    {% if days_remaining == 0 %}
-    <div class="bg-amber-100 border border-amber-300 rounded-lg px-3 py-2 mb-3 mt-3 text-sm text-amber-900 inline-block">
-      ⏰ Your subscription expires <strong>today</strong>. Renew to keep access.
-    </div>
-    {% elif days_remaining <= 7 and days_remaining %}
-    <div class="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3 mt-3 text-sm text-amber-900 inline-block">
-      ⏰ Only <strong>{{ days_remaining }} day{{ days_remaining|pluralize }}</strong> remaining.
-    </div>
-    {% endif %}
-
-    {% if subscription.last_reference %}
-    <p class="text-xs text-emerald-700 mb-4">
-      Last reference:
-      <code class="bg-emerald-100 px-1.5 py-0.5 rounded">{{ subscription.last_reference }}</code>
-    </p>
-    {% endif %}
-
-    <div class="flex flex-wrap justify-center gap-3 mt-4">
-      <a href="{% url 'report_options' %}"
-         class="subscribe-primary-button bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-5 py-2.5 text-sm shadow-sm transition-colors">
-        Build a Report →
-      </a>
-      <a href="{% url 'pptx_options' %}"
-         class="subscribe-secondary-button bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 font-semibold rounded-lg px-5 py-2.5 text-sm shadow-sm transition-colors">
-        Build a Presentation →
-      </a>
-    </div>
-  </div>
-
-  {% elif partially_subscribed %}
-
-  {# STATE B — PARTIALLY SUBSCRIBED (paid, waiting for next period) #}
-  <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-6 shadow-sm">
-    <div class="flex items-start gap-4">
-      <div class="text-4xl flex-shrink-0">🌱</div>
-      <div class="flex-1 min-w-0">
-        <h2 class="text-lg font-bold text-blue-900 mb-2">
-          You're covered for your next practicum
-        </h2>
-        <p class="text-sm text-blue-800 mb-3">
-          You paid for the <strong>Both Practicum Periods</strong> plan.
-          The first period is complete — once you start your next attachment,
-          the admin team will activate access. No new payment needed.
+    <div class="mp-header">
+        <div class="mp-eyebrow">MedPracticum Studio · Membership</div>
+        <h1>Your Subscription</h1>
+        <p>
+            Choose a subscription plan to unlock your practicum report and
+            presentation tools. Secure your access and continue your academic work
+            with confidence.
         </p>
-        {% if subscription and subscription.last_reference %}
-        <p class="text-xs text-blue-700 mb-3">
-          Reference on file:
-          <code class="bg-blue-100 px-1.5 py-0.5 rounded">{{ subscription.last_reference }}</code>
-        </p>
+    </div>
+
+    {% if subscribed %}
+
+        <div class="mp-status success">
+            <div class="mp-status-icon">✓</div>
+            <div>
+                <h3>Your subscription is active</h3>
+                <p>
+                    Your account currently has an active subscription.
+                    You can continue using the features included in your plan.
+                </p>
+                <div class="mp-status-meta">
+                    <span class="mp-meta-pill">
+                        Plan: {{ subscription.get_plan_display|default:subscription_plan|title }}
+                    </span>
+                    <span class="mp-meta-pill">
+                        {{ days_remaining }} day{{ days_remaining|pluralize }} remaining
+                    </span>
+                    {% if subscription.expires_at %}
+                        <span class="mp-meta-pill">
+                            Expires: {{ subscription.expires_at|date:"d M Y" }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="mp-card">
+            <div class="mp-card-heading">
+                <div class="mp-icon">🎓</div>
+                <div>
+                    <h2>You're ready to continue</h2>
+                    <p>Your subscription gives you access to your available tools.</p>
+                </div>
+            </div>
+
+            <div class="mp-bottom-links">
+                <a href="{% url 'report_options' %}">Open report tools →</a>
+                <a href="{% url 'pptx_options' %}">Open presentation tools →</a>
+                <a href="{% url 'start_attachment' %}">Manage practicum →</a>
+            </div>
+        </div>
+
+    {% elif partially_subscribed %}
+
+        <div class="mp-status info">
+            <div class="mp-status-icon">✓</div>
+            <div>
+                <h3>Your next practicum period is covered</h3>
+                <p>
+                    Your subscription includes coverage for your next practicum
+                    period. You do not need to submit another payment for this
+                    existing coverage.
+                </p>
+            </div>
+        </div>
+
+        <div class="mp-card">
+            <div class="mp-card-heading">
+                <div class="mp-icon">📚</div>
+                <div>
+                    <h2>Continue your practicum</h2>
+                    <p>Access your available academic tools.</p>
+                </div>
+            </div>
+
+            <div class="mp-bottom-links">
+                <a href="{% url 'report_options' %}">Report tools →</a>
+                <a href="{% url 'pptx_options' %}">Presentation tools →</a>
+                <a href="{% url 'start_attachment' %}">Manage practicum →</a>
+            </div>
+        </div>
+
+    {% else %}
+
+        {% if payment_pending %}
+            <div class="mp-status warning">
+                <div class="mp-status-icon">⌛</div>
+                <div>
+                    <h3>Payment awaiting verification</h3>
+                    <p>
+                        Your payment reference has been received. Our team will
+                        verify your payment and update your subscription.
+                        You do not need to submit the same payment again.
+                    </p>
+                </div>
+            </div>
         {% endif %}
-        <div class="flex flex-wrap gap-3 mt-2">
-          <a href="{% url 'start_attachment' %}"
-             class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-            Start your next attachment →
-          </a>
-          <a href="https://wa.me/233533052562" target="_blank" rel="noopener"
-             class="inline-flex items-center gap-2 bg-white border border-blue-300 hover:bg-blue-50 text-blue-800 font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-            Contact Admin
-          </a>
+
+        {% if has_referral_discount %}
+            <div class="mp-discount-banner">
+                <div class="mp-discount-icon">🎁</div>
+                <div>
+                    <h3>Referral discount unlocked!</h3>
+                    <p>
+                        You have a special discount on your first subscription.
+                        Your discounted prices are shown below.
+                    </p>
+                </div>
+                <div class="mp-discount-value">
+                    -₵{{ discount_amount|floatformat:0 }}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="mp-section-title">
+            <h2>Choose your subscription plan</h2>
+            <p>Select the plan that matches your practicum needs.</p>
         </div>
-      </div>
-    </div>
-  </div>
 
-  {% elif not session %}
+        <div class="mp-plan-grid">
 
-  {# STATE C — NO ACTIVE ATTACHMENT #}
-  <div class="subscribe-amber-surface bg-amber-50 border-2 border-amber-300 rounded-2xl p-6 shadow-sm">
-    <div class="flex items-start gap-4">
-      <div class="text-4xl flex-shrink-0">📍</div>
-      <div class="flex-1 min-w-0">
-        <h2 class="text-lg font-bold text-amber-900 mb-2">
-          Start your attachment first
-        </h2>
-        <p class="text-sm text-amber-800 mb-4">
-          Your subscription is tied to your practicum period — that way you pay once
-          and stay active from your attachment's start date through 5 days after it ends.
-          Please create your attachment first so we know which facility and dates to cover.
-        </p>
-        <a href="{% url 'start_attachment' %}"
-           class="subscribe-primary-button inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg px-5 py-2.5 text-sm shadow-sm transition-colors">
-          Start an attachment →
-        </a>
-      </div>
-    </div>
-  </div>
+            <div class="mp-plan-card"
+                 data-plan-card="single"
+                 role="button"
+                 tabindex="0"
+                 aria-label="Select Single Period plan">
 
-  {% else %}
+                <div class="mp-plan-top">
+                    <div>
+                        <div class="mp-plan-tag">Single access</div>
+                        <h3 class="mp-plan-name">Single Period</h3>
+                        <p class="mp-plan-description">
+                            Access for one practicum period.
+                        </p>
+                    </div>
+                    <input class="mp-plan-radio"
+                           type="radio"
+                           name="mp_plan"
+                           value="single"
+                           aria-label="Single Period">
+                </div>
 
-  {# STATE D/E — HAS ATTACHMENT, NOT SUBSCRIBED #}
+                <div class="mp-plan-price">
+                    <strong>₵{{ price_single|floatformat:2 }}</strong>
+                    {% if has_referral_discount %}
+                        <del>₵{{ base_price_single|floatformat:2 }}</del>
+                    {% endif %}
+                    <span>/ one period</span>
+                </div>
 
-  <!-- Session context bar -->
-  <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-4 flex items-center gap-3">
-    <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
-      🏥
-    </div>
-    <div class="min-w-0 flex-1">
-      <p class="text-xs font-bold text-gray-600 uppercase tracking-wide mb-0.5">
-        Current attachment
-      </p>
-      <p class="text-sm font-semibold text-gray-900 truncate">
-        {{ session.facility.name }}
-      </p>
-      <p class="text-xs text-gray-700">
-        {{ session.start_date|date:"j M Y" }} → {{ session.end_date|date:"j M Y" }}
-      </p>
-    </div>
-  </div>
+                <ul class="mp-plan-features">
+                    <li><span>✓</span> Practicum report tools</li>
+                    <li><span>✓</span> Presentation tools</li>
+                    <li><span>✓</span> One practicum period</li>
+                    <li><span>✓</span> Access tied to your attachment</li>
+                </ul>
+            </div>
 
-  <!-- Plans + payment form (hidden if payment_pending) -->
-  <div id="payment-form-section" class="{% if payment_pending %}mp-is-hidden{% endif %}">
+            <div class="mp-plan-card"
+                 data-plan-card="double"
+                 role="button"
+                 tabindex="0"
+                 aria-label="Select Both Periods plan">
 
-    {% if has_referral_discount %}
-    <!-- Ambassador referral discount banner -->
-    <div class="mp-discount-banner">
-      <div class="mp-discount-banner__icon">🎉</div>
-      <div class="mp-discount-banner__body">
-        <p class="mp-discount-banner__title">
-          Your ₵{{ discount_amount|floatformat:0 }} ambassador discount is ready!
-        </p>
-        <p class="mp-discount-banner__text">
-          You were referred by an ambassador — enjoy <strong>₵{{ discount_amount|floatformat:0 }} off</strong>
-          your first subscription. The discount is already applied to the prices below.
-        </p>
-      </div>
-    </div>
+                <div class="mp-plan-top">
+                    <div>
+                        <div class="mp-plan-tag">Extended access</div>
+                        <h3 class="mp-plan-name">Both Periods</h3>
+                        <p class="mp-plan-description">
+                            Coverage for two practicum periods.
+                        </p>
+                    </div>
+                    <input class="mp-plan-radio"
+                           type="radio"
+                           name="mp_plan"
+                           value="double"
+                           aria-label="Both Periods">
+                </div>
+
+                <div class="mp-plan-price">
+                    <strong>₵{{ price_double|floatformat:2 }}</strong>
+                    {% if has_referral_discount %}
+                        <del>₵{{ base_price_double|floatformat:2 }}</del>
+                    {% endif %}
+                    <span>/ both periods</span>
+                </div>
+
+                <ul class="mp-plan-features">
+                    <li><span>✓</span> Practicum report tools</li>
+                    <li><span>✓</span> Presentation tools</li>
+                    <li><span>✓</span> Two practicum periods</li>
+                    <li><span>✓</span> Extended practicum coverage</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <div class="mp-section-title">
+            <h2>Complete your payment</h2>
+            <p>Send your payment using either of the Mobile Money accounts below.</p>
+        </div>
+
+        <div class="mp-payment-layout">
+
+            <div class="mp-card">
+                <div class="mp-card-heading">
+                    <div class="mp-icon">📱</div>
+                    <div>
+                        <h2>Mobile Money details</h2>
+                        <p>Use one of the official payment accounts.</p>
+                    </div>
+                </div>
+
+                <div class="mp-momo-option">
+                    <div class="mp-momo-network">Telecel Cash</div>
+                    <div class="mp-momo-number-row">
+                        <div class="mp-momo-number">0201404188</div>
+                        <button type="button"
+                                class="mp-copy-btn"
+                                data-copy="0201404188">
+                            Copy number
+                        </button>
+                    </div>
+                    <div class="mp-account-name">
+                        Account name: Agyei Osborn Frimpong
+                    </div>
+                </div>
+
+                <div class="mp-momo-option">
+                    <div class="mp-momo-network">MTN Mobile Money</div>
+                    <div class="mp-momo-number-row">
+                        <div class="mp-momo-number">0556025786</div>
+                        <button type="button"
+                                class="mp-copy-btn"
+                                data-copy="0556025786">
+                            Copy number
+                        </button>
+                    </div>
+                    <div class="mp-account-name">
+                        Account name: Abraham Divine Diame
+                    </div>
+                </div>
+
+                <div class="mp-instructions">
+                    <h3>Payment instructions</h3>
+                    <ol>
+                        <li>Select your preferred subscription plan.</li>
+                        <li>Send the exact amount displayed to either account.</li>
+                        <li>Keep your Mobile Money transaction reference.</li>
+                        <li>Enter the reference in the form beside this section.</li>
+                        <li>Notify the administrator for payment verification.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="mp-card" id="payment-form-section">
+                <div class="mp-card-heading">
+                    <div class="mp-icon">💳</div>
+                    <div>
+                        <h2>Payment reference</h2>
+                        <p>Enter the transaction reference from your payment.</p>
+                    </div>
+                </div>
+
+                <div class="mp-amount-box">
+                    <small>Amount to send</small>
+                    <div id="mp-amount-to-send">
+                        ₵{{ price_single|floatformat:2 }}
+                    </div>
+                </div>
+
+                <div class="mp-field">
+                    <label for="mp-reference-input">
+                        Mobile Money transaction reference
+                    </label>
+                    <input type="text"
+                           id="mp-reference-input"
+                           placeholder="Enter your transaction reference"
+                           autocomplete="off"
+                           {% if payment_pending %}value="{{ pending_reference|escape }}"{% endif %}>
+                    <div class="mp-hint">
+                        Make sure the reference matches the transaction confirmation
+                        message from your Mobile Money provider.
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="mp-primary-btn"
+                        id="mp-notify-btn-primary">
+                    Notify Agyei on WhatsApp →
+                </button>
+
+                <button type="button"
+                        class="mp-secondary-btn"
+                        id="mp-notify-btn-secondary"
+                        style="width:100%; margin-top:10px;">
+                    Notify Abraham instead
+                </button>
+
+                <p class="mp-hint" style="margin-top:13px;">
+                    Your subscription will only become active after payment
+                    verification by the administrator.
+                </p>
+            </div>
+
+        </div>
+
+        <div id="awaiting-verification"
+             class="mp-awaiting {% if not payment_pending %}mp-hidden{% endif %}">
+
+            <div class="mp-awaiting-heading">
+                <div class="mp-awaiting-icon">⌛</div>
+                <div>
+                    <h2>Awaiting payment verification</h2>
+                    <p>Your payment notification has been submitted.</p>
+                </div>
+            </div>
+
+            <p style="font-size:13px; line-height:1.7; color:#65736b;">
+                Thank you. Your transaction is awaiting review by the
+                MedPracticum Studio administration team. Please keep your
+                transaction confirmation available.
+            </p>
+
+            <div class="mp-awaiting-details">
+                <div class="mp-awaiting-detail">
+                    <small>Selected plan</small>
+                    <strong id="awaiting-plan-label">
+                        {{ subscription_plan|default:"Pending" }}
+                    </strong>
+                </div>
+
+                <div class="mp-awaiting-detail">
+                    <small>Amount</small>
+                    <strong id="awaiting-amount-label">—</strong>
+                </div>
+
+                <div class="mp-awaiting-detail">
+                    <small>Reference</small>
+                    <strong id="awaiting-reference">
+                        {{ pending_reference|default:"Not provided" }}
+                    </strong>
+                </div>
+            </div>
+
+            <div style="font-size:12px; color:#718078;">
+                Reference: <strong id="awaiting-reference-inline">{{ pending_reference }}</strong>
+            </div>
+
+            <div class="mp-awaiting-actions">
+                <button type="button"
+                        class="mp-secondary-btn"
+                        id="mp-resend-wa-primary">
+                    Message Agyei again
+                </button>
+
+                <button type="button"
+                        class="mp-secondary-btn"
+                        id="mp-resend-wa-secondary">
+                    Message Abraham again
+                </button>
+            </div>
+        </div>
+
     {% endif %}
 
-    <!-- Plan picker -->
-    <div class="bg-white rounded-2xl shadow-lg border border-emerald-100 p-6 md:p-8">
-      <h2 class="text-base font-bold text-gray-900 mb-1">
-        Choose your plan
-      </h2>
-      <p class="text-sm text-gray-600 mb-5">
-        Both plans give you the same full features. Pick the one that fits your practicum.
-      </p>
-
-      <div class="mp-plan-grid mb-6">
-        <label class="mp-plan-card is-selected" data-plan-card="single">
-          <input type="radio" name="mp_plan" value="single" checked>
-          <span class="mp-plan-card__check">✓</span>
-          <span class="mp-plan-card__badge mp-plan-card__badge--single">Single Period</span>
-          {% if has_referral_discount %}
-          <span class="mp-plan-card__badge--discount">🎉 ₵{{ discount_amount|floatformat:0 }} Off</span>
-          {% endif %}
-          <p class="mp-plan-card__name">One Practicum Period</p>
-          <div class="mp-plan-card__price">
-            <span class="mp-plan-card__currency">₵</span>
-            <span class="mp-plan-card__amount">{{ price_single|default:"35" }}</span>
-            {% if has_referral_discount %}
-            <span class="mp-plan-card__old-price">₵{{ base_price_single|floatformat:0 }}</span>
-            {% endif %}
-          </div>
-          <p class="mp-plan-card__desc">
-            Covers one attachment period. Active from your attachment start date
-            until <strong>5 days after</strong> your attachment ends.
-          </p>
-        </label>
-
-        <label class="mp-plan-card" data-plan-card="double">
-          <input type="radio" name="mp_plan" value="double">
-          <span class="mp-plan-card__check">✓</span>
-          <span class="mp-plan-card__badge">Best Value · Both Periods</span>
-          {% if has_referral_discount %}
-          <span class="mp-plan-card__badge--discount">🎉 ₵{{ discount_amount|floatformat:0 }} Off</span>
-          {% endif %}
-          <p class="mp-plan-card__name">Both Practicum Periods</p>
-          <div class="mp-plan-card__price">
-            <span class="mp-plan-card__currency">₵</span>
-            <span class="mp-plan-card__amount">{{ price_double|default:"65" }}</span>
-            {% if has_referral_discount %}
-            <span class="mp-plan-card__old-price">₵{{ base_price_double|floatformat:0 }}</span>
-            {% endif %}
-          </div>
-          <p class="mp-plan-card__desc">
-            Covers both practicum periods for your level. Pay once, stay active
-            through both attachments — no second payment.
-          </p>
-        </label>
-      </div>
-
-      <!-- Validity preview -->
-      <div class="subscribe-emerald-surface bg-emerald-100 text-emerald-900 px-4 py-3 rounded-lg text-center mb-6">
-        <p class="text-xs font-bold uppercase tracking-wider mb-1">
-          Access valid until
+    <div class="mp-policy">
+        <h3>Refund policy</h3>
+        <p>
+            A full refund may be requested within 7 days of payment, provided
+            no report or presentation has been generated. Once a report or
+            presentation has been generated, payments are non-refundable.
+            Partial refunds may be considered on a case-by-case basis.
+            Please contact the administration team if you need assistance.
         </p>
-        <p class="text-2xl font-black">
-          {{ expected_expires_at|date:"j F Y" }}
-        </p>
-        {% if session_end_date %}
-        <p class="text-xs mt-1 text-emerald-800">
-          Aligned with your attachment end date
-          ({{ session_end_date|date:"j M Y" }}) plus a <strong>5-day grace period</strong>.
-        </p>
-        {% endif %}
-      </div>
     </div>
 
-    <!-- MoMo instructions: two receiving numbers -->
-    <div class="mp-momo-card mt-4">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="text-2xl">📱</span>
-        <h2 class="text-base font-bold text-amber-900 m-0">
-          Send payment via Mobile Money
-        </h2>
-      </div>
-      <p class="text-sm text-amber-900 mb-3">
-        Send the amount for your selected plan to <strong>either</strong> number below.
-        Use a reference you'll remember — it should be unique and easy to find later.
-      </p>
-
-      <!-- Option 1 — Telecel -->
-      <div class="mp-momo-number-card">
-        <p class="mp-momo-number-card__network">Option 1 · Telecel</p>
-        <div class="mp-momo-row">
-          <div>
-            <p class="mp-momo-row__label">Number</p>
-            <p class="mp-momo-row__value">
-              <code id="momo-num-telecel">0201404188</code>
-              <!-- PHASE 3-ADJ: copy button -->
-              <button type="button" class="mp-copy-btn" data-copy="0201404188"
-                      aria-label="Copy Telecel number 0201404188">
-                📋 Copy
-              </button>
-            </p>
-          </div>
-          <div class="text-right">
-            <p class="mp-momo-row__label">Account Name</p>
-            <p class="mp-momo-row__value">Agyei Osborn Frimpong</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Option 2 — MTN -->
-      <div class="mp-momo-number-card">
-        <p class="mp-momo-number-card__network">Option 2 · MTN</p>
-        <div class="mp-momo-row">
-          <div>
-            <p class="mp-momo-row__label">Number</p>
-            <p class="mp-momo-row__value">
-              <code id="momo-num-mtn">0556025786</code>
-              <!-- PHASE 3-ADJ: copy button -->
-              <button type="button" class="mp-copy-btn" data-copy="0556025786"
-                      aria-label="Copy MTN number 0556025786">
-                📋 Copy
-              </button>
-            </p>
-          </div>
-          <div class="text-right">
-            <p class="mp-momo-row__label">Account Name</p>
-            <p class="mp-momo-row__value">Abraham Divine Diame</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="mp-momo-row">
-        <div>
-          <p class="mp-momo-row__label">Amount to Send</p>
-          <p class="mp-momo-row__value" id="mp-amount-to-send">
-            ₵{{ price_single|default:"35" }}
-          </p>
-          {% if has_referral_discount %}
-          <p class="mp-discount-note">
-            🎉 ₵{{ discount_amount|floatformat:0 }} ambassador discount already applied
-          </p>
-          {% endif %}
-        </div>
-      </div>
-
-      <p class="text-xs text-amber-900 mt-3 leading-relaxed">
-        <strong>Tip:</strong> use your username or index number as the reference
-        — it makes verification faster. Keep the SMS confirmation until you're verified.
-      </p>
+    <div class="mp-bottom-links">
+        <a href="{% url 'contact' %}">Contact support →</a>
+        <a href="{% url 'start_attachment' %}">Attachment details →</a>
     </div>
 
-    <!-- PHASE 3-ADJ: notify-both recommendation banner -->
-    <div class="bg-blue-50 border-2 border-blue-300 rounded-xl p-4 mt-4">
-      <div class="flex items-start gap-3">
-        <div class="text-2xl flex-shrink-0">💡</div>
-        <div class="flex-1 min-w-0">
-          <p class="text-sm font-bold text-blue-900 mb-1">
-            Recommended for faster verification
-          </p>
-          <p class="text-sm text-blue-800 leading-relaxed">
-            After you send payment, share your reference with <strong>both admins</strong> below.
-            Whoever sees the message first will verify you — sending to both avoids delays.
-          </p>
-        </div>
-      </div>
+    <div id="mp-subscribe-config"
+         data-price-single="{{ price_single }}"
+         data-price-double="{{ price_double }}"
+         data-has-discount="{% if has_referral_discount %}1{% else %}0{% endif %}"
+         data-discount-amount="{{ discount_amount }}"
+         data-username="{{ request.user.username|escape }}"
+         data-email="{{ request.user.email|escape }}"
+         data-facility="{{ session.facility|default:''|escape }}"
+         data-period-start="{{ session.start_date|date:'d M Y'|default:'' }}"
+         data-period-end="{{ session.end_date|date:'d M Y'|default:'' }}">
     </div>
 
-    <!-- Reference + notify (two admins) -->
-    <div class="bg-white rounded-2xl shadow-lg border border-emerald-100 p-6 md:p-8 mt-4">
-      <h2 class="text-base font-bold text-gray-900 mb-1">
-        After sending, enter your reference
-      </h2>
-      <p class="text-sm text-gray-600 mb-4">
-        Type the exact reference you used on the MoMo transfer. Then tap
-        <strong>both</strong> admin buttons below — we'll open WhatsApp with your
-        details pre-filled. Sending to both admins gets you verified faster.
-      </p>
-
-      <label for="mp-reference-input" class="block text-sm font-semibold text-gray-800 mb-1">
-        Your MoMo transaction reference
-      </label>
-      <input
-        type="text"
-        id="mp-reference-input"
-        class="mp-ref-input"
-        placeholder="e.g. OXBEE-HIM-25 or the ref from your MoMo SMS"
-        autocomplete="off"
-        maxlength="60"
-      >
-      <p class="text-xs text-gray-500 mt-1">
-        You'll find this on the MoMo confirmation SMS.
-      </p>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
-        <button
-          type="button"
-          id="mp-notify-btn-primary"
-          class="subscribe-primary-button w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg py-3 text-sm shadow-md transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          ✅ Notify Admin 1<br>
-          <span class="font-normal text-xs opacity-90">Agyei · 0533052562</span>
-        </button>
-        <button
-          type="button"
-          id="mp-notify-btn-secondary"
-          class="subscribe-secondary-button w-full bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 font-bold rounded-lg py-3 text-sm shadow-md transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        >
-          ✅ Notify Admin 2<br>
-          <span class="font-normal text-xs opacity-90">Abraham · 0556025786</span>
-        </button>
-      </div>
-
-      <p class="text-xs text-gray-500 text-center mt-3 leading-relaxed">
-        Both admins are on WhatsApp — message <strong>both</strong> for fastest verification.
-        Your message will contain your plan, reference, and facility details automatically.
-      </p>
-    </div>
-  </div>
-
-  <!-- Awaiting verification card (shown on payment_pending OR after submit) -->
-  <div id="awaiting-verification" class="{% if not payment_pending %}mp-is-hidden{% endif %}">
-    <div class="mp-awaiting-card">
-      <div class="mp-awaiting-icon">⏳</div>
-      <h2 class="text-xl font-bold text-emerald-900 mb-2">
-        Reference received!
-      </h2>
-      <p class="text-sm text-emerald-800 max-w-md mx-auto leading-relaxed">
-        Your reference <strong id="awaiting-reference">{{ pending_reference|default:"(your reference)" }}</strong>
-        has been sent to the admin team via WhatsApp.
-        Verification usually takes a few minutes during business hours.
-      </p>
-      <p class="text-xs text-emerald-700 max-w-md mx-auto mt-3 leading-relaxed">
-        Once verified, your account will automatically switch to <strong>Subscribed</strong>
-        and you'll be able to generate reports and presentations.
-      </p>
-
-      <dl class="mp-awaiting-summary" id="awaiting-summary">
-        <dt>Plan</dt>
-        <dd id="awaiting-plan-label">—</dd>
-        <dt>Amount</dt>
-        <dd id="awaiting-amount-label">—</dd>
-        <dt>Reference</dt>
-        <dd id="awaiting-reference-inline">—</dd>
-      </dl>
-
-      <p class="text-xs text-emerald-700 max-w-md mx-auto mt-4 leading-relaxed">
-        <strong>No response yet?</strong> Send the message again to <strong>both</strong> admins below
-        to speed up verification.
-      </p>
-
-      <div class="mt-3 flex flex-wrap justify-center gap-3">
-        <button type="button"
-                id="mp-resend-wa-primary"
-                class="subscribe-primary-button inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          Send to Admin 1 (Agyei)
-        </button>
-        <button type="button"
-                id="mp-resend-wa-secondary"
-                class="subscribe-secondary-button inline-flex items-center gap-2 bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-800 font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          Send to Admin 2 (Abraham)
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- PHASE 3-ADJ: Refund Policy — shown only in the subscription flow (states D/E) -->
-  <div class="mp-refund-card">
-    <h3>
-      <span>💰</span> Refund Policy
-    </h3>
-    <ul class="mp-refund-list">
-      <li>
-        <strong>Full refund</strong> if requested within <strong>7 days</strong> of payment
-        and before any report or presentation has been generated.
-      </li>
-      <li>
-        <strong>No refund</strong> once a report or presentation has been generated —
-        AI processing and file builds incur real costs at that point.
-      </li>
-      <li>
-        <strong>Partial refunds</strong> may be considered case-by-case for the unused
-        practicum period on the <em>Both Periods</em> plan — contact admin.
-      </li>
-      <li>
-        To request a refund, message either admin with your
-        <strong>MoMo reference</strong> and the reason for the request.
-      </li>
-    </ul>
-  </div>
-
-  {% endif %}
-
-  <!-- PHASE 3-ADJ: Contact providers link (all states) -->
-  <div class="text-center pt-2">
-    <a href="{% url 'contact' %}"
-       class="inline-flex items-center gap-2 text-sm text-emerald-700 hover:text-emerald-900 font-semibold underline underline-offset-2 transition-colors">
-      📞 Contact a provider →
-    </a>
-  </div>
-
-  <!-- Trust strip -->
-  <div class="subscribe-emerald-surface bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center text-sm text-emerald-900">
-    🔒 <strong>Your data stays yours.</strong>
-    We never share your logs, and payments are processed directly via MoMo — no card details involved.
-  </div>
+    <form id="mp-wa-form" method="GET" target="_blank" style="display:none;">
+        <input type="hidden" name="text" id="mp-wa-text">
+    </form>
 
 </div>
 
-{# CONFIG BLOCK: server-rendered values the page JavaScript needs. All Django tags for the JS live here in data attributes, so the JavaScript below has no template syntax. #}
-<div id="mp-subscribe-config" hidden
-     data-price-single="{{ price_single|default:'35' }}"
-     data-price-double="{{ price_double|default:'65' }}"
-     data-has-discount="{{ has_referral_discount|yesno:'true,false' }}"
-     data-discount-amount="{{ discount_amount|default:'0' }}"
-     data-username="{{ user.username|default:'' }}"
-     data-email="{{ user.email|default:'(not set)' }}"
-     data-facility="{{ session.facility.name|default:'' }}"
-     data-period-start="{{ session.start_date|date:'j M Y' }}"
-     data-period-end="{{ session.end_date|date:'j M Y' }}"></div>
-
-{# Hidden WhatsApp handoff form — submits a GET to wa.me with the pre-filled text #}
-<form id="mp-wa-form"
-      method="GET"
-      target="_blank"
-      action="https://wa.me/233533052562"
-      hidden>
-  <input type="hidden" name="text" id="mp-wa-text">
-</form>
-
 <script>
 (function () {
-  'use strict';
+    'use strict';
 
-  /* ----------------------------------------------------------------
-     Read all server-rendered values from the config div's data-*
-     attributes. This block contains ZERO Django template tags, so
-     VS Code's JS parser sees only plain JavaScript and stays clean.
-     ---------------------------------------------------------------- */
-  var cfg = document.getElementById('mp-subscribe-config');
-  var ds  = (cfg && cfg.dataset) ? cfg.dataset : {};
+    const page = document.getElementById('subscribe-page');
+    if (!page) return;
 
-  var ADMIN_WHATSAPP_PRIMARY   = '233533052562';   // Agyei Osborn Frimpong
-  var ADMIN_WHATSAPP_SECONDARY = '233556025786';   // Abraham Divine Diame
+    const config = document.getElementById('mp-subscribe-config');
+    if (!config) return;
 
-  var PRICE_SINGLE     = parseFloat(ds.priceSingle    || '35');
-  var PRICE_DOUBLE     = parseFloat(ds.priceDouble    || '65');
-  var HAS_DISCOUNT     = (ds.hasDiscount === 'true');
-  var DISCOUNT_AMOUNT  = parseFloat(ds.discountAmount || '0');
+    const priceSingle = parseFloat(config.dataset.priceSingle || '0');
+    const priceDouble = parseFloat(config.dataset.priceDouble || '0');
 
-  var USERNAME      = ds.username    || '';
-  var EMAIL         = ds.email       || '(not set)';
-  var FACILITY      = ds.facility    || '';
-  var PERIOD_START  = ds.periodStart || '';
-  var PERIOD_END    = ds.periodEnd   || '';
+    const username = config.dataset.username || '';
+    const email = config.dataset.email || '';
+    const facility = config.dataset.facility || '';
+    const periodStart = config.dataset.periodStart || '';
+    const periodEnd = config.dataset.periodEnd || '';
 
-  var fmt = function (n) { return '₵' + n.toFixed(0); };
+    const referenceInput = document.getElementById('mp-reference-input');
+    const amountDisplay = document.getElementById('mp-amount-to-send');
 
-  /* ============================================================
-     PHASE 3-ADJ: Copy buttons for MoMo numbers
-     ============================================================ */
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    ta.style.top = '0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    document.body.removeChild(ta);
-    return ok;
-  }
+    const awaitingCard = document.getElementById('awaiting-verification');
+    const awaitingReference = document.getElementById('awaiting-reference');
+    const awaitingReferenceInline = document.getElementById('awaiting-reference-inline');
+    const awaitingPlan = document.getElementById('awaiting-plan-label');
+    const awaitingAmount = document.getElementById('awaiting-amount-label');
 
-  function flashCopied(btn, ok) {
-    var original = btn.innerHTML;
-    btn.innerHTML = ok ? '✓ Copied' : '⚠ Failed';
-    btn.classList.add('is-copied');
-    setTimeout(function () {
-      btn.innerHTML = original;
-      btn.classList.remove('is-copied');
-    }, 1600);
-  }
+    const primaryButton = document.getElementById('mp-notify-btn-primary');
+    const secondaryButton = document.getElementById('mp-notify-btn-secondary');
 
-  document.querySelectorAll('.mp-copy-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var text = btn.dataset.copy || '';
-      if (!text) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () {
-          flashCopied(btn, true);
-        }).catch(function () {
-          flashCopied(btn, fallbackCopy(text));
+    const resendPrimary = document.getElementById('mp-resend-wa-primary');
+    const resendSecondary = document.getElementById('mp-resend-wa-secondary');
+
+    const waForm = document.getElementById('mp-wa-form');
+    const waText = document.getElementById('mp-wa-text');
+
+    let selectedPlan = 'single';
+    let selectedReference = '';
+
+    function formatMoney(amount) {
+        return '₵' + Number(amount || 0).toLocaleString('en-GH', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
         });
-      } else {
-        flashCopied(btn, fallbackCopy(text));
-      }
-    });
-  });
-
-  /* ============================================================
-     Plan card selection — radio + visual .is-selected state
-     ============================================================ */
-  var planCards = document.querySelectorAll('[data-plan-card]');
-  var currentPlan = 'single';
-
-  function selectPlan(plan) {
-    currentPlan = plan;
-    planCards.forEach(function (c) {
-      var on = c.dataset.planCard === plan;
-      c.classList.toggle('is-selected', on);
-      var input = c.querySelector('input[type="radio"]');
-      if (input) input.checked = on;
-    });
-
-    var amountToSend = document.getElementById('mp-amount-to-send');
-    if (amountToSend) {
-      amountToSend.textContent = fmt(plan === 'double' ? PRICE_DOUBLE : PRICE_SINGLE);
-    }
-  }
-
-  planCards.forEach(function (card) {
-    card.addEventListener('click', function (e) {
-      selectPlan(card.dataset.planCard);
-      if (e.target.tagName !== 'INPUT') {
-        e.preventDefault();
-      }
-    });
-  });
-
-  /* ============================================================
-     Notify admin — build WhatsApp message + submit hidden form
-     ============================================================ */
-  var notifyBtnPrimary   = document.getElementById('mp-notify-btn-primary');
-  var notifyBtnSecondary = document.getElementById('mp-notify-btn-secondary');
-  var refInput  = document.getElementById('mp-reference-input');
-  var waForm    = document.getElementById('mp-wa-form');
-  var waText    = document.getElementById('mp-wa-text');
-
-  function buildMessage(plan, ref) {
-    var planLabel = (plan === 'double')
-      ? 'Both Practicum Periods (₵' + PRICE_DOUBLE.toFixed(0) + ')'
-      : 'Single Practicum Period (₵' + PRICE_SINGLE.toFixed(0) + ')';
-    var amount    = (plan === 'double') ? PRICE_DOUBLE : PRICE_SINGLE;
-
-    var lines = [
-      'Hello Admin, I have paid for a MedPracticum subscription.',
-      '',
-      'Plan: ' + planLabel,
-      'Amount: ' + fmt(amount),
-      'Reference: ' + ref,
-      '',
-      'Account: ' + USERNAME,
-      'Email: ' + EMAIL,
-      'Facility: ' + FACILITY,
-      'Period: ' + PERIOD_START + ' → ' + PERIOD_END
-    ];
-    return lines.join('\n');
-  }
-
-  function openWhatsapp(phone, plan, ref) {
-    if (!waForm || !waText) return;
-    waText.value = buildMessage(plan, ref);
-    waForm.action = 'https://wa.me/' + phone;
-    waForm.submit();
-  }
-
-  function setText(id, value) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = value;
-  }
-
-  function showAwaitingCard(plan, ref) {
-    var form = document.getElementById('payment-form-section');
-    var awaiting = document.getElementById('awaiting-verification');
-    if (form) form.style.display = 'none';
-    if (awaiting) awaiting.style.display = 'block';
-
-    var amount = (plan === 'double') ? PRICE_DOUBLE : PRICE_SINGLE;
-    var planLabel = (plan === 'double') ? 'Both Practicum Periods' : 'Single Practicum Period';
-
-    var amountLabel = fmt(amount);
-    if (HAS_DISCOUNT && DISCOUNT_AMOUNT > 0) {
-      amountLabel += '  ·  🎉 ₵' + DISCOUNT_AMOUNT.toFixed(0) + ' off';
     }
 
-    setText('awaiting-reference', ref);
-    setText('awaiting-reference-inline', ref);
-    setText('awaiting-plan-label', planLabel);
-    setText('awaiting-amount-label', amountLabel);
-
-    if (awaiting && awaiting.scrollIntoView) {
-      awaiting.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
-  // Best-effort server persistence so reload shows the awaiting card
-  function persistPending(plan, ref) {
-    try {
-      var csrf = (document.cookie.split('; ').find(function (r) {
-        return r.indexOf('csrftoken=') === 0;
-      }) || '').split('=')[1] || '';
-      fetch(window.location.pathname, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'X-CSRFToken': csrf
-        },
-        credentials: 'same-origin',
-        body: 'plan=' + encodeURIComponent(plan) +
-              '&reference=' + encodeURIComponent(ref) +
-              '&notify_only=1'
-      }).catch(function () {});
-    } catch (e) {}
-  }
-
-  function handleNotifyClick(phone) {
-    if (!refInput) return;
-    var ref = (refInput.value || '').trim();
-    if (!ref) {
-      refInput.focus();
-      refInput.classList.add('is-invalid');
-      setTimeout(function () {
-        refInput.classList.remove('is-invalid');
-      }, 1600);
-      alert('Please enter your MoMo transaction reference first.');
-      return;
+    function getPlanLabel(plan) {
+        return plan === 'double' ? 'Both Periods' : 'Single Period';
     }
 
-    openWhatsapp(phone, currentPlan, ref);
-    showAwaitingCard(currentPlan, ref);
-    persistPending(currentPlan, ref);
-  }
-
-  if (notifyBtnPrimary) {
-    notifyBtnPrimary.addEventListener('click', function () {
-      handleNotifyClick(ADMIN_WHATSAPP_PRIMARY);
-    });
-  }
-  if (notifyBtnSecondary) {
-    notifyBtnSecondary.addEventListener('click', function () {
-      handleNotifyClick(ADMIN_WHATSAPP_SECONDARY);
-    });
-  }
-
-  // "Send again" — re-opens WhatsApp with the current reference
-  function readCurrentRef() {
-    if (refInput && refInput.value && refInput.offsetParent !== null) {
-      return (refInput.value || '').trim();
+    function getPlanPrice(plan) {
+        return plan === 'double' ? priceDouble : priceSingle;
     }
-    var refEl = document.getElementById('awaiting-reference-inline');
-    return refEl ? refEl.textContent.trim() : '';
-  }
 
-  var resendPrimary   = document.getElementById('mp-resend-wa-primary');
-  var resendSecondary = document.getElementById('mp-resend-wa-secondary');
+    function updateAmount() {
+        if (amountDisplay) {
+            amountDisplay.textContent = formatMoney(getPlanPrice(selectedPlan));
+        }
+    }
 
-  if (resendPrimary) {
-    resendPrimary.addEventListener('click', function () {
-      var ref = readCurrentRef();
-      if (!ref || ref === '—') {
-        alert('Please go back and enter your reference first.');
-        return;
-      }
-      openWhatsapp(ADMIN_WHATSAPP_PRIMARY, currentPlan, ref);
+    function selectPlan(plan) {
+        if (plan !== 'single' && plan !== 'double') return;
+
+        selectedPlan = plan;
+
+        page.querySelectorAll('[data-plan-card]').forEach(function (card) {
+            const selected = card.dataset.planCard === plan;
+            card.classList.toggle('is-selected', selected);
+
+            const radio = card.querySelector('input[name="mp_plan"]');
+            if (radio) radio.checked = selected;
+        });
+
+        updateAmount();
+    }
+
+    page.querySelectorAll('[data-plan-card]').forEach(function (card) {
+        card.addEventListener('click', function (event) {
+            if (event.target.closest('input')) {
+                selectPlan(card.dataset.planCard);
+                return;
+            }
+
+            selectPlan(card.dataset.planCard);
+        });
+
+        card.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                selectPlan(card.dataset.planCard);
+            }
+        });
     });
-  }
 
-  if (resendSecondary) {
-    resendSecondary.addEventListener('click', function () {
-      var ref = readCurrentRef();
-      if (!ref || ref === '—') {
-        alert('Please go back and enter your reference first.');
-        return;
-      }
-      openWhatsapp(ADMIN_WHATSAPP_SECONDARY, currentPlan, ref);
+    const initialRadio = page.querySelector('input[name="mp_plan"]:checked');
+    if (initialRadio) {
+        selectPlan(initialRadio.value);
+    } else {
+        selectPlan('single');
+    }
+
+    // Copy Mobile Money numbers.
+    page.querySelectorAll('.mp-copy-btn[data-copy]').forEach(function (button) {
+        button.addEventListener('click', async function () {
+            const value = button.dataset.copy;
+            if (!value) return;
+
+            try {
+                await navigator.clipboard.writeText(value);
+            } catch (error) {
+                const temporary = document.createElement('textarea');
+                temporary.value = value;
+                temporary.style.position = 'fixed';
+                temporary.style.opacity = '0';
+                document.body.appendChild(temporary);
+                temporary.select();
+                document.execCommand('copy');
+                temporary.remove();
+            }
+
+            const original = button.textContent;
+            button.textContent = 'Copied!';
+            window.setTimeout(function () {
+                button.textContent = original;
+            }, 1500);
+        });
     });
-  }
+
+    function buildWhatsAppMessage(plan, reference) {
+        const amount = getPlanPrice(plan);
+
+        let message =
+            'Hello MedPracticum Studio Admin,\n\n' +
+            'I have completed my subscription payment.\n\n' +
+            'Name: ' + username + '\n' +
+            'Email: ' + email + '\n' +
+            'Plan: ' + getPlanLabel(plan) + '\n' +
+            'Amount paid: ' + formatMoney(amount) + '\n' +
+            'Transaction reference: ' + reference + '\n';
+
+        if (facility) {
+            message += 'Facility: ' + facility + '\n';
+        }
+
+        if (periodStart || periodEnd) {
+            message += 'Attachment period: ' +
+                (periodStart || 'N/A') + ' - ' +
+                (periodEnd || 'N/A') + '\n';
+        }
+
+        message +=
+            '\nPlease verify my payment and activate my subscription. Thank you.';
+
+        return message;
+    }
+
+    function openWhatsApp(phone, plan, reference) {
+        if (!waForm || !waText) return;
+
+        waText.value = buildWhatsAppMessage(plan, reference);
+        waForm.action = 'https://wa.me/' + phone;
+        waForm.submit();
+    }
+
+    async function persistPending(plan, reference) {
+        const body = new URLSearchParams();
+        body.append('notify_only', '1');
+        body.append('plan', plan);
+        body.append('reference', reference);
+
+        try {
+            const response = await fetch(window.location.pathname, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString(),
+                credentials: 'same-origin'
+            });
+
+            if (!response.ok) {
+                const result = await response.json().catch(function () {
+                    return {};
+                });
+                console.warn('Pending subscription response:', result);
+            }
+        } catch (error) {
+            console.error('Could not persist pending subscription:', error);
+        }
+    }
+
+    function getCsrfToken() {
+        const name = 'csrftoken';
+        const cookies = document.cookie ? document.cookie.split(';') : [];
+
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+
+            if (cookie.substring(0, name.length + 1) === name + '=') {
+                return decodeURIComponent(cookie.substring(name.length + 1));
+            }
+        }
+
+        return '';
+    }
+
+    function showAwaiting(plan, reference) {
+        if (!awaitingCard) return;
+
+        if (awaitingReference) awaitingReference.textContent = reference;
+        if (awaitingReferenceInline) awaitingReferenceInline.textContent = reference;
+        if (awaitingPlan) awaitingPlan.textContent = getPlanLabel(plan);
+        if (awaitingAmount) awaitingAmount.textContent = formatMoney(getPlanPrice(plan));
+
+        awaitingCard.classList.remove('mp-hidden');
+
+        if (referenceInput) referenceInput.value = reference;
+
+        selectedReference = reference;
+    }
+
+    function notifyAdmin(phone) {
+        if (!referenceInput) return;
+
+        const reference = referenceInput.value.trim();
+
+        if (!reference) {
+            referenceInput.focus();
+            alert('Please enter your Mobile Money transaction reference first.');
+            return;
+        }
+
+        if (reference.length < 3) {
+            referenceInput.focus();
+            alert('Please enter a valid transaction reference.');
+            return;
+        }
+
+        selectedReference = reference;
+
+        showAwaiting(selectedPlan, reference);
+
+        // Open WhatsApp immediately from the user's click.
+        openWhatsApp(phone, selectedPlan, reference);
+
+        // Save the pending payment in the background.
+        persistPending(selectedPlan, reference);
+    }
+
+    if (primaryButton) {
+        primaryButton.addEventListener('click', function () {
+            notifyAdmin('233533052562');
+        });
+    }
+
+    if (secondaryButton) {
+        secondaryButton.addEventListener('click', function () {
+            notifyAdmin('233556025786');
+        });
+    }
+
+    if (resendPrimary) {
+        resendPrimary.addEventListener('click', function () {
+            const reference = selectedReference ||
+                (referenceInput ? referenceInput.value.trim() : '');
+
+            if (!reference) {
+                alert('No payment reference is available.');
+                return;
+            }
+
+            openWhatsApp('233533052562', selectedPlan, reference);
+        });
+    }
+
+    if (resendSecondary) {
+        resendSecondary.addEventListener('click', function () {
+            const reference = selectedReference ||
+                (referenceInput ? referenceInput.value.trim() : '');
+
+            if (!reference) {
+                alert('No payment reference is available.');
+                return;
+            }
+
+            openWhatsApp('233556025786', selectedPlan, reference);
+        });
+    }
+
+    // Restore the awaiting-verification details after a page reload.
+    if (awaitingCard && !awaitingCard.classList.contains('mp-hidden')) {
+        const existingReference = awaitingReference
+            ? awaitingReference.textContent.trim()
+            : '';
+
+        if (existingReference) {
+            selectedReference = existingReference;
+        }
+
+        const existingPlan = '{{ subscription_plan|default:"single"|escapejs }}';
+        if (existingPlan === 'single' || existingPlan === 'double') {
+            selectedPlan = existingPlan;
+        }
+
+        if (awaitingPlan) {
+            awaitingPlan.textContent = getPlanLabel(selectedPlan);
+        }
+
+        if (awaitingAmount) {
+            awaitingAmount.textContent = formatMoney(getPlanPrice(selectedPlan));
+        }
+    }
 })();
 </script>
-
 {% endblock %}
