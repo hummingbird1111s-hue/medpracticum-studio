@@ -62,6 +62,41 @@
     border-color: var(--em-200);
   }
   .mp-landing-btn--ghost:hover { background: var(--em-50); border-color: var(--em-500); }
+  .mp-landing-btn--tour {
+    background: #111827;
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(17, 24, 39, 0.25);
+    position: relative;
+  }
+  .mp-landing-btn--tour:hover {
+    background: #1f2937;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px rgba(17, 24, 39, 0.32);
+  }
+  .mp-landing-btn--tour .mp-tour-play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--em-500);
+    color: #fff;
+    font-size: 9px;
+    padding-left: 2px;
+  }
+  .mp-landing-btn--tour .mp-tour-reco {
+    position: absolute;
+    top: -10px; right: -6px;
+    background: #f59e0b;
+    color: #111827;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.45);
+  }
   .mp-landing-btn svg {
     width: 16px; height: 16px;
     stroke: currentColor; fill: none;
@@ -69,12 +104,14 @@
   }
 
   /* ============================================================
-     INSTALL APP OVERLAY (shown on open of the landing page)
+     INSTALL APP OVERLAY (shown right AFTER the video tour closes)
      ============================================================ */
   #mp-install-overlay {
     display: none;
     position: fixed;
-    inset: 0;
+    top: 0; left: 0; right: 0;
+    height: 100vh;
+    height: 100dvh;
     z-index: 99998;
     background: rgba(17, 24, 39, 0.6);
     backdrop-filter: blur(3px);
@@ -82,12 +119,14 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
+    overflow-y: auto;
   }
   #mp-install-overlay.show { display: flex; }
   #mp-install-card {
     position: relative;
     max-width: 400px;
     width: 100%;
+    margin: auto;
     background: #ffffff;
     border-radius: 20px;
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
@@ -190,6 +229,433 @@
   }
   #mp-install-go:hover { background: #047857; }
   #mp-install-go[disabled] { opacity: 0.6; cursor: wait; }
+
+  /* ============================================================
+     VIDEO TOUR OVERLAY — fits any screen (English)
+     Opens FIRST when the landing page loads.
+     ============================================================ */
+  #mp-tour-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 99999;
+    background: rgba(3, 12, 9, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: clamp(6px, 2vh, 24px) clamp(6px, 2vw, 28px);
+  }
+  #mp-tour-overlay.show { display: flex; animation: mp-tour-fade 0.3s ease; }
+  @keyframes mp-tour-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes mp-tour-rise {
+    from { opacity: 0; transform: translateY(18px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  #mp-tour-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 1500px;
+    border-radius: 26px;
+    overflow: hidden;
+    color: #ecfdf5;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 92% 100%, rgba(5, 150, 105, 0.20) 0%, transparent 50%),
+      linear-gradient(160deg, #0b1f18 0%, #07130f 100%);
+    border: 1px solid rgba(167, 243, 208, 0.18);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+    animation: mp-tour-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: inherit;
+  }
+  #mp-tour-shell * { box-sizing: border-box; }
+
+  #mp-tour-close {
+    position: absolute;
+    top: 12px; right: 12px;
+    z-index: 5;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ecfdf5;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, transform 0.15s;
+  }
+  #mp-tour-close:hover { background: rgba(239, 68, 68, 0.85); transform: rotate(90deg); }
+
+  /* ---------- Welcome banner ---------- */
+  #mp-tour-welcome {
+    height: 100%;
+    overflow-y: auto;
+    display: flex;
+    padding: clamp(16px, 4vh, 40px) clamp(14px, 3vw, 28px);
+    -webkit-overflow-scrolling: touch;
+  }
+  .mp-tour-welcome__inner {
+    margin: auto;               /* centres vertically, still scrolls safely on tiny screens */
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .mp-tour-reco-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: clamp(10px, 2.4vh, 20px);
+  }
+  .mp-tour-welcome__title {
+    margin: 0 0 clamp(8px, 1.8vh, 14px);
+    max-width: 760px;
+    font-size: clamp(1.45rem, min(4.2vw, 6.2vh), 3.1rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: #ffffff;
+  }
+  .mp-tour-welcome__title em {
+    font-style: normal;
+    background: linear-gradient(135deg, #6ee7b7 0%, #10b981 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .mp-tour-welcome__msg {
+    max-width: 640px;
+    margin: 0 0 clamp(14px, 3vh, 26px);
+    font-size: clamp(13.5px, 1.9vh, 16px);
+    line-height: 1.6;
+    color: #a7f3d0;
+  }
+  .mp-tour-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: clamp(14px, 3.4vh, 32px);
+  }
+  .mp-tour-chip {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(167, 243, 208, 0.2);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #d1fae5;
+  }
+
+  /* Single start button (English only) */
+  .mp-tour-start {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 360px;
+    padding: clamp(14px, 2.6vh, 20px) 26px;
+    margin-bottom: clamp(10px, 2vh, 18px);
+    border-radius: 20px;
+    border: 1px solid #34d399;
+    background: #10b981;
+    color: #06281d;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    box-shadow: 0 14px 38px rgba(16, 185, 129, 0.32);
+    transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .mp-tour-start:hover {
+    transform: translateY(-3px);
+    background: #34d399;
+    box-shadow: 0 18px 46px rgba(16, 185, 129, 0.42);
+  }
+  .mp-tour-start:active { transform: translateY(0); }
+  .mp-tour-start__icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: #06281d;
+    color: #6ee7b7;
+    font-size: 15px;
+    padding-left: 3px;
+  }
+  .mp-tour-start__text { font-size: 18px; font-weight: 800; line-height: 1.2; }
+  .mp-tour-start__text small {
+    display: block;
+    margin-top: 3px;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0.78;
+  }
+  .mp-tour-skip {
+    background: transparent;
+    border: 0;
+    color: #9ca3af;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 8px 14px;
+    border-radius: 8px;
+  }
+  .mp-tour-skip:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+
+  /* Short screens: trim the banner so everything fits without scrolling */
+  @media (max-height: 740px) {
+    .mp-tour-chips { display: none; }
+  }
+  @media (max-height: 600px) {
+    .mp-tour-start__text small { display: none; }
+    .mp-tour-reco-pill { padding: 5px 12px; font-size: 11px; }
+  }
+
+  /* ---------- Player stage ---------- */
+  #mp-tour-stage {
+    display: none;
+    height: 100%;
+    width: 100%;
+  }
+  #mp-tour-stage.show { display: flex; }
+
+  .mp-tour-side {
+    width: 330px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 26px 20px 20px;
+    background: rgba(255, 255, 255, 0.035);
+    border-right: 1px solid rgba(167, 243, 208, 0.12);
+    overflow-y: auto;
+  }
+  .mp-tour-side__brand {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6ee7b7;
+    margin-bottom: 6px;
+  }
+  .mp-tour-side__title {
+    margin: 0 0 16px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+    line-height: 1.25;
+  }
+
+  .mp-tour-chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mp-tour-chapter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.04);
+    color: #d1fae5;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  }
+  .mp-tour-chapter:hover { background: rgba(255, 255, 255, 0.09); transform: translateX(2px); }
+  .mp-tour-chapter.active {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #ffffff;
+  }
+  .mp-tour-chapter.is-missing { opacity: 0.5; }
+  .mp-tour-chapter__num {
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .mp-tour-chapter.active .mp-tour-chapter__num { background: #10b981; color: #06281d; }
+  .mp-tour-chapter__text { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+  .mp-tour-chapter__text small { display: block; font-weight: 500; font-size: 11.5px; opacity: 0.7; margin-top: 2px; }
+
+  .mp-tour-side__foot {
+    margin-top: auto;
+    padding-top: 18px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #6ee7b7;
+    opacity: 0.85;
+  }
+
+  .mp-tour-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 22px 18px;
+    gap: 14px;
+  }
+  .mp-tour-main__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-right: 48px;
+  }
+  .mp-tour-now {
+    font-size: 17px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+  }
+  .mp-tour-now small {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6ee7b7;
+    margin-bottom: 2px;
+  }
+  .mp-tour-video-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    background: #111827;
+    border-radius: 18px;
+    border: 1px solid rgba(167, 243, 208, 0.14);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  }
+  .mp-tour-video-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background-color: #111827;
+    opacity: 1;
+    transition: opacity 0.28s ease-in-out;
+  }
+
+  /* Loading spinner shown while a chapter is fetching / buffering */
+  #mp-tour-loading {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 44px; height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    border: 3px solid rgba(167, 243, 208, 0.22);
+    border-top-color: #34d399;
+    animation: mp-tour-spin 0.8s linear infinite;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  #mp-tour-loading.show { opacity: 1; }
+  @keyframes mp-tour-spin { to { transform: rotate(360deg); } }
+
+  #mp-tour-error {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #fca5a5;
+    background: #111827;
+  }
+  #mp-tour-error.show { display: flex; }
+  .mp-tour-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mp-tour-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(167, 243, 208, 0.25);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ecfdf5;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .mp-tour-nav:hover:not([disabled]) { background: rgba(255, 255, 255, 0.14); }
+  .mp-tour-nav[disabled] { opacity: 0.35; cursor: not-allowed; }
+  .mp-tour-nav--next { background: #10b981; color: #06281d; border-color: #34d399; }
+  .mp-tour-nav--next:hover:not([disabled]) { background: #34d399; }
+  .mp-tour-dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .mp-tour-dots span {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    transition: all 0.2s;
+  }
+  .mp-tour-dots span.active { width: 20px; border-radius: 999px; background: #10b981; }
+
+  @media (max-width: 860px) {
+    #mp-tour-shell { border-radius: 20px; }
+    #mp-tour-stage.show { flex-direction: column; overflow-y: auto; }
+    .mp-tour-side { width: 100%; border-right: 0; border-bottom: 1px solid rgba(167, 243, 208, 0.12); padding: 14px 12px 12px; order: 2; overflow-y: visible; }
+    .mp-tour-main { order: 1; padding: 52px 12px 12px; flex: none; }
+    .mp-tour-main__head { display: none; }
+    .mp-tour-video-wrap { flex: none; height: min(62vh, 560px); height: min(62dvh, 560px); }
+    .mp-tour-side__foot { display: none; }
+    .mp-tour-chapters { flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
+    .mp-tour-chapter { min-width: 190px; }
+    .mp-tour-side__title, .mp-tour-side__brand { display: none; }
+    .mp-tour-dots { display: none; }
+    .mp-tour-controls { justify-content: space-between; }
+  }
+  /* Phone held sideways: give the video the whole height so it is not a thin strip */
+  @media (max-width: 960px) and (orientation: landscape) and (max-height: 520px) {
+    .mp-tour-main { padding-top: 12px; }
+    .mp-tour-video-wrap { height: calc(100vh - 130px); height: calc(100dvh - 130px); }
+  }
 
   /* ============================================================
      SECTION 1 — HERO
@@ -462,6 +928,10 @@
     font-size: 12.5px;
     line-height: 1.5;
     color: var(--ink-muted);
+  }
+  .mp-landing-steps__tour {
+    text-align: center;
+    margin-top: 26px;
   }
 
   /* ============================================================
@@ -862,7 +1332,82 @@
 </style>
 
 <!-- ═══════════════════════════════════════════════════════════
-     INSTALL APP OVERLAY — shown on open of the landing page
+     VIDEO TOUR OVERLAY — opens FIRST on page load (English)
+     ═══════════════════════════════════════════════════════════ -->
+<div id="mp-tour-overlay" role="dialog" aria-modal="true" aria-labelledby="mp-tour-title">
+  <div id="mp-tour-shell">
+    <button type="button" id="mp-tour-close" aria-label="Close tour">&times;</button>
+
+    <!-- Screen 1: welcome banner -->
+    <div id="mp-tour-welcome">
+      <div class="mp-tour-welcome__inner">
+        <span class="mp-tour-reco-pill">⭐ Recommended for you</span>
+        <h2 class="mp-tour-welcome__title" id="mp-tour-title">
+          Let us <em>take you through</em> MedPracticum Studio
+        </h2>
+        <p class="mp-tour-welcome__msg">
+          This short guided video tour is the best way to get started. In a few minutes you'll see
+          exactly how to log your days, generate your report and download your presentation —
+          so you don't waste time or miss anything. <strong>We highly recommend watching it first.</strong>
+        </p>
+
+        <div class="mp-tour-chips">
+          <span class="mp-tour-chip">🎬 Short chapters</span>
+          <span class="mp-tour-chip">💬 Captions included</span>
+          <span class="mp-tour-chip">📱 Works on mobile</span>
+          <span class="mp-tour-chip">⏩ Skip to any step</span>
+        </div>
+
+        <button type="button" class="mp-tour-start" id="mp-tour-start">
+          <span class="mp-tour-start__icon">▶</span>
+          <span class="mp-tour-start__text">
+            Take me through
+            <small>English · captions included</small>
+          </span>
+        </button>
+        <button type="button" class="mp-tour-skip" id="mp-tour-skip">Maybe later</button>
+      </div>
+    </div>
+
+    <!-- Screen 2: player -->
+    <div id="mp-tour-stage">
+      <aside class="mp-tour-side">
+        <div class="mp-tour-side__brand">Guided tour</div>
+        <h3 class="mp-tour-side__title" id="mp-tour-side-title">Your guided walkthrough</h3>
+
+        <ul class="mp-tour-chapters" id="mp-tour-chapters"></ul>
+
+        <div class="mp-tour-side__foot" id="mp-tour-foot">
+          ⭐ Recommended: watch the chapters in order, then create your first attachment.
+        </div>
+      </aside>
+
+      <div class="mp-tour-main">
+        <div class="mp-tour-main__head">
+          <div class="mp-tour-now" id="mp-tour-now"></div>
+        </div>
+
+        <div class="mp-tour-video-wrap" id="mp-tour-video-wrap">
+          <video id="mp-tour-video" controls playsinline preload="metadata"></video>
+          <div id="mp-tour-loading" aria-hidden="true"></div>
+          <div id="mp-tour-error">
+            This video couldn't be loaded right now.<br>
+            Please check your connection and try again, or pick another chapter.
+          </div>
+        </div>
+
+        <div class="mp-tour-controls">
+          <button type="button" class="mp-tour-nav" id="mp-tour-prev">← Back</button>
+          <div class="mp-tour-dots" id="mp-tour-dots"></div>
+          <button type="button" class="mp-tour-nav mp-tour-nav--next" id="mp-tour-next">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     INSTALL APP OVERLAY — appears right AFTER the tour closes
      ═══════════════════════════════════════════════════════════ -->
 <div id="mp-install-overlay" role="dialog" aria-modal="true" aria-labelledby="mp-install-title">
   <div id="mp-install-card">
@@ -908,6 +1453,11 @@
       from your daily clinical notes — in minutes, not weeks.
     </p>
     <div class="mp-landing-hero__ctas">
+      <button type="button" class="mp-landing-btn mp-landing-btn--tour mp-landing-btn--lg" data-mp-open-tour>
+        <span class="mp-tour-play">▶</span>
+        Take me through
+        <span class="mp-tour-reco">Recommended</span>
+      </button>
       {% if user.is_authenticated %}
         <a href="{% url 'dashboard' %}" class="mp-landing-btn mp-landing-btn--primary mp-landing-btn--lg">
           Continue to Dashboard
@@ -1035,6 +1585,13 @@
         <h3>Download &amp; Submit</h3>
         <p>Export as PDF, Word, or PowerPoint</p>
       </div>
+    </div>
+
+    <div class="mp-landing-steps__tour">
+      <button type="button" class="mp-landing-btn mp-landing-btn--tour" data-mp-open-tour>
+        <span class="mp-tour-play">▶</span>
+        Watch the guided tour
+      </button>
     </div>
   </section>
 
@@ -1352,8 +1909,445 @@
 
 <script>
 /* ============================================================
+   VIDEO TOUR — "Take me through" (English only)
+
+   FILE LAYOUT (matches what record_tour.py writes):
+     static/tour/en/<device>/<chapter>.mp4
+     static/tour/en/<device>/<chapter>.vtt
+   where  <device> = phone | desktop
+          <chapter>= welcome, register, login, ... (ids in TOUR_CLIPS)
+
+   Twi is NOT shipped. To bring it back later, re-record it, copy
+   static/tour/twi/, and restore the language picker + a lang key.
+
+   FLOW
+     1. Opens automatically when the landing page loads.
+     2. When it is closed (x, "Maybe later", Esc, backdrop, or the last
+        chapter), it fires "mp:tour-closed" and the INSTALL banner opens.
+     3. The "Take me through" buttons on the page always stay and can
+        re-open the tour (the install banner is NOT shown again).
+
+   VIDEO SELECTION (phone vs desktop clip)
+     The clip is chosen from the SHAPE of the player box, not just the
+     screen width:  tall/narrow box  -> phone clip,  wide box -> desktop
+     clip.  So a phone upright gets the phone clip, a phone sideways or
+     a tablet/laptop gets the desktop clip.  If the shape changes while
+     watching (rotate, resize), the clip swaps and continues from the
+     same second.  If the preferred file is missing the other one is used.
+
+   TRANSITIONS
+     Fade out -> load the next clip -> fade in only when it is ready to
+     play, with a small spinner while it loads/buffers.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var TOUR_BASE = "{% static 'tour/' %}";
+  var LANG = 'en';
+  var FADE_MS = 280;
+
+  /* Chapter ids must match the recorder's chapter ids (file names). */
+  var TOUR_CLIPS = [
+    { id: 'welcome',      title: 'Welcome',                    sub: 'What the app does' },
+    { id: 'register',     title: 'Create your account',        sub: 'Sign up in a minute' },
+    { id: 'login',        title: 'Log in',                     sub: 'Access your workspace' },
+    { id: 'dashboard',    title: 'Your dashboard',             sub: 'Everything in one place' },
+    { id: 'attachment',   title: 'Create your attachment',     sub: 'Facility, dates, supervisor' },
+    { id: 'logs',         title: 'Log your daily activities',  sub: 'One short entry per day' },
+    { id: 'workshops',    title: 'Track workshops',            sub: 'CPD sessions & orientations' },
+    { id: 'report',       title: 'Generate your report',       sub: 'AI drafts every chapter' },
+    { id: 'presentation', title: 'Build your presentation',    sub: '16 templates, .pptx' },
+    { id: 'ai',           title: 'AI assistant chat',          sub: 'Ask questions, scan notes' },
+    { id: 'subscribe',    title: 'Pay & activate',             sub: 'Secure Paystack checkout' },
+    { id: 'profile',      title: 'Your profile',               sub: 'Manage your details' },
+    { id: 'archive',      title: 'Archive',                    sub: 'Past reports & files' },
+    { id: 'help',         title: 'Get help',                   sub: 'Support when you need it' }
+  ];
+
+  var T = {
+    sideTitle: 'Your guided walkthrough',
+    now: 'Now playing',
+    back: '← Back',
+    next: 'Next →',
+    done: 'Finish ✓',
+    soon: 'Coming soon',
+    label: 'English',
+    srclang: 'en'
+  };
+
+  var overlay   = document.getElementById('mp-tour-overlay');
+  if (!overlay) return;
+  var welcome   = document.getElementById('mp-tour-welcome');
+  var stage     = document.getElementById('mp-tour-stage');
+  var closeBtn  = document.getElementById('mp-tour-close');
+  var skipBtn   = document.getElementById('mp-tour-skip');
+  var startBtn  = document.getElementById('mp-tour-start');
+  var video     = document.getElementById('mp-tour-video');
+  var videoWrap = document.getElementById('mp-tour-video-wrap');
+  var loadingEl = document.getElementById('mp-tour-loading');
+  var errorBox  = document.getElementById('mp-tour-error');
+  var listEl    = document.getElementById('mp-tour-chapters');
+  var dotsEl    = document.getElementById('mp-tour-dots');
+  var nowEl     = document.getElementById('mp-tour-now');
+  var prevBtn   = document.getElementById('mp-tour-prev');
+  var nextBtn   = document.getElementById('mp-tour-next');
+  var sideTitle = document.getElementById('mp-tour-side-title');
+
+  var currentIdx  = 0;
+  var fadeTimer   = null;
+  var resizeTimer = null;
+  var playToken   = 0;
+  var pending     = null;   /* the clip currently being loaded / playing */
+  var missing     = {};     /* chapter id -> true when no file could be loaded */
+
+  /* ---------- Phone vs desktop detection ---------- */
+  function boxAspect() {
+    var w = 0, h = 0;
+    if (stage.classList.contains('show') && videoWrap) {
+      var r = videoWrap.getBoundingClientRect();
+      w = r.width; h = r.height;
+    }
+    if (!w || !h) { w = window.innerWidth; h = window.innerHeight; }
+    return w / h;
+  }
+
+  /* Returns the device folders in the order they should be tried. */
+  function preferredDevices() {
+    var aspect = boxAspect();
+    /* Tall / near-square box => the portrait phone recording fits best */
+    return aspect < 1.15 ? ['phone', 'desktop'] : ['desktop', 'phone'];
+  }
+
+  function urlFor(device, clip, ext) {
+    return TOUR_BASE + LANG + '/' + device + '/' + clip.id + '.' + ext;
+  }
+
+  function isMissing(i) { return !!missing[TOUR_CLIPS[i].id]; }
+
+  function setLoading(on) { loadingEl.classList.toggle('show', !!on); }
+
+  /* ---------- UI rendering ---------- */
+  function renderList() {
+    listEl.innerHTML = '';
+    TOUR_CLIPS.forEach(function (clip, i) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mp-tour-chapter' +
+        (i === currentIdx ? ' active' : '') +
+        (isMissing(i) ? ' is-missing' : '');
+      var num = document.createElement('span');
+      num.className = 'mp-tour-chapter__num';
+      num.textContent = String(i + 1);
+      var txt = document.createElement('span');
+      txt.className = 'mp-tour-chapter__text';
+      txt.appendChild(document.createTextNode(clip.title));
+      var sm = document.createElement('small');
+      sm.textContent = isMissing(i) ? T.soon : clip.sub;
+      txt.appendChild(sm);
+      btn.appendChild(num);
+      btn.appendChild(txt);
+      btn.addEventListener('click', function () { window.mpPlayChapter(i); });
+      li.appendChild(btn);
+      listEl.appendChild(li);
+    });
+
+    /* keep the active chapter visible (horizontal strip on phones) */
+    var active = listEl.querySelector('.mp-tour-chapter.active');
+    if (active && active.scrollIntoView) {
+      try { active.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) {}
+    }
+  }
+
+  function renderChrome() {
+    sideTitle.textContent = T.sideTitle;
+    prevBtn.textContent = T.back;
+    nextBtn.textContent = (currentIdx === TOUR_CLIPS.length - 1) ? T.done : T.next;
+    prevBtn.disabled = currentIdx === 0;
+
+    renderList();
+
+    dotsEl.innerHTML = '';
+    TOUR_CLIPS.forEach(function (_, i) {
+      var d = document.createElement('span');
+      if (i === currentIdx) d.className = 'active';
+      dotsEl.appendChild(d);
+    });
+
+    var clip = TOUR_CLIPS[currentIdx];
+    nowEl.innerHTML = '';
+    var small = document.createElement('small');
+    small.textContent = T.now + ' · ' + (currentIdx + 1) + '/' + TOUR_CLIPS.length;
+    nowEl.appendChild(small);
+    nowEl.appendChild(document.createTextNode(clip.title));
+  }
+
+  /* ---------- Load one source (device folder) for the pending clip ---------- */
+  function loadSource(p) {
+    var clip = TOUR_CLIPS[p.index];
+    var device = p.devices[p.k];
+    p.device = device;
+
+    /* Replace the caption track (changing src on an existing track is unreliable) */
+    Array.prototype.slice.call(video.querySelectorAll('track')).forEach(function (n) {
+      n.parentNode.removeChild(n);
+    });
+    var tr = document.createElement('track');
+    tr.kind = 'subtitles';
+    tr.src = urlFor(device, clip, 'vtt');
+    tr.srclang = T.srclang;
+    tr.label = T.label;
+    tr.default = true;
+    video.appendChild(tr);
+
+    setLoading(true);
+    video.src = urlFor(device, clip, 'mp4');
+    video.load();
+  }
+
+  function stopVideo() {
+    try {
+      video.pause();
+      Array.prototype.slice.call(video.querySelectorAll('track')).forEach(function (n) {
+        n.parentNode.removeChild(n);
+      });
+      video.removeAttribute('src');
+      video.load();
+    } catch (e) {}
+  }
+
+  /* ---------- Play a chapter: fade out -> load -> fade in when ready ---------- */
+  window.mpPlayChapter = function (index, opts) {
+    if (index < 0 || index >= TOUR_CLIPS.length) return;
+    opts = opts || {};
+    currentIdx = index;
+    var token = ++playToken;
+
+    renderChrome();
+    errorBox.classList.remove('show');
+
+    /* Fade out the current picture and show the spinner */
+    video.style.opacity = '0';
+    setLoading(true);
+    try { video.pause(); } catch (e) {}
+
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(function () {
+      if (token !== playToken) return;
+      pending = {
+        token: token,
+        index: index,
+        skip: !!opts.skip,          /* auto-skip to the next chapter if this one is missing */
+        devices: preferredDevices(),
+        k: 0,
+        device: null,
+        ready: false,
+        resume: null,               /* { t, play } when swapping device mid-clip */
+        swapFrom: null
+      };
+      loadSource(pending);
+    }, FADE_MS);
+  };
+
+  /* When the clip's duration is known, jump back to where we were after a device swap */
+  video.addEventListener('loadedmetadata', function () {
+    var p = pending;
+    if (!p || p.token !== playToken || !p.resume) return;
+    try {
+      var t = p.resume.t || 0;
+      if (video.duration && t < video.duration - 0.3) video.currentTime = t;
+    } catch (e) {}
+  });
+
+  /* Fade in and play as soon as the first frames are ready */
+  video.addEventListener('canplay', function () {
+    var p = pending;
+    if (!p || p.ready || p.token !== playToken) return;
+    p.ready = true;
+    p.swapFrom = null;
+    setLoading(false);
+    video.style.opacity = '1';
+    try {
+      if (video.textTracks && video.textTracks[0]) video.textTracks[0].mode = 'showing';
+    } catch (e) {}
+    var shouldPlay = !(p.resume && p.resume.play === false);
+    p.resume = null;
+    if (shouldPlay) {
+      var pr = video.play();
+      if (pr && pr.catch) pr.catch(function (e) { console.log('Autoplay blocked:', e); });
+    }
+  });
+
+  /* Spinner while buffering mid-clip */
+  video.addEventListener('waiting', function () {
+    if (pending && pending.ready) setLoading(true);
+  });
+  video.addEventListener('playing', function () { setLoading(false); });
+
+  /* Missing file: try the other device folder, then skip / show message */
+  video.addEventListener('error', function () {
+    var p = pending;
+    if (!p || p.token !== playToken || !video.getAttribute('src')) return;
+
+    /* A live device swap failed: quietly go back to the clip that was working */
+    if (p.swapFrom) {
+      var back = p.swapFrom;
+      p.swapFrom = null;
+      p.devices = [back];
+      p.k = 0;
+      loadSource(p);
+      return;
+    }
+
+    if (p.k + 1 < p.devices.length) {
+      p.k++;
+      loadSource(p);
+      return;
+    }
+
+    missing[TOUR_CLIPS[p.index].id] = true;
+    renderList();
+    setLoading(false);
+    video.style.opacity = '1';
+
+    if (p.skip && p.index < TOUR_CLIPS.length - 1) {
+      window.mpPlayChapter(p.index + 1, { skip: true });
+      return;
+    }
+    errorBox.classList.add('show');
+  });
+
+  /* Auto-advance when a chapter ends */
+  video.addEventListener('ended', function () {
+    if (currentIdx < TOUR_CLIPS.length - 1) window.mpPlayChapter(currentIdx + 1, { skip: true });
+  });
+
+  /* ---------- Swap clip when the player shape changes (rotate / resize) ---------- */
+  function handleViewportChange() {
+    if (!overlay.classList.contains('show') || !stage.classList.contains('show')) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      var p = pending;
+      if (!p || !p.ready || p.token !== playToken || !p.device) return;
+      var order = preferredDevices();
+      var want = order[0];
+      if (want === p.device) return;
+      var resume = { t: video.currentTime || 0, play: !video.paused && !video.ended };
+      p.swapFrom = p.device;
+      p.devices = order;
+      p.k = 0;
+      p.ready = false;
+      p.resume = resume;
+      loadSource(p);
+    }, 400);
+  }
+  window.addEventListener('resize', handleViewportChange);
+  window.addEventListener('orientationchange', handleViewportChange);
+
+  prevBtn.addEventListener('click', function () {
+    if (currentIdx > 0) window.mpPlayChapter(currentIdx - 1);
+  });
+  nextBtn.addEventListener('click', function () {
+    if (currentIdx < TOUR_CLIPS.length - 1) {
+      window.mpPlayChapter(currentIdx + 1, { skip: true });
+    } else {
+      closeTour();
+    }
+  });
+
+  /* ---------- Start (English) ---------- */
+  function startTour() {
+    welcome.style.display = 'none';
+    stage.classList.add('show');
+    /* Wait one frame so the player box has its real size before we pick phone/desktop */
+    (window.requestAnimationFrame || setTimeout)(function () {
+      window.mpPlayChapter(0, { skip: true });
+    });
+  }
+  startBtn.addEventListener('click', startTour);
+
+  /* ---------- Open / close ---------- */
+  function openTour() {
+    if (overlay.classList.contains('show')) return;
+
+    /* tidy up the install banner so the two never stack */
+    var inst = document.getElementById('mp-install-overlay');
+    if (inst) inst.classList.remove('show');
+
+    stage.classList.remove('show');
+    welcome.style.display = '';
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeTour() {
+    if (!overlay.classList.contains('show')) return;
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    playToken++;
+    pending = null;
+    clearTimeout(fadeTimer);
+    clearTimeout(resizeTimer);
+    stopVideo();
+    video.style.opacity = '1';
+    setLoading(false);
+    errorBox.classList.remove('show');
+
+    /* Tell the install banner it is now its turn */
+    document.dispatchEvent(new CustomEvent('mp:tour-closed'));
+  }
+
+  window.mpOpenTour = openTour;
+  window.mpCloseTour = closeTour;
+
+  document.querySelectorAll('[data-mp-open-tour]').forEach(function (b) {
+    b.addEventListener('click', openTour);
+  });
+  closeBtn.addEventListener('click', closeTour);
+  skipBtn.addEventListener('click', closeTour);
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeTour();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!overlay.classList.contains('show')) return;
+    var playing = stage.classList.contains('show');
+    if (e.key === 'Escape') closeTour();
+    if (e.key === 'ArrowRight' && playing && currentIdx < TOUR_CLIPS.length - 1) window.mpPlayChapter(currentIdx + 1, { skip: true });
+    if (e.key === 'ArrowLeft'  && playing && currentIdx > 0) window.mpPlayChapter(currentIdx - 1);
+  });
+
+  renderChrome();
+
+  /* ---------- AUTO-OPEN on page load ----------
+     If the dashboard welcome tour is about to show, wait for it to close first. */
+  var path = window.location.pathname;
+  var welcomeOverlay = document.getElementById('mp-welcome-overlay');
+  var welcomeSeen = false;
+  try { welcomeSeen = localStorage.getItem('mp_welcome_seen') === 'true'; } catch (e) {}
+  var welcomePending = !!welcomeOverlay &&
+                       !welcomeSeen &&
+                       ['/', '/dashboard', '/dashboard/'].indexOf(path) !== -1;
+
+  /* Optional: only auto-open once per browser session. Uncomment to enable.
+  try { if (sessionStorage.getItem('mp_tour_auto_seen') === '1') { document.dispatchEvent(new CustomEvent('mp:tour-closed')); return; } sessionStorage.setItem('mp_tour_auto_seen', '1'); } catch (e) {}
+  */
+
+  if (welcomePending) {
+    window.addEventListener('mp:welcome-closed', function () {
+      setTimeout(openTour, 400);
+    }, { once: true });
+  } else {
+    setTimeout(openTour, 600);
+  }
+})();
+</script>
+
+<script>
+/* ============================================================
    INSTALL APP OVERLAY
-   - Opens automatically when the landing page loads.
+   - Does NOT open by itself. It opens right after the
+     video tour is closed ("mp:tour-closed"), and only once per
+     page load (re-opening the tour later will not re-trigger it).
    - Never shown if the app is already installed (standalone).
    - "Install app" calls the shared routine in base.html
      (window.mpInstallApp) with ONE tap and no instructions:
@@ -1381,17 +2375,30 @@
                      window.navigator.standalone === true;
   if (isStandalone) return;
 
-  /* Optional: show only once per browser session. Uncomment to enable.
-  try { if (sessionStorage.getItem('mp_install_overlay_seen') === '1') return; } catch (e) {}
-  */
+  var prompted = false;
 
   function openOverlay() {
+    /* Never stack on top of an open video tour */
+    var tour = document.getElementById('mp-tour-overlay');
+    if (tour && tour.classList.contains('show')) return;
     overlay.classList.add('show');
-    /* try { sessionStorage.setItem('mp_install_overlay_seen', '1'); } catch (e) {} */
   }
 
   function closeOverlay() {
     overlay.classList.remove('show');
+  }
+
+  /* The install banner is the NEXT banner after the tour closes */
+  document.addEventListener('mp:tour-closed', function () {
+    if (prompted) return;
+    prompted = true;
+    setTimeout(openOverlay, 350);
+  });
+
+  /* Safety net: if the tour markup is missing for any reason, fall back to a timed open */
+  if (!document.getElementById('mp-tour-overlay')) {
+    prompted = true;
+    setTimeout(openOverlay, 800);
   }
 
   closeBtn.addEventListener('click', closeOverlay);
@@ -1428,23 +2435,6 @@
       goBtn.disabled = false;
     }
   });
-
-  /* If the user is about to see the dashboard welcome tour, wait for it to close first */
-  var path = window.location.pathname;
-  var welcomeOverlay = document.getElementById('mp-welcome-overlay');
-  var welcomeSeen = false;
-  try { welcomeSeen = localStorage.getItem('mp_welcome_seen') === 'true'; } catch (e) {}
-  var welcomePending = !!welcomeOverlay &&
-                       !welcomeSeen &&
-                       ['/', '/dashboard', '/dashboard/'].indexOf(path) !== -1;
-
-  if (welcomePending) {
-    window.addEventListener('mp:welcome-closed', function () {
-      setTimeout(openOverlay, 400);
-    }, { once: true });
-  } else {
-    setTimeout(openOverlay, 800);
-  }
 })();
 </script>
 

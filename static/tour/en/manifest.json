@@ -1,0 +1,235 @@
+{
+  "voice": "en-US-AriaNeural",
+  "chapters": [
+    {
+      "id": "welcome",
+      "title": "Welcome",
+      "summary": "What the app does and how it works",
+      "text": "Welcome to MedPracticum Studio. This app turns your daily practicum notes into a finished report and presentation. In the next few minutes we will take you through every part of the system, starting from creating your account. It works in four steps. First, create your attachment. Second, log what you did each day. Third, let the AI draft your report and slides from your own logs. Fourth, review, edit and download. You can also install the app on your phone or computer with the Install app button at the top, so it opens like any other app on your device."
+    },
+    {
+      "id": "register",
+      "title": "Create your account",
+      "summary": "Sign up in under a minute",
+      "text": "To begin, tap Get Started, then choose Create an account. This system is for Yamfo College of Health students only. Enter your first and last name, a username you will use to log in, your email, your index number, your department and your level. Add your phone number, then choose a password. A strong password is recommended, but you can use any password you like. Tap the eye icon to check what you typed. If an ambassador gave you a referral code, enter it here to get a discount on your first subscription. If you do not have one, simply leave it empty. Tap Register, and your account is ready."
+    },
+    {
+      "id": "login",
+      "title": "Log in",
+      "summary": "Come back any time",
+      "text": "Next time you return, log in with your username, your email or your phone number, together with your password. If you ever forget it, use the Forgot your password link. Tap Log in, and you land on your dashboard."
+    },
+    {
+      "id": "dashboard",
+      "title": "Your dashboard",
+      "summary": "Find your way around",
+      "text": "This is your dashboard. At the top you see your name, department and level. Tap the bell icon to check for important updates. The cards count your attachments and your logs. The menu takes you everywhere: attachments, daily logs, reports, presentations, workshops and the archive. On a phone, open it with the three-line button at the top. Because you have no attachment yet, the dashboard asks you to start one. Let us do that now."
+    },
+    {
+      "id": "profile",
+      "title": "Your Profile",
+      "summary": "Manage your account and subscription",
+      "text": "Tap your profile avatar in the top right to view your account details. Here you can see your personal information, update your details, and check your subscription status. You can also log out from here."
+    },
+    {
+      "id": "attachment",
+      "title": "Start an attachment",
+      "summary": "Facility, dates and competencies",
+      "text": "Open Start or Add attachment and tell us where you are posted. Pick your facility from the list. If your facility is not listed, just type its full name. It will be saved for you. Fill in the academic year, your start and end dates, and your supervisor's name if you have one. Then add your report title, course code and semester. Competency areas are required. These are the skills you are meant to develop. Type each one, tap the microphone to speak it, or upload or photograph your list and the app will read it for you. Tap Save attachment, and your attachment is now active."
+    },
+    {
+      "id": "logs",
+      "title": "Daily logs",
+      "summary": "Record what you did each day",
+      "text": "Open New daily log. Choose the date and the unit you worked in, such as OPD or the Records unit. Describe what you did, the skills you practised, and any challenges you faced. Notice that your challenges will reflect in your report, and your solutions will be saved as recommendations. Never enter real patient names or numbers. Tap Save log entry. The more detail you give, the better your report will be. View Logs shows every entry grouped by attachment. You can edit or delete any log here. Deleted logs go to the archive first, so nothing is lost by accident."
+    },
+    {
+      "id": "workshops",
+      "title": "Workshops and meetings",
+      "summary": "Record training you attended",
+      "text": "Workshops is where you record any workshop, meeting or tutorial you attended. Choose the date, type the theme, pick the type, and tap Add Workshop. These entries appear in your report."
+    },
+    {
+      "id": "report",
+      "title": "Your report",
+      "summary": "AI-drafted, ready to download",
+      "text": "Open Reports. First you see a sample of the finished layout, so you know exactly what to expect. You can upload a facility logo for the cover, or keep the college logo. Check that your full name is on your profile, because it appears on the cover. Once your subscription is active, tap Generate Official Report. The AI drafts every chapter from your logs and competencies in a few minutes. Then you can view it, download it as PDF or Word, edit it by hand, or regenerate until you are happy."
+    },
+    {
+      "id": "presentation",
+      "title": "Your presentation",
+      "summary": "Slides with speaker notes",
+      "text": "Open Presentations. Choose from sixteen templates, and the live preview shows exactly how your cover will look. COHY Classic is the official department style. Build the official deck in one tap, or customise the font size, bullets per slide, speaker notes and which slides to include. Afterwards you can edit the slide text, download the PowerPoint, and rebuild as often as you like."
+    },
+    {
+      "id": "ai",
+      "title": "AI assistant",
+      "summary": "Ask anything about your practicum",
+      "text": "On every page you will find the AI button in the bottom corner. Drag it anywhere you like, and tap it to chat. The assistant can read your logs, so you can ask it to draft an introduction or tell you how many logs you have. Tap the paperclip to attach a photo, PDF, Word or text file up to five megabytes, and ask it to transcribe or summarise. The History button reopens your earlier chats."
+    },
+    {
+      "id": "subscribe",
+      "title": "Subscribing",
+      "summary": "Unlock reports and presentations",
+      "text": "Signing up and logging are free. When you are ready to generate, open the subscribe page from the menu and choose a plan: one practicum period, or both periods together. Send the amount by mobile money to one of the numbers shown, type your payment reference, then tap a notify button to message the admin on WhatsApp. Once your payment is verified, your account switches to subscribed."
+    },
+    {
+      "id": "archive",
+      "title": "Attachments and archive",
+      "summary": "Switch, search, restore",
+      "text": "All Attachments lists every placement. Search by facility or date, view the logs, or open Competency Area to edit your skills list at any time. The Archive holds anything you deleted. Restore it with one tap, or choose Delete Forever to remove it permanently."
+    },
+    {
+      "id": "help",
+      "title": "Getting help",
+      "summary": "We are one tap away",
+      "text": "If you get stuck, tap the phone icon at the top of any page to reach our support team by call or WhatsApp, or open How to Use System from the menu. That is the whole system. Good luck with your practicum."
+    }
+  ],
+  "clips": {
+    "phone": {
+      "welcome": {
+        "video": "phone/welcome.mp4",
+        "captions": "phone/welcome.vtt",
+        "duration": 46.4
+      },
+      "register": {
+        "video": "phone/register.mp4",
+        "captions": "phone/register.vtt",
+        "duration": 48.8
+      },
+      "login": {
+        "video": "phone/login.mp4",
+        "captions": "phone/login.vtt",
+        "duration": 17.8
+      },
+      "dashboard": {
+        "video": "phone/dashboard.mp4",
+        "captions": "phone/dashboard.vtt",
+        "duration": 39.4
+      },
+      "profile": {
+        "video": "phone/profile.mp4",
+        "captions": "phone/profile.vtt",
+        "duration": 22.1
+      },
+      "attachment": {
+        "video": "phone/attachment.mp4",
+        "captions": "phone/attachment.vtt",
+        "duration": 46.6
+      },
+      "logs": {
+        "video": "phone/logs.mp4",
+        "captions": "phone/logs.vtt",
+        "duration": 51.9
+      },
+      "workshops": {
+        "video": "phone/workshops.mp4",
+        "captions": "phone/workshops.vtt",
+        "duration": 15.7
+      },
+      "report": {
+        "video": "phone/report.mp4",
+        "captions": "phone/report.vtt",
+        "duration": 42.0
+      },
+      "presentation": {
+        "video": "phone/presentation.mp4",
+        "captions": "phone/presentation.vtt",
+        "duration": 37.2
+      },
+      "ai": {
+        "video": "phone/ai.mp4",
+        "captions": "phone/ai.vtt",
+        "duration": 31.0
+      },
+      "subscribe": {
+        "video": "phone/subscribe.mp4",
+        "captions": "phone/subscribe.vtt",
+        "duration": 29.9
+      },
+      "archive": {
+        "video": "phone/archive.mp4",
+        "captions": "phone/archive.vtt",
+        "duration": 22.2
+      },
+      "help": {
+        "video": "phone/help.mp4",
+        "captions": "phone/help.vtt",
+        "duration": 18.6
+      }
+    },
+    "desktop": {
+      "welcome": {
+        "video": "desktop/welcome.mp4",
+        "captions": "desktop/welcome.vtt",
+        "duration": 46.4
+      },
+      "register": {
+        "video": "desktop/register.mp4",
+        "captions": "desktop/register.vtt",
+        "duration": 50.1
+      },
+      "login": {
+        "video": "desktop/login.mp4",
+        "captions": "desktop/login.vtt",
+        "duration": 18.8
+      },
+      "dashboard": {
+        "video": "desktop/dashboard.mp4",
+        "captions": "desktop/dashboard.vtt",
+        "duration": 39.8
+      },
+      "profile": {
+        "video": "desktop/profile.mp4",
+        "captions": "desktop/profile.vtt",
+        "duration": 22.0
+      },
+      "attachment": {
+        "video": "desktop/attachment.mp4",
+        "captions": "desktop/attachment.vtt",
+        "duration": 47.0
+      },
+      "logs": {
+        "video": "desktop/logs.mp4",
+        "captions": "desktop/logs.vtt",
+        "duration": 51.3
+      },
+      "workshops": {
+        "video": "desktop/workshops.mp4",
+        "captions": "desktop/workshops.vtt",
+        "duration": 16.2
+      },
+      "report": {
+        "video": "desktop/report.mp4",
+        "captions": "desktop/report.vtt",
+        "duration": 40.8
+      },
+      "presentation": {
+        "video": "desktop/presentation.mp4",
+        "captions": "desktop/presentation.vtt",
+        "duration": 35.2
+      },
+      "ai": {
+        "video": "desktop/ai.mp4",
+        "captions": "desktop/ai.vtt",
+        "duration": 31.0
+      },
+      "subscribe": {
+        "video": "desktop/subscribe.mp4",
+        "captions": "desktop/subscribe.vtt",
+        "duration": 30.0
+      },
+      "archive": {
+        "video": "desktop/archive.mp4",
+        "captions": "desktop/archive.vtt",
+        "duration": 22.3
+      },
+      "help": {
+        "video": "desktop/help.mp4",
+        "captions": "desktop/help.vtt",
+        "duration": 18.6
+      }
+    }
+  }
+}

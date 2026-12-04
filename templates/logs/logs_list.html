@@ -45,7 +45,7 @@
       <!-- Logs Table -->
       {% if attachment.active_logs %}
         <div style="overflow-x: auto;">
-          <table class="modern-table">
+          <div class="overflow-x-auto w-full"><table class="modern-table">
             <thead>
               <tr>
                 <th style="width: 12%;">Date</th>
@@ -107,7 +107,7 @@
                 </tbody>
               {% endif %}
             </tbody>
-          </table>
+          </table></div>
         </div>
       {% else %}
         <div class="empty-state">

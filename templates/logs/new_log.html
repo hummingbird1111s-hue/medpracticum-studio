@@ -45,9 +45,7 @@
   .unit-dropdown .unit-option {
     padding: 9px 12px; cursor: pointer; font-size: 14px; color: #111827;
     border-bottom: 1px solid #f3f4f6;
-    /* Prevent text selection while tapping options */
     -webkit-user-select: none; user-select: none;
-    /* Ensure pointer events always register on touch */
     touch-action: manipulation;
   }
   .unit-dropdown .unit-option:last-child { border-bottom: none; }
@@ -56,6 +54,25 @@
   .unit-dropdown .unit-empty {
     padding: 9px 12px; font-size: 13px; color: #9ca3af; font-style: italic;
   }
+
+  /* ── Mic help banner ──────────────────────────────────────── */
+  .mic-help { background: #fff1f2; border-left: 4px solid #e11d48; padding: 16px; margin-bottom: 16px; border-radius: 0 8px 8px 0; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.05); color: #881337; }
+  .mic-help-close { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 22px; font-weight: bold; color: #e11d48; cursor: pointer; line-height: 1; }
+  .mic-help h3 { font-size: 16px; font-weight: bold; margin: 0 0 4px 0; padding-right: 28px; }
+  .mic-help p { font-size: 14px; margin: 0 0 10px 0; line-height: 1.4; }
+  .mic-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .mic-tab { background: #fff; border: 1px solid #fda4af; color: #9f1239; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .mic-tab.active { background: #e11d48; border-color: #e11d48; color: #fff; }
+  .mic-detected { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: #ffe4e6; color: #9f1239; border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+  .mic-tab.active .mic-detected { background: rgba(255,255,255,0.25); color: #fff; }
+  .mic-panel { background: #fff; border: 1px solid #fecdd3; border-radius: 8px; padding: 12px 14px; color: #4c0519; }
+  .mic-panel ol { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6; }
+  .mic-panel li { margin-bottom: 6px; }
+  .mic-panel li:last-child { margin-bottom: 0; }
+  .mic-panel .mic-sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #9f1239; margin: 12px 0 6px; }
+  .mic-panel .mic-sub:first-child { margin-top: 0; }
+  .mic-note { font-size: 12.5px; line-height: 1.5; margin: 10px 0 0 0; padding: 8px 10px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; color: #7c2d12; }
+  .mic-footer { font-size: 12.5px; margin: 10px 0 0 0; line-height: 1.5; }
 </style>
 
 <div x-data="logForm(JSON.parse(document.getElementById('config-data').textContent))" class="logbook-wrapper">
@@ -96,25 +113,103 @@
        :style="messageType === 'error' ? 'background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;' : 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;'"
        style="margin-bottom: 16px; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 500;" x-text="message"></div>
 
-  <!-- Mic Error Helper Banner -->
-  <div x-show="showMicHelp" x-cloak
-       style="background: #fff1f2; border-left: 4px solid #e11d48; padding: 16px; margin-bottom: 16px; border-radius: 0 8px 8px 0; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.05); color: #881337;">
-    <button type="button" @click="showMicHelp = false"
-            style="position: absolute; top: 12px; right: 12px; background: none; border: none; font-size: 22px; font-weight: bold; color: #e11d48; cursor: pointer; line-height: 1;">
-      &times;
-    </button>
-    <div style="display: flex; align-items: flex-start; gap: 12px;">
-      <div style="font-size: 24px; flex-shrink: 0;">🎙️</div>
-      <div>
-        <h3 style="font-size: 16px; font-weight: bold; margin: 0 0 4px 0;">Microphone Access Blocked</h3>
-        <p style="font-size: 14px; margin: 0 0 8px 0; line-height: 1.4;">Your browser or Windows is preventing access. To use the dictation feature, please do the following:</p>
-        <ol style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6;">
-          <li style="margin-bottom: 4px;"><strong>Allow in Browser:</strong> Click the <strong>Lock icon 🔒</strong> in the address bar (or app title bar), find <strong>Microphone</strong>, and change it to <strong>Allow</strong>.</li>
-          <li style="margin-bottom: 4px;"><strong>Allow in Windows:</strong> Open Windows <strong>Settings &gt; Privacy &amp; security &gt; Microphone</strong>. Ensure "Microphone access" is ON, and <strong>"Let desktop apps access your microphone" is ON</strong>.</li>
-          <li><strong>Restart:</strong> Close and reopen the MedPracticum app for the changes to take effect.</li>
-        </ol>
-      </div>
+  <!-- Mic Error Helper Banner (platform-aware) -->
+  <div x-show="showMicHelp" x-cloak x-data="micHelp()" class="mic-help" role="alert">
+    <button type="button" @click="showMicHelp = false" class="mic-help-close" aria-label="Close">&times;</button>
+
+    <h3>🎙️ Microphone or dictation isn't working</h3>
+    <p>Pick the option that matches how you open the app. We've pre-selected the one that looks like yours.</p>
+
+    <div class="mic-tabs">
+      <button type="button" class="mic-tab" :class="tab === 'web' ? 'active' : ''" @click="tab = 'web'">
+        Web browser <span class="mic-detected" x-show="detected === 'web'" x-cloak>Yours</span>
+      </button>
+      <button type="button" class="mic-tab" :class="tab === 'android' ? 'active' : ''" @click="tab = 'android'">
+        Android app (PWA) <span class="mic-detected" x-show="detected === 'android'" x-cloak>Yours</span>
+      </button>
+      <button type="button" class="mic-tab" :class="tab === 'ios' ? 'active' : ''" @click="tab = 'ios'">
+        iPhone / iPad app (PWA) <span class="mic-detected" x-show="detected === 'ios'" x-cloak>Yours</span>
+      </button>
     </div>
+
+    <!-- WEB BROWSER -->
+    <div class="mic-panel" x-show="tab === 'web'" x-cloak>
+      <div class="mic-sub">1 · Allow the mic in your browser</div>
+      <ol>
+        <li>Click the <strong>lock 🔒 or settings icon</strong> on the left of the address bar.</li>
+        <li>Find <strong>Microphone</strong> and set it to <strong>Allow</strong>. (Or open <em>Site settings</em> and do the same.)</li>
+        <li><strong>Reload the page</strong>, then tap <strong>Dictate</strong> again and choose <strong>Allow</strong> if asked.</li>
+        <li><em>Safari on Mac:</em> Safari menu &gt; <strong>Settings &gt; Websites &gt; Microphone</strong>, set this site to <strong>Allow</strong>.</li>
+      </ol>
+
+      <div class="mic-sub">2 · Allow it in Windows / macOS</div>
+      <ol>
+        <li><strong>Windows:</strong> Settings &gt; Privacy &amp; security &gt; <strong>Microphone</strong>. Turn on <strong>Microphone access</strong>, <strong>Let apps access your microphone</strong>, and <strong>Let desktop apps access your microphone</strong>.</li>
+        <li><strong>Mac:</strong> System Settings &gt; Privacy &amp; Security &gt; <strong>Microphone</strong>, and switch on your browser.</li>
+        <li>Make sure the correct mic is picked as the default input and that no other app (Zoom, Teams, etc.) is holding it.</li>
+      </ol>
+
+      <p class="mic-note">
+        Dictation needs <strong>Chrome, Edge or Safari</strong> and an internet connection. <strong>Firefox does not support it</strong>, so switch browser if you use Firefox.
+      </p>
+    </div>
+
+    <!-- ANDROID PWA -->
+    <div class="mic-panel" x-show="tab === 'android'" x-cloak>
+      <div class="mic-sub">1 · Allow the mic for the installed app</div>
+      <ol>
+        <li><strong>Long-press the app icon</strong> on your home screen and tap <strong>App info</strong> (the ⓘ).</li>
+        <li>Tap <strong>Permissions &gt; Microphone</strong> and choose <strong>Allow only while using the app</strong>.</li>
+        <li>If you don't see Microphone there, go to <strong>Settings &gt; Apps &gt; Chrome &gt; Permissions &gt; Microphone</strong> and allow it. Installed web apps use Chrome's permission.</li>
+      </ol>
+
+      <div class="mic-sub">2 · Allow it for this site in Chrome</div>
+      <ol>
+        <li>Open <strong>Chrome &gt; ⋮ &gt; Settings &gt; Site settings &gt; Microphone</strong>.</li>
+        <li>Make sure <strong>Microphone</strong> is not blocked, and that this site is not under <strong>Blocked</strong>. If it is, tap it and choose <strong>Allow</strong>.</li>
+      </ol>
+
+      <div class="mic-sub">3 · Make sure speech recognition works</div>
+      <ol>
+        <li>Open <strong>Settings &gt; Apps &gt; Google &gt; Permissions</strong> and allow <strong>Microphone</strong>.</li>
+        <li>Check that <strong>Speech Recognition &amp; Synthesis from Google</strong> is installed and enabled in the Play Store.</li>
+        <li>Make sure you have <strong>mobile data or Wi-Fi</strong>, since dictation needs the internet.</li>
+      </ol>
+
+      <div class="mic-sub">4 · Restart the app</div>
+      <ol>
+        <li><strong>Swipe the app away</strong> from recent apps and open it again, then tap <strong>Dictate</strong>.</li>
+        <li>Still stuck? <strong>Uninstall the app, open the site in Chrome, allow the microphone when asked, then install it again.</strong></li>
+      </ol>
+    </div>
+
+    <!-- iOS PWA -->
+    <div class="mic-panel" x-show="tab === 'ios'" x-cloak>
+      <div class="mic-sub">1 · Turn on Dictation and Siri (required)</div>
+      <ol>
+        <li>Open <strong>Settings &gt; General &gt; Keyboard</strong> and switch <strong>Enable Dictation</strong> on.</li>
+        <li>Open <strong>Settings &gt; Siri</strong> (or <em>Apple Intelligence &amp; Siri</em>) and make sure Siri is on. Voice typing on iPhone relies on it.</li>
+      </ol>
+
+      <div class="mic-sub">2 · Allow the microphone</div>
+      <ol>
+        <li>Open <strong>Settings &gt; Privacy &amp; Security &gt; Microphone</strong> and switch on <strong>Safari</strong> and this app if it's listed.</li>
+        <li>Open <strong>Settings &gt; Apps &gt; Safari &gt; Microphone</strong> (on older iOS: <em>Settings &gt; Safari &gt; Microphone</em>) and choose <strong>Ask</strong> or <strong>Allow</strong>, not Deny.</li>
+        <li>Fully <strong>close the app</strong> (swipe it up from the app switcher), reopen it, tap <strong>Dictate</strong> and choose <strong>Allow</strong> when asked.</li>
+      </ol>
+
+      <div class="mic-sub">3 · If the button still fails: use the keyboard mic</div>
+      <ol>
+        <li>Tap inside the text box and press the <strong>microphone key 🎤</strong> on the iPhone keyboard (bottom-right or beside the space bar).</li>
+        <li>Speak, then tap the box or the key again to stop. This works inside the installed app even when the in-page Dictate button can't.</li>
+      </ol>
+
+      <p class="mic-note">
+        Apple limits voice recognition inside home-screen apps on some iOS versions. If Dictate still won't start, open this site directly in <strong>Safari</strong> instead of the home-screen app, or use the keyboard mic above.
+      </p>
+    </div>
+
+    <p class="mic-footer">After changing a setting, reload or reopen the app and tap <strong>Dictate</strong> again.</p>
   </div>
 
   <div class="logbook-card">
@@ -211,6 +306,17 @@
       return confirm("You have unsaved text in this log.\n\nSwitching attachments will discard this draft and start a new log for the selected facility. Continue?");
     }
     return true;
+  }
+
+  /* ── Mic help banner: detect platform and pick the matching tab ──
+     Nested Alpine scope; it can still read/write the parent's showMicHelp. */
+  function micHelp() {
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var detected = isIOS ? 'ios' : (isAndroid ? 'android' : 'web');
+    return { tab: detected, detected: detected };
   }
 
   /* ── PWA-safe unit autocomplete ──────────────────────────── */

@@ -1,0 +1,47 @@
+{
+  "cookies": [
+    {
+      "name": "csrftoken",
+      "value": "DwTnbMh3w3rFFTMdK6moOOQ32m8EGhnX",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1827819469.32927,
+      "httpOnly": false,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "sessionid",
+      "value": "vlbkjtzh1ta6yrr6i1orn6ztk734ad5a",
+      "domain": "127.0.0.1",
+      "path": "/",
+      "expires": 1797579255.165375,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:8000",
+      "localStorage": [
+        {
+          "name": "mp_notif_rung_23",
+          "value": "[77,78,79,80,81]"
+        },
+        {
+          "name": "mp_notif_toasted_23",
+          "value": "[77,78,79,80,81]"
+        },
+        {
+          "name": "mp_unit_suggestions_v1",
+          "value": "[\"Records Unit\",\"OPD Registration\",\"Medical Records Library\",\"Coding Unit\",\"NHIS Claims Unit\",\"Statistics Unit\",\"OPD\"]"
+        },
+        {
+          "name": "mp_welcome_seen",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

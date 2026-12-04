@@ -2,17 +2,105 @@
 {% block title %}Workshops · MedPracticum Studio{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto space-y-6">
-  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+<style>
+  [x-cloak] { display: none !important; }
+  .ws-wrapper { max-width: 880px; margin: 0 auto; font-family: system-ui, -apple-system, sans-serif; }
+
+  /* Logbook-style entry card (matches the New Log page) */
+  .logbook-card { background: #fff; border: 1px solid #d1d5db; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .logbook-row { border-bottom: 1px solid #d1d5db; display: flex; flex-wrap: wrap; }
+  .logbook-row:last-child { border-bottom: none; }
+  .logbook-col { padding: 16px; flex: 1; min-width: 180px; border-right: 1px solid #d1d5db; position: relative; }
+  .logbook-col:last-child { border-right: none; }
+  .logbook-col-full { padding: 16px; width: 100%; border-bottom: 1px solid #d1d5db; position: relative; }
+  .logbook-label { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; display: block; margin-bottom: 6px; letter-spacing: 0.05em; }
+  .logbook-input { width: 100%; border: none; outline: none; font-size: 16px; color: #111827; background: transparent; padding: 0; font-family: inherit; box-shadow: none; }
+  .logbook-input:focus { outline: none; box-shadow: none; border: none; }
+  textarea.logbook-input { resize: none; overflow: hidden; line-height: 1.5; min-height: 48px; }
+  select.logbook-input { cursor: pointer; font-weight: 600; color: #047857; }
+
+  .dictate-btn { position: absolute; top: 12px; right: 12px; background: #f3f4f6; border: 1px solid #d1d5db; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; color: #374151; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
+  .dictate-btn:hover { background: #e5e7eb; }
+  .dictate-btn.recording { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+  .dictate-btn.recording::before { content: "●"; color: red; margin-right: 4px; animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+  .live-preview { margin-top: 8px; font-size: 13px; color: #059669; background: #ecfdf5; padding: 8px 12px; border-radius: 6px; border: 1px solid #a7f3d0; font-style: italic; display: none; }
+  .live-preview.show { display: block; }
+
+  /* Attachment switcher */
+  .switcher-wrapper { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; display: inline-block; min-width: 220px; }
+  .switcher-label { font-size: 10px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px; }
+  .switcher-select { background: transparent; border: none; font-size: 14px; font-weight: 600; color: #047857; cursor: pointer; outline: none; padding: 0 16px 0 0; width: 100%; box-shadow: none; }
+
+  /* Buttons */
+  .btn-primary { background: #059669; color: #fff; font-weight: 600; padding: 10px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 15px; transition: background 0.2s; }
+  .btn-primary:hover { background: #047857; }
+  .btn-ghost { background: #f3f4f6; color: #374151; font-weight: 600; padding: 10px 24px; border-radius: 8px; text-decoration: none; font-size: 15px; display: inline-flex; align-items: center; transition: background 0.2s; }
+  .btn-ghost:hover { background: #e5e7eb; }
+
+  /* List */
+  .ws-list-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .ws-list-head { background: #f9fafb; padding: 14px 18px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ws-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ws-table th { text-align: left; font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 18px; border-bottom: 1px solid #e5e7eb; background: #fff; }
+  .ws-table td { padding: 12px 18px; border-bottom: 1px solid #f3f4f6; vertical-align: top; color: #374151; }
+  .ws-table tr:last-child td { border-bottom: none; }
+  .ws-table tbody tr:hover { background: #f9fafb; }
+  .ws-activity { white-space: pre-line; word-break: break-word; line-height: 1.5; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge-workshop { background: #dbeafe; color: #1d4ed8; }
+  .badge-meeting { background: #fef3c7; color: #b45309; }
+  .badge-tutorial { background: #ede9fe; color: #6d28d9; }
+  .act-link { background: none; border: none; cursor: pointer; font-size: 13px; font-weight: 600; padding: 0; text-decoration: none; }
+  .act-edit { color: #059669; }
+  .act-edit:hover { color: #047857; text-decoration: underline; }
+  .act-del { color: #ef4444; }
+  .act-del:hover { color: #b91c1c; text-decoration: underline; }
+  .ws-empty { padding: 48px 20px; text-align: center; color: #6b7280; }
+
+  /* Mobile cards replace the table */
+  .ws-cards { display: none; }
+  @media (max-width: 640px) {
+    .ws-table-wrap { display: none; }
+    .ws-cards { display: block; }
+    .ws-card { padding: 14px 16px; border-bottom: 1px solid #f3f4f6; }
+    .ws-card:last-child { border-bottom: none; }
+    .logbook-col { border-right: none; border-bottom: 1px solid #d1d5db; min-width: 100%; }
+    .logbook-col:last-child { border-bottom: none; }
+  }
+
+  /* Mic help banner */
+  .mic-help { background: #fff1f2; border-left: 4px solid #e11d48; padding: 16px; margin-bottom: 16px; border-radius: 0 8px 8px 0; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.05); color: #881337; }
+  .mic-help-close { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 22px; font-weight: bold; color: #e11d48; cursor: pointer; line-height: 1; }
+  .mic-help h3 { font-size: 16px; font-weight: bold; margin: 0 0 4px 0; padding-right: 28px; }
+  .mic-help p { font-size: 14px; margin: 0 0 10px 0; line-height: 1.4; }
+  .mic-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .mic-tab { background: #fff; border: 1px solid #fda4af; color: #9f1239; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .mic-tab.active { background: #e11d48; border-color: #e11d48; color: #fff; }
+  .mic-detected { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: #ffe4e6; color: #9f1239; border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+  .mic-tab.active .mic-detected { background: rgba(255,255,255,0.25); color: #fff; }
+  .mic-panel { background: #fff; border: 1px solid #fecdd3; border-radius: 8px; padding: 12px 14px; color: #4c0519; }
+  .mic-panel ol { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6; }
+  .mic-panel li { margin-bottom: 6px; }
+  .mic-panel li:last-child { margin-bottom: 0; }
+  .mic-panel .mic-sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #9f1239; margin: 12px 0 6px; }
+  .mic-panel .mic-sub:first-child { margin-top: 0; }
+  .mic-note { font-size: 12.5px; line-height: 1.5; margin: 10px 0 0 0; padding: 8px 10px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; color: #7c2d12; }
+  .mic-footer { font-size: 12.5px; margin: 10px 0 0 0; line-height: 1.5; }
+</style>
+
+<div class="ws-wrapper">
+
+  <!-- Header with title and attachment switcher -->
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px;">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900">Workshops & Meetings</h1>
-      <p class="text-sm text-gray-500">Record all workshops, meetings, and tutorials attended during this attachment.</p>
+      <h1 style="font-size: 24px; font-weight: bold; color: #111827; margin: 0 0 4px 0;">Workshops &amp; Meetings</h1>
+      <p style="font-size: 14px; color: #6b7280; margin: 0;">Record all workshops, meetings and tutorials attended during this attachment.</p>
     </div>
-    
-    <!-- Attachment Switcher -->
-    <form method="get" action="{% url 'workshops_list' %}" class="bg-white border border-gray-200 rounded-lg shadow-sm px-4 py-2">
-      <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Attachment</label>
-      <select name="attachment_id" onchange="this.form.submit()" class="w-full bg-transparent border-none text-sm font-semibold text-emerald-700 focus:ring-0 cursor-pointer p-0">
+
+    <form method="get" action="{% url 'workshops_list' %}" class="switcher-wrapper" title="Switch the attachment you are recording for">
+      <label class="switcher-label">Attachment</label>
+      <select name="attachment_id" onchange="this.form.submit()" class="switcher-select">
         {% for att in all_attachments %}
           <option value="{{ att.id }}" {% if att.id == session.id %}selected{% endif %}>
             {{ att.facility.name }} ({{ att.start_date|date:"M Y" }})
@@ -22,106 +110,350 @@
     </form>
   </div>
 
-  <!-- Add / Edit Workshop Form -->
-  <div class="bg-white rounded-xl shadow-sm border border-emerald-100 p-5">
-    <h2 class="text-sm font-bold text-emerald-800 mb-4 uppercase tracking-wide">
-      {% if edit_workshop %}Edit Workshop{% else %}Add New Workshop{% endif %}
-    </h2>
-    <form method="post" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-      {% csrf_token %}
-      
-      <!-- If we are editing, submit to the same URL with edit param -->
-      <input type="hidden" name="edit_id" value="{% if edit_workshop %}{{ edit_workshop.id }}{% endif %}">
+  <!-- Mic Error Helper Banner (platform-aware) -->
+  <div x-data="micHelp()" @mic-help.window="open = true" x-show="open" x-cloak class="mic-help" role="alert">
+    <button type="button" @click="open = false" class="mic-help-close" aria-label="Close">&times;</button>
 
-      <div class="md:col-span-1">
-        <label class="block text-xs font-medium text-gray-600 mb-1">Date</label>
-        <input type="date" name="date" required value="{% if edit_workshop %}{{ edit_workshop.date|date:'Y-m-d' }}{% endif %}" 
-               class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm">
-      </div>
-      <div class="md:col-span-2">
-        <label class="block text-xs font-medium text-gray-600 mb-1">Activity / Theme</label>
-        <input type="text" name="activity" required value="{% if edit_workshop %}{{ edit_workshop.activity }}{% endif %}" 
-               placeholder="e.g., Infection Control Training" 
-               class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm">
-      </div>
-      <div class="md:col-span-1">
-        <label class="block text-xs font-medium text-gray-600 mb-1">Type</label>
-        <select name="type" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm bg-white">
-          <option value="Workshop" {% if edit_workshop.type == 'Workshop' %}selected{% endif %}>Workshop</option>
-          <option value="Meeting" {% if edit_workshop.type == 'Meeting' %}selected{% endif %}>Meeting</option>
-          <option value="Tutorial" {% if edit_workshop.type == 'Tutorial' %}selected{% endif %}>Tutorial</option>
-        </select>
-      </div>
-      
-      <div class="md:col-span-4 flex justify-end gap-2 mt-2">
-        {% if edit_workshop %}
-          <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}" 
-             class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg px-4 py-2 text-sm transition-colors">
-            Cancel
-          </a>
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-6 py-2 text-sm shadow-sm transition-colors">
-            Save Changes
-          </button>
-        {% else %}
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-6 py-2 text-sm shadow-sm transition-colors">
-            Add Workshop
-          </button>
-        {% endif %}
-      </div>
-    </form>
+    <h3>🎙️ Microphone or dictation isn't working</h3>
+    <p>Pick the option that matches how you open the app. We've pre-selected the one that looks like yours.</p>
+
+    <div class="mic-tabs">
+      <button type="button" class="mic-tab" :class="tab === 'web' ? 'active' : ''" @click="tab = 'web'">
+        Web browser <span class="mic-detected" x-show="detected === 'web'" x-cloak>Yours</span>
+      </button>
+      <button type="button" class="mic-tab" :class="tab === 'android' ? 'active' : ''" @click="tab = 'android'">
+        Android app (PWA) <span class="mic-detected" x-show="detected === 'android'" x-cloak>Yours</span>
+      </button>
+      <button type="button" class="mic-tab" :class="tab === 'ios' ? 'active' : ''" @click="tab = 'ios'">
+        iPhone / iPad app (PWA) <span class="mic-detected" x-show="detected === 'ios'" x-cloak>Yours</span>
+      </button>
+    </div>
+
+    <!-- WEB BROWSER -->
+    <div class="mic-panel" x-show="tab === 'web'" x-cloak>
+      <div class="mic-sub">1 · Allow the mic in your browser</div>
+      <ol>
+        <li>Click the <strong>lock 🔒 or settings icon</strong> on the left of the address bar.</li>
+        <li>Find <strong>Microphone</strong> and set it to <strong>Allow</strong>. (Or open <em>Site settings</em> and do the same.)</li>
+        <li><strong>Reload the page</strong>, then tap <strong>Dictate</strong> again and choose <strong>Allow</strong> if asked.</li>
+        <li><em>Safari on Mac:</em> Safari menu &gt; <strong>Settings &gt; Websites &gt; Microphone</strong>, set this site to <strong>Allow</strong>.</li>
+      </ol>
+
+      <div class="mic-sub">2 · Allow it in Windows / macOS</div>
+      <ol>
+        <li><strong>Windows:</strong> Settings &gt; Privacy &amp; security &gt; <strong>Microphone</strong>. Turn on <strong>Microphone access</strong>, <strong>Let apps access your microphone</strong>, and <strong>Let desktop apps access your microphone</strong>.</li>
+        <li><strong>Mac:</strong> System Settings &gt; Privacy &amp; Security &gt; <strong>Microphone</strong>, and switch on your browser.</li>
+        <li>Make sure the correct mic is picked as the default input and that no other app (Zoom, Teams, etc.) is holding it.</li>
+      </ol>
+
+      <p class="mic-note">
+        Dictation needs <strong>Chrome, Edge or Safari</strong> and an internet connection. <strong>Firefox does not support it</strong>, so switch browser if you use Firefox.
+      </p>
+    </div>
+
+    <!-- ANDROID PWA -->
+    <div class="mic-panel" x-show="tab === 'android'" x-cloak>
+      <div class="mic-sub">1 · Allow the mic for the installed app</div>
+      <ol>
+        <li><strong>Long-press the app icon</strong> on your home screen and tap <strong>App info</strong> (the ⓘ).</li>
+        <li>Tap <strong>Permissions &gt; Microphone</strong> and choose <strong>Allow only while using the app</strong>.</li>
+        <li>If you don't see Microphone there, go to <strong>Settings &gt; Apps &gt; Chrome &gt; Permissions &gt; Microphone</strong> and allow it. Installed web apps use Chrome's permission.</li>
+      </ol>
+
+      <div class="mic-sub">2 · Allow it for this site in Chrome</div>
+      <ol>
+        <li>Open <strong>Chrome &gt; ⋮ &gt; Settings &gt; Site settings &gt; Microphone</strong>.</li>
+        <li>Make sure <strong>Microphone</strong> is not blocked, and that this site is not under <strong>Blocked</strong>. If it is, tap it and choose <strong>Allow</strong>.</li>
+      </ol>
+
+      <div class="mic-sub">3 · Make sure speech recognition works</div>
+      <ol>
+        <li>Open <strong>Settings &gt; Apps &gt; Google &gt; Permissions</strong> and allow <strong>Microphone</strong>.</li>
+        <li>Check that <strong>Speech Recognition &amp; Synthesis from Google</strong> is installed and enabled in the Play Store.</li>
+        <li>Make sure you have <strong>mobile data or Wi-Fi</strong>, since dictation needs the internet.</li>
+      </ol>
+
+      <div class="mic-sub">4 · Restart the app</div>
+      <ol>
+        <li><strong>Swipe the app away</strong> from recent apps and open it again, then tap <strong>Dictate</strong>.</li>
+        <li>Still stuck? <strong>Uninstall the app, open the site in Chrome, allow the microphone when asked, then install it again.</strong></li>
+      </ol>
+    </div>
+
+    <!-- iOS PWA -->
+    <div class="mic-panel" x-show="tab === 'ios'" x-cloak>
+      <div class="mic-sub">1 · Turn on Dictation and Siri (required)</div>
+      <ol>
+        <li>Open <strong>Settings &gt; General &gt; Keyboard</strong> and switch <strong>Enable Dictation</strong> on.</li>
+        <li>Open <strong>Settings &gt; Siri</strong> (or <em>Apple Intelligence &amp; Siri</em>) and make sure Siri is on. Voice typing on iPhone relies on it.</li>
+      </ol>
+
+      <div class="mic-sub">2 · Allow the microphone</div>
+      <ol>
+        <li>Open <strong>Settings &gt; Privacy &amp; Security &gt; Microphone</strong> and switch on <strong>Safari</strong> and this app if it's listed.</li>
+        <li>Open <strong>Settings &gt; Apps &gt; Safari &gt; Microphone</strong> (on older iOS: <em>Settings &gt; Safari &gt; Microphone</em>) and choose <strong>Ask</strong> or <strong>Allow</strong>, not Deny.</li>
+        <li>Fully <strong>close the app</strong> (swipe it up from the app switcher), reopen it, tap <strong>Dictate</strong> and choose <strong>Allow</strong> when asked.</li>
+      </ol>
+
+      <div class="mic-sub">3 · If the button still fails: use the keyboard mic</div>
+      <ol>
+        <li>Tap inside the text box and press the <strong>microphone key 🎤</strong> on the iPhone keyboard (bottom-right or beside the space bar).</li>
+        <li>Speak, then tap the box or the key again to stop. This works inside the installed app even when the in-page Dictate button can't.</li>
+      </ol>
+
+      <p class="mic-note">
+        Apple limits voice recognition inside home-screen apps on some iOS versions. If Dictate still won't start, open this site directly in <strong>Safari</strong> instead of the home-screen app, or use the keyboard mic above.
+      </p>
+    </div>
+
+    <p class="mic-footer">After changing a setting, reload or reopen the app and tap <strong>Dictate</strong> again.</p>
   </div>
 
-  <!-- List of Workshops -->
-  <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-    <div class="bg-gray-50 px-5 py-3 border-b border-gray-200 flex justify-between items-center">
-      <h2 class="font-bold text-gray-800">Recorded Workshops for {{ session.facility.name }}</h2>
-      <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full">{{ workshops.count }} Entries</span>
+  <!-- Add / Edit Workshop Form -->
+  <h2 style="font-size: 12px; font-weight: 700; color: #047857; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 8px 2px;">
+    {% if edit_workshop %}Edit Workshop{% else %}Add New Workshop{% endif %}
+  </h2>
+
+  <form method="post" style="margin-bottom: 32px;">
+    {% csrf_token %}
+    <input type="hidden" name="edit_id" value="{% if edit_workshop %}{{ edit_workshop.id }}{% endif %}">
+
+    <div class="logbook-card" style="margin-bottom: 16px;">
+
+      <div class="logbook-row" style="background: #f9fafb;">
+        <div class="logbook-col" style="flex: 0 0 180px;">
+          <label class="logbook-label" for="ws-date">Date</label>
+          <input type="date" id="ws-date" name="date" required
+                 value="{% if edit_workshop %}{{ edit_workshop.date|date:'Y-m-d' }}{% endif %}"
+                 class="logbook-input">
+        </div>
+        <div class="logbook-col">
+          <label class="logbook-label" for="ws-type">Type</label>
+          <select id="ws-type" name="type" class="logbook-input">
+            <option value="Workshop" {% if edit_workshop.type == 'Workshop' %}selected{% endif %}>Workshop</option>
+            <option value="Meeting" {% if edit_workshop.type == 'Meeting' %}selected{% endif %}>Meeting</option>
+            <option value="Tutorial" {% if edit_workshop.type == 'Tutorial' %}selected{% endif %}>Tutorial</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="logbook-col-full" style="border-bottom: none;">
+        <label class="logbook-label" for="activity-input">Activity / Theme</label>
+        <button type="button" id="activity-dictate" class="dictate-btn">
+          <span id="activity-dictate-text">Dictate</span>
+        </button>
+        <textarea id="activity-input" name="activity" required rows="2"
+                  placeholder="e.g., Infection Control Training. Add what was covered if you like..."
+                  class="logbook-input" style="padding-right: 110px;">{% if edit_workshop %}{{ edit_workshop.activity }}{% endif %}</textarea>
+        <div id="activity-live" class="live-preview">Hearing: <span id="activity-live-text"></span>...</div>
+      </div>
     </div>
-    
+
+    <div style="display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap;">
+      {% if edit_workshop %}
+        <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}" class="btn-ghost">Cancel</a>
+        <button type="submit" class="btn-primary">Save Changes</button>
+      {% else %}
+        <button type="submit" class="btn-primary">Add Workshop</button>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- List of Workshops -->
+  <div class="ws-list-card">
+    <div class="ws-list-head">
+      <h2 style="font-weight: 700; color: #1f2937; margin: 0; font-size: 16px;">Recorded Workshops for {{ session.facility.name }}</h2>
+      <span style="background: #d1fae5; color: #065f46; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;">{{ workshops.count }} Entries</span>
+    </div>
+
     {% if workshops %}
-      <table class="w-full text-sm text-left">
-        <thead class="bg-white text-gray-500 border-b border-gray-200">
-          <tr>
-            <th class="px-5 py-3 font-medium w-16">S/N</th>
-            <th class="px-5 py-3 font-medium w-32">Date</th>
-            <th class="px-5 py-3 font-medium w-32">Type</th>
-            <th class="px-5 py-3 font-medium">Activity / Theme</th>
-            <th class="px-5 py-3 font-medium text-right w-32">Action</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100">
-          {% for w in workshops %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-5 py-3 text-gray-500">{{ forloop.counter }}</td>
-              <td class="px-5 py-3 font-medium text-gray-900">{{ w.date|date:"j M Y" }}</td>
-              <td class="px-5 py-3">
-                <span class="inline-block px-2 py-1 rounded text-xs font-medium 
-                  {% if w.type == 'Workshop' %}bg-blue-50 text-blue-700{% elif w.type == 'Meeting' %}bg-amber-50 text-amber-700{% else %}bg-purple-50 text-purple-700{% endif %}">
-                  {{ w.type }}
-                </span>
-              </td>
-              <td class="px-5 py-3 text-gray-700">{{ w.activity }}</td>
-              <td class="px-5 py-3 text-right space-x-2">
-                <!-- EDIT BUTTON -->
-                <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}&edit={{ w.id }}" 
-                   class="text-emerald-600 hover:text-emerald-800 text-xs font-semibold">
-                  Edit
-                </a>
-                <!-- DELETE BUTTON -->
-                <form method="post" action="{% url 'delete_workshop' w.id %}" onsubmit="return confirm('Delete this workshop?');" class="inline-block">
-                  {% csrf_token %}
-                  <button type="submit" class="text-red-500 hover:text-red-700 text-xs font-semibold">Delete</button>
-                </form>
-              </td>
+      <!-- Desktop / tablet table -->
+      <div class="ws-table-wrap">
+        <table class="ws-table">
+          <thead>
+            <tr>
+              <th style="width: 56px;">S/N</th>
+              <th style="width: 120px;">Date</th>
+              <th style="width: 120px;">Type</th>
+              <th>Activity / Theme</th>
+              <th style="width: 120px; text-align: right;">Action</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for w in workshops %}
+              <tr>
+                <td style="color: #9ca3af;">{{ forloop.counter }}</td>
+                <td style="font-weight: 600; color: #111827; white-space: nowrap;">{{ w.date|date:"j M Y" }}</td>
+                <td>
+                  <span class="badge {% if w.type == 'Workshop' %}badge-workshop{% elif w.type == 'Meeting' %}badge-meeting{% else %}badge-tutorial{% endif %}">{{ w.type }}</span>
+                </td>
+                <td class="ws-activity">{{ w.activity }}</td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}&edit={{ w.id }}" class="act-link act-edit">Edit</a>
+                  <form method="post" action="{% url 'delete_workshop' w.id %}" onsubmit="return confirm('Delete this workshop?');" style="display: inline-block; margin-left: 10px;">
+                    {% csrf_token %}
+                    <button type="submit" class="act-link act-del">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile cards -->
+      <div class="ws-cards">
+        {% for w in workshops %}
+          <div class="ws-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span style="font-weight: 600; color: #111827; font-size: 14px;">{{ forloop.counter }}. {{ w.date|date:"j M Y" }}</span>
+              <span class="badge {% if w.type == 'Workshop' %}badge-workshop{% elif w.type == 'Meeting' %}badge-meeting{% else %}badge-tutorial{% endif %}">{{ w.type }}</span>
+            </div>
+            <div class="ws-activity" style="font-size: 14px; color: #374151; margin-bottom: 10px;">{{ w.activity }}</div>
+            <div>
+              <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}&edit={{ w.id }}" class="act-link act-edit">Edit</a>
+              <form method="post" action="{% url 'delete_workshop' w.id %}" onsubmit="return confirm('Delete this workshop?');" style="display: inline-block; margin-left: 14px;">
+                {% csrf_token %}
+                <button type="submit" class="act-link act-del">Delete</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
     {% else %}
-      <div class="p-10 text-center text-gray-500 italic">
-        No workshops or meetings recorded for this attachment yet.
+      <div class="ws-empty">
+        <div style="font-size: 28px; margin-bottom: 6px;">📋</div>
+        <div style="font-style: italic;">No workshops or meetings recorded for this attachment yet.</div>
       </div>
     {% endif %}
   </div>
 </div>
+
+<script>
+  /* ── Mic help banner: detect platform and pick the matching tab ── */
+  function micHelp() {
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var detected = isIOS ? 'ios' : (isAndroid ? 'android' : 'web');
+    return { open: false, tab: detected, detected: detected };
+  }
+
+  (function activityBox() {
+    var ta   = document.getElementById('activity-input');
+    var btn  = document.getElementById('activity-dictate');
+    var btnT = document.getElementById('activity-dictate-text');
+    var live = document.getElementById('activity-live');
+    var liveT = document.getElementById('activity-live-text');
+    if (!ta || !btn) return;
+
+    /* ── Auto-expanding textarea (grows as you type or dictate) ── */
+    function grow() {
+      ta.style.height = 'auto';
+      ta.style.height = ta.scrollHeight + 'px';
+    }
+    ta.addEventListener('input', grow);
+    window.addEventListener('resize', grow);
+    grow();
+    setTimeout(grow, 60); // after fonts/layout settle (edit mode prefill)
+
+    /* ── Dictation (Web Speech API) ── */
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var isAndroid = /Android/i.test(navigator.userAgent || '');
+    var rec = null, listening = false, base = '', finalText = '';
+
+    function showHelp() {
+      window.dispatchEvent(new CustomEvent('mic-help'));
+      var banner = document.querySelector('.mic-help');
+      if (banner && banner.scrollIntoView) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function setUI(on) {
+      listening = on;
+      btn.classList.toggle('recording', on);
+      btnT.textContent = on ? 'Stop Recording' : 'Dictate';
+      if (!on) { live.classList.remove('show'); liveT.textContent = ''; }
+    }
+
+    function joinBase(b, add) {
+      if (!add) return b;
+      var sep = (b && !/\s$/.test(b)) ? ' ' : '';
+      return b + sep + add;
+    }
+
+    function stop() {
+      try { if (rec) rec.stop(); } catch (e) {}
+      // Watchdog: if onend never fires, clear the UI anyway
+      setTimeout(function () { if (listening) setUI(false); }, 900);
+    }
+
+    function start() {
+      if (!SR) { showHelp(); return; }
+      try {
+        rec = new SR();
+        rec.lang = navigator.language || 'en-US';
+        rec.interimResults = true;
+        rec.continuous = !isAndroid; // Android Chrome duplicates text in continuous mode
+        rec.maxAlternatives = 1;
+
+        base = ta.value;
+        finalText = '';
+
+        rec.onstart = function () { setUI(true); };
+
+        rec.onresult = function (ev) {
+          var interim = '';
+          finalText = '';
+          for (var i = 0; i < ev.results.length; i++) {
+            var r = ev.results[i];
+            if (r.isFinal) finalText += r[0].transcript;
+            else interim += r[0].transcript;
+          }
+          ta.value = joinBase(base, finalText.trim());
+          grow();
+          if (interim) {
+            liveT.textContent = interim;
+            live.classList.add('show');
+          } else {
+            live.classList.remove('show');
+          }
+        };
+
+        rec.onerror = function (ev) {
+          var code = ev && ev.error;
+          if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+            showHelp();
+          } else if (code === 'network') {
+            liveT.textContent = 'No internet connection. Dictation needs the internet';
+            live.classList.add('show');
+            setTimeout(function () { live.classList.remove('show'); }, 3500);
+          } else if (code === 'no-speech') {
+            liveT.textContent = "Didn't hear anything, try again";
+            live.classList.add('show');
+            setTimeout(function () { live.classList.remove('show'); }, 2500);
+          }
+          setUI(false);
+        };
+
+        rec.onend = function () {
+          // Commit anything that was still interim when recognition stopped
+          if (finalText) { ta.value = joinBase(base, finalText.trim()); grow(); }
+          setUI(false);
+          rec = null;
+        };
+
+        rec.start();
+      } catch (e) {
+        console.warn('[dictate] failed to start', e);
+        setUI(false);
+        showHelp();
+      }
+    }
+
+    btn.addEventListener('click', function () {
+      if (listening) stop(); else start();
+    });
+  })();
+</script>
 {% endblock %}

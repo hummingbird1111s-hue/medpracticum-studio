@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard · MedPracticum Studio{% endblock %}
+{% block title %}Dashboard · MedPracticum Studio
+{% endblock %}
 
 {% block content %}
 <div class="max-w-6xl mx-auto space-y-6">
@@ -255,51 +256,5 @@
   </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    function updateClock() {
-        const now = new Date();
-        const timeOptions = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Africa/Accra' };
-        document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-US', timeOptions);
-        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Africa/Accra' };
-        document.getElementById('live-date').textContent = now.toLocaleDateString('en-US', dateOptions);
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
 
-    let calendarYear = new Date().getFullYear();
-    let calendarMonth = new Date().getMonth();
-    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-    function renderCalendar(year, month) {
-        document.getElementById('calendarMonthYear').textContent = `${monthNames[month]} ${year}`;
-        const firstDay = new Date(year, month, 1).getDay();
-        const daysInMonth = new Date(year, month + 1, 0).getDate();
-        let html = '<tr>';
-        for (let i = 0; i < firstDay; i++) html += '<td></td>';
-        for (let d = 1; d <= daysInMonth; d++) {
-            const isToday = (d === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear());
-            let cls = 'p-1.5 text-xs rounded cursor-pointer hover:bg-emerald-100 hover:text-emerald-800 transition-colors ';
-            cls += isToday ? 'bg-emerald-600 text-white font-bold shadow-sm ring-2 ring-emerald-200' : 'text-gray-700';
-            html += `<td class="${cls}">${d}</td>`;
-            if ((firstDay + d) % 7 === 0 && d !== daysInMonth) html += '</tr><tr>';
-        }
-        html += '</tr>';
-        document.getElementById('calendarBody').innerHTML = html;
-    }
-
-    renderCalendar(calendarYear, calendarMonth);
-
-    document.getElementById('prevMonthBtn').addEventListener('click', function() {
-        if (calendarMonth === 0) { calendarMonth = 11; calendarYear--; }
-        else { calendarMonth--; }
-        renderCalendar(calendarYear, calendarMonth);
-    });
-    document.getElementById('nextMonthBtn').addEventListener('click', function() {
-        if (calendarMonth === 11) { calendarMonth = 0; calendarYear++; }
-        else { calendarMonth++; }
-        renderCalendar(calendarYear, calendarMonth);
-    });
-});
-</script>
 {% endblock %}
