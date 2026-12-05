@@ -1,0 +1,499 @@
+{% extends 'base.html' %}
+{% block title %}Settings — MedPracticum Studio{% endblock %}
+
+{% block content %}
+<style>
+  .mp-settings { max-width: 860px; margin: 0 auto; }
+  .mp-settings-head { margin: 0 0 22px; }
+  .mp-settings-head h1 {
+    margin: 0 0 6px; font-size: 24px; font-weight: 800;
+    color: var(--mp-ink); letter-spacing: -0.3px;
+  }
+  .mp-settings-head p { margin: 0; color: var(--mp-muted); font-size: 14px; }
+
+  .mp-settings-card {
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-line);
+    border-radius: 18px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    box-shadow: var(--mp-shadow-sm);
+  }
+  .mp-settings-card h2 {
+    margin: 0 0 4px; font-size: 16px; font-weight: 800;
+    color: var(--mp-ink); display: flex; align-items: center; gap: 8px;
+  }
+  .mp-settings-card h2 .mp-settings-card__icon { font-size: 18px; }
+  .mp-settings-card > .mp-settings-sub {
+    margin: 0 0 16px; font-size: 13px; color: var(--mp-muted);
+  }
+
+  .mp-settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--mp-line);
+  }
+  .mp-settings-row:first-of-type { border-top: 0; padding-top: 4px; }
+  .mp-settings-row__label { flex: 1; min-width: 0; }
+  .mp-settings-row__label strong {
+    display: block; font-size: 14px; color: var(--mp-ink); font-weight: 700;
+  }
+  .mp-settings-row__label small {
+    display: block; font-size: 12px; color: var(--mp-muted); margin-top: 2px;
+  }
+
+  .mp-segmented {
+    display: inline-flex; padding: 3px; border-radius: 12px;
+    background: var(--mp-bg); border: 1px solid var(--mp-line);
+    gap: 2px; flex-wrap: wrap;
+  }
+  .mp-segmented button {
+    border: 0; background: transparent; color: var(--mp-text);
+    padding: 7px 12px; border-radius: 9px; font-size: 12.5px;
+    font-weight: 700; cursor: pointer; font-family: inherit;
+    transition: background 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+  .mp-segmented button:hover { background: var(--mp-surface); }
+  .mp-segmented button.is-active {
+    background: var(--mp-primary-600); color: #ffffff;
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+  }
+
+  .mp-settings-btn {
+    background: var(--mp-surface);
+    border: 1px solid var(--mp-line);
+    color: var(--mp-text);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .mp-settings-btn:hover { background: var(--mp-primary-50); border-color: var(--mp-primary-200); }
+  .mp-settings-btn--primary {
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #ffffff; border-color: transparent;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+  }
+  .mp-settings-btn--primary:hover { filter: brightness(0.96); }
+  .mp-settings-btn--danger {
+    background: #fef2f2; color: #b91c1c; border-color: #fecaca;
+  }
+  .mp-settings-btn--danger:hover { background: #fee2e2; }
+
+  .mp-settings-kv {
+    display: grid; grid-template-columns: 1fr auto; gap: 8px 16px;
+    font-size: 13px; color: var(--mp-text);
+  }
+  .mp-settings-kv dt { color: var(--mp-muted); font-weight: 600; }
+  .mp-settings-kv dd { margin: 0; font-weight: 700; text-align: right; font-family: var(--mp-font); }
+  .mp-settings-kv dd code {
+    background: var(--mp-bg); border: 1px solid var(--mp-line);
+    padding: 2px 8px; border-radius: 6px; font-size: 12px;
+    font-family: "JetBrains Mono", monospace;
+  }
+  .mp-settings-kv dd .mp-kv-ok { color: #059669; }
+  .mp-settings-kv dd .mp-kv-warn { color: #b45309; }
+
+  .mp-progress {
+    height: 8px; border-radius: 999px; background: var(--mp-bg);
+    overflow: hidden; border: 1px solid var(--mp-line); margin-top: 6px;
+  }
+  .mp-progress__fill {
+    height: 100%; background: linear-gradient(90deg, #059669, #10b981);
+    transition: width 0.3s;
+  }
+
+  #mp-settings-toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(120%);
+    background: #0f172a; color: #ffffff;
+    padding: 10px 18px; border-radius: 12px;
+    font-size: 13px; font-weight: 600;
+    z-index: 99999; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    transition: transform 0.3s ease; pointer-events: none;
+  }
+  #mp-settings-toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+
+<div class="mp-main__inner">
+  <div class="mp-settings">
+
+    <header class="mp-settings-head">
+      <h1>Settings</h1>
+      <p>Personalise how MedPracticum Studio looks and behaves. Changes apply instantly and are remembered on this device.</p>
+    </header>
+
+    <!-- ============ APPEARANCE ============ -->
+    <section class="mp-settings-card">
+      <h2><span class="mp-settings-card__icon">🎨</span> Appearance</h2>
+      <p class="mp-settings-sub">Theme, typography and reading comfort.</p>
+
+      <div class="mp-settings-row">
+        <div class="mp-settings-row__label">
+          <strong>Theme</strong>
+          <small>Auto follows your phone's light / dark schedule.</small>
+        </div>
+        <div class="mp-segmented" data-setting="theme">
+          <button data-value="light">☀️ Light</button>
+          <button data-value="dark">🌙 Dark</button>
+          <button data-value="auto">🌗 Auto</button>
+        </div>
+      </div>
+
+      <div class="mp-settings-row">
+        <div class="mp-settings-row__label">
+          <strong>Font family</strong>
+          <small>Dyslexic-friendly uses Comic Sans as a wide fallback.</small>
+        </div>
+        <div class="mp-segmented" data-setting="fontFamily">
+          <button data-value="default">Default</button>
+          <button data-value="serif">Serif</button>
+          <button data-value="mono">Mono</button>
+          <button data-value="dyslexic">Dyslexic</button>
+        </div>
+      </div>
+
+      <div class="mp-settings-row">
+        <div class="mp-settings-row__label">
+          <strong>Font size</strong>
+          <small>Affects body text across the whole app.</small>
+        </div>
+        <div class="mp-segmented" data-setting="fontSize">
+          <button data-value="sm">S</button>
+          <button data-value="md">M</button>
+          <button data-value="lg">L</button>
+          <button data-value="xl">XL</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ACCESSIBILITY ============ -->
+    <section class="mp-settings-card">
+      <h2><span class="mp-settings-card__icon">♿</span> Accessibility</h2>
+      <p class="mp-settings-sub">Extras that respect your device preferences by default.</p>
+
+      <div class="mp-settings-row">
+        <div class="mp-settings-row__label">
+          <strong>Reduce motion</strong>
+          <small>Turn off smooth transitions and animations. Your OS setting is respected even if this is off.</small>
+        </div>
+        <div class="mp-segmented" data-setting="reduceMotion">
+          <button data-value="false">Off</button>
+          <button data-value="true">On</button>
+        </div>
+      </div>
+
+      <div class="mp-settings-row">
+        <div class="mp-settings-row__label">
+          <strong>High contrast</strong>
+          <small>Stronger borders and darker ink for low-vision reading.</small>
+        </div>
+        <div class="mp-segmented" data-setting="highContrast">
+          <button data-value="false">Off</button>
+          <button data-value="true">On</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ APP INFO ============ -->
+    <section class="mp-settings-card">
+      <h2><span class="mp-settings-card__icon">📱</span> App &amp; service worker</h2>
+      <p class="mp-settings-sub">Version info and cache controls. Bump <code>VERSION</code> in <code>service-worker.js</code> to publish an update.</p>
+
+      <dl class="mp-settings-kv" style="margin-bottom:16px;">
+        <dt>App version</dt>
+        <dd><code id="mp-kv-version">{{ app_version }}</code></dd>
+
+        <dt>SW status</dt>
+        <dd><span id="mp-kv-sw-status" class="mp-kv-warn">checking…</span></dd>
+
+        <dt>Update waiting</dt>
+        <dd><span id="mp-kv-sw-waiting" class="mp-kv-warn">checking…</span></dd>
+
+        <dt>Cache version</dt>
+        <dd><code id="mp-kv-cache-version">—</code></dd>
+      </dl>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="mp-settings-btn mp-settings-btn--primary" id="mp-force-update">
+          🔄 Check &amp; apply update
+        </button>
+        <button type="button" class="mp-settings-btn" id="mp-clear-cache">
+          🧹 Clear cache &amp; reload
+        </button>
+      </div>
+    </section>
+
+    <!-- ============ STORAGE ============ -->
+    <section class="mp-settings-card">
+      <h2><span class="mp-settings-card__icon">💾</span> Storage</h2>
+      <p class="mp-settings-sub">How much local space this app is using.</p>
+
+      <dl class="mp-settings-kv">
+        <dt>Used</dt>
+        <dd id="mp-kv-storage-used">…</dd>
+        <dt>Quota</dt>
+        <dd id="mp-kv-storage-quota">…</dd>
+        <dt>Percent used</dt>
+        <dd id="mp-kv-storage-pct">…</dd>
+      </dl>
+      <div class="mp-progress" style="margin-top:10px;">
+        <div class="mp-progress__fill" id="mp-kv-storage-bar" style="width:0%"></div>
+      </div>
+    </section>
+
+    <!-- ============ RESET ============ -->
+    <section class="mp-settings-card">
+      <h2><span class="mp-settings-card__icon">⚠️</span> Danger zone</h2>
+      <p class="mp-settings-sub">Reset everything to defaults. This does not delete your logs or reports.</p>
+      <button type="button" class="mp-settings-btn mp-settings-btn--danger" id="mp-reset-settings">
+        Reset all settings to defaults
+      </button>
+    </section>
+
+  </div>
+</div>
+
+<div id="mp-settings-toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEYS = {
+    theme:         'mp-theme',
+    fontSize:      'mp-font-size',
+    fontFamily:    'mp-font-family',
+    reduceMotion:  'mp-reduce-motion',
+    highContrast:  'mp-high-contrast'
+  };
+  var DEFAULTS = {
+    theme: 'auto',
+    fontSize: 'md',
+    fontFamily: 'default',
+    reduceMotion: false,
+    highContrast: false
+  };
+
+  function read(key) {
+    var raw = localStorage.getItem(KEYS[key]);
+    if (raw === null) return DEFAULTS[key];
+    if (typeof DEFAULTS[key] === 'boolean') return raw === '1';
+    return raw;
+  }
+
+  var S = {
+    theme:        read('theme'),
+    fontSize:     read('fontSize'),
+    fontFamily:   read('fontFamily'),
+    reduceMotion: read('reduceMotion'),
+    highContrast: read('highContrast')
+  };
+
+  function toast(msg) {
+    var el = document.getElementById('mp-settings-toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 1800);
+  }
+
+  function applyAll() {
+    var r = document.documentElement;
+
+    // Theme (auto → OS)
+    var eff = S.theme;
+    if (eff === 'auto') {
+      eff = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    r.setAttribute('data-theme', eff);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = eff === 'dark' ? '#0b1220' : '#059669';
+
+    r.setAttribute('data-font-size', S.fontSize);
+    r.setAttribute('data-font-family', S.fontFamily);
+
+    if (S.reduceMotion) r.setAttribute('data-reduce-motion', '');
+    else r.removeAttribute('data-reduce-motion');
+
+    if (S.highContrast) r.setAttribute('data-high-contrast', '');
+    else r.removeAttribute('data-high-contrast');
+
+    // Reflect current state in the segmented buttons
+    document.querySelectorAll('[data-setting]').forEach(function (grp) {
+      var key = grp.dataset.setting;
+      var cur = S[key];
+      grp.querySelectorAll('[data-value]').forEach(function (b) {
+        var v = b.dataset.value;
+        var active;
+        if (typeof cur === 'boolean') active = (v === 'true') === cur;
+        else active = v === cur;
+        b.classList.toggle('is-active', active);
+      });
+    });
+  }
+
+  function set(key, value) {
+    S[key] = value;
+    if (typeof value === 'boolean') localStorage.setItem(KEYS[key], value ? '1' : '0');
+    else localStorage.setItem(KEYS[key], value);
+    applyAll();
+  }
+
+  // Wire up all segmented controls
+  document.querySelectorAll('[data-setting]').forEach(function (grp) {
+    var key = grp.dataset.setting;
+    grp.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-value]');
+      if (!b) return;
+      var raw = b.dataset.value;
+      var val;
+      if (raw === 'true') val = true;
+      else if (raw === 'false') val = false;
+      else val = raw;
+      set(key, val);
+      toast('Saved');
+    });
+  });
+
+  // React to OS light/dark change while in Auto mode
+  try {
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (S.theme === 'auto') applyAll();
+    });
+  } catch (e) {}
+
+  // ---------- Storage estimate ----------
+  async function loadStorage() {
+    if (!navigator.storage || !navigator.storage.estimate) {
+      document.getElementById('mp-kv-storage-used').textContent = 'not supported';
+      return;
+    }
+    try {
+      var e = await navigator.storage.estimate();
+      var used = e.usage || 0;
+      var quota = e.quota || 0;
+      var pct = quota ? Math.min(100, Math.round(used / quota * 100)) : 0;
+      var fmt = function (b) {
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB';
+        return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+      };
+      document.getElementById('mp-kv-storage-used').textContent = fmt(used);
+      document.getElementById('mp-kv-storage-quota').textContent = fmt(quota);
+      document.getElementById('mp-kv-storage-pct').textContent = pct + '%';
+      document.getElementById('mp-kv-storage-bar').style.width = pct + '%';
+    } catch (err) {
+      document.getElementById('mp-kv-storage-used').textContent = 'unavailable';
+    }
+  }
+
+  // ---------- Service worker info ----------
+  async function loadSWInfo() {
+    var statusEl  = document.getElementById('mp-kv-sw-status');
+    var waitingEl = document.getElementById('mp-kv-sw-waiting');
+    var cacheEl   = document.getElementById('mp-kv-cache-version');
+
+    if (!('serviceWorker' in navigator)) {
+      statusEl.textContent = 'not supported';
+      statusEl.className = 'mp-kv-warn';
+      waitingEl.textContent = '—';
+      cacheEl.textContent = '—';
+      return;
+    }
+
+    try {
+      var reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        statusEl.textContent = 'not registered';
+        statusEl.className = 'mp-kv-warn';
+        waitingEl.textContent = '—';
+        cacheEl.textContent = '—';
+        return;
+      }
+      statusEl.textContent = reg.active ? 'active' : 'installing…';
+      statusEl.className = reg.active ? 'mp-kv-ok' : 'mp-kv-warn';
+      waitingEl.textContent = reg.waiting ? 'yes (update ready)' : 'no';
+      waitingEl.className = reg.waiting ? 'mp-kv-warn' : 'mp-kv-ok';
+    } catch (e) {
+      statusEl.textContent = 'error';
+      statusEl.className = 'mp-kv-warn';
+    }
+
+    // Read the actual cache name that's currently active
+    if (window.caches) {
+      try {
+        var keys = await caches.keys();
+        var mp = keys.filter(function (k) { return k.indexOf('mp-static-') === 0; })[0];
+        cacheEl.textContent = mp ? mp.replace('mp-static-', '') : '—';
+      } catch (e) { cacheEl.textContent = '—'; }
+    }
+  }
+
+  // ---------- Force update ----------
+  document.getElementById('mp-force-update').addEventListener('click', async function () {
+    if (!('serviceWorker' in navigator)) { toast('Service worker not supported'); return; }
+    try {
+      var reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) { toast('No service worker registered'); return; }
+      await reg.update();
+      if (reg.waiting) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          location.reload();
+        }, { once: true });
+        toast('Applying update…');
+        setTimeout(function () { location.reload(); }, 1500);
+      } else {
+        toast('Already up to date');
+        loadSWInfo();
+      }
+    } catch (e) {
+      toast('Update failed: ' + e.message);
+    }
+  });
+
+  // ---------- Clear cache ----------
+  document.getElementById('mp-clear-cache').addEventListener('click', async function () {
+    if (!confirm('Clear cached files and reload? Your logs and reports are safe — only the offline cache is wiped.')) return;
+    try {
+      if (window.caches) {
+        var keys = await caches.keys();
+        await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      }
+      if ('serviceWorker' in navigator) {
+        var reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.unregister();
+      }
+      toast('Cache cleared. Reloading…');
+      setTimeout(function () { location.reload(); }, 800);
+    } catch (e) {
+      toast('Clear failed: ' + e.message);
+    }
+  });
+
+  // ---------- Reset ----------
+  document.getElementById('mp-reset-settings').addEventListener('click', function () {
+    if (!confirm('Reset all appearance and accessibility settings to defaults?')) return;
+    Object.keys(KEYS).forEach(function (k) { localStorage.removeItem(KEYS[k]); });
+    Object.keys(DEFAULTS).forEach(function (k) { S[k] = DEFAULTS[k]; });
+    applyAll();
+    toast('Settings reset');
+  });
+
+  // ---------- Init ----------
+  applyAll();
+  loadSWInfo();
+  loadStorage();
+})();
+</script>
+{% endblock %}

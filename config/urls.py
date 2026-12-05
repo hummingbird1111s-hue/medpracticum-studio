@@ -7,6 +7,7 @@ from django.views.generic import RedirectView, TemplateView
 
 from apps.accounts import admin_views
 from apps.ambassadors import views as ambassador_views
+from apps.core import views as core_views                          # ← NEW
 from apps.logs import views as logs_views
 from apps.payments import admin_views as payments_admin_views
 from apps.payments.views import pwa_update
@@ -45,6 +46,11 @@ urlpatterns = [
     path('accounts/', include('apps.accounts.urls')),
     path('reports/', include('apps.reports.urls')),
     path('payments/', include('apps.payments.urls')),
+
+    # User-facing settings page (appearance, accessibility, app info).
+    # The view itself is @login_required, so anonymous users are bounced
+    # to LOGIN_URL automatically.
+    path('settings/', core_views.settings_view, name='settings'),   # ← NEW
 
     # Ambassador URLs — mounted at root BEFORE apps.logs.urls so the
     # specific paths /referrals/ and /admin-ambassadors/ are matched here

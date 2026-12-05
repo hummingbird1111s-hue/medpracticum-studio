@@ -4,6 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#059669">
+
+  <!-- No-flash UI settings bootstrap: runs before any content paints -->
+  <script>
+  (function () {
+    try {
+      var r = document.documentElement;
+      var theme = localStorage.getItem('mp-theme') || 'auto';
+      if (theme === 'auto') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      r.setAttribute('data-theme', theme);
+      r.setAttribute('data-font-size', localStorage.getItem('mp-font-size') || 'md');
+      r.setAttribute('data-font-family', localStorage.getItem('mp-font-family') || 'default');
+      if (localStorage.getItem('mp-reduce-motion') === '1') r.setAttribute('data-reduce-motion', '');
+      if (localStorage.getItem('mp-high-contrast') === '1') r.setAttribute('data-high-contrast', '');
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta && theme === 'dark') meta.content = '#0b1220';
+    } catch (e) {}
+  })();
+  </script>
+
   <title>{% block title %}MedPracticum Studio{% endblock %}</title>
 
   <link rel="manifest" href="{% url 'manifest' %}">
@@ -71,7 +92,7 @@
       background: var(--mp-bg);
       color: var(--mp-text);
       font-family: var(--mp-font);
-      font-size: 15px;
+      font-size: var(--mp-base-font-size, 15px);   /* was 15px */
       line-height: 1.55;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
@@ -556,7 +577,7 @@
       backdrop-filter: saturate(180%) blur(14px);
       -webkit-backdrop-filter: saturate(180%) blur(14px);
       border-bottom: 1px solid var(--mp-line);
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -575,8 +596,9 @@
       opacity: 0.55;
       pointer-events: none;
     }
-    .mp-header__left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    /* Brand in the header is only rendered for signed-out visitors (they have no sidebar) */
+
+    /* Left cluster: MP logo (far-left corner) + contact support + (mobile) menu */
+    .mp-header__left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .mp-header__brand {
       display: flex;
       align-items: center;
@@ -585,20 +607,25 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      flex-shrink: 0;
     }
     .mp-header__brand-logo {
-      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-      color: #ffffff;
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
-      font-weight: 800;
-      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      color: #053a2b;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
+    .mp-header__brand:hover .mp-header__brand-logo { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(5, 150, 105, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
     .mp-header__brand-text {
       font-size: 19px;
       font-weight: 800;
@@ -609,39 +636,17 @@
       -webkit-text-fill-color: transparent;
       color: transparent;
     }
-    .mp-header__right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
+    .mp-header__right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; margin-left: auto; }
 
-    .mp-header__contact {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      color: var(--mp-primary-700);
-      border: 1px solid var(--mp-primary-200);
-      background: var(--mp-primary-50);
-      transition: background 0.15s, border-color 0.15s, transform 0.15s;
-    }
-    .mp-header__contact:hover { background: var(--mp-primary-100); border-color: #6ee7b7; transform: translateY(-1px); }
-    .mp-header__contact svg {
-      width: 16px;
-      height: 16px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    /* Profile pill: avatar, plus a "Tap to view profile" label on wider screens */
+    /* Shared pill style: contact support + profile (icon/avatar circle + label) */
+    .mp-header__contact,
     .mp-profile-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      min-width: 36px;
-      height: 36px;
+      gap: 10px;
+      min-width: 40px;
+      height: 40px;
       padding: 3px;
       border-radius: 999px;
       background: #ffffff;
@@ -649,30 +654,49 @@
       text-decoration: none;
       transition: background 0.15s, transform 0.15s, box-shadow 0.15s, border-color 0.15s;
     }
-    .mp-profile-pill:hover { background: #f8fafc; border-color: var(--mp-primary-200); transform: translateY(-1px); box-shadow: var(--mp-shadow-sm); }
-    .mp-profile-pill__label {
-      display: none;
-      padding-right: 10px;
-      color: var(--mp-primary-700);
-      font-size: 12px;
-      font-weight: 700;
-      white-space: nowrap;
+    .mp-header__contact:hover,
+    .mp-profile-pill:hover {
+      background: #f8fafc;
+      border-color: var(--mp-primary-200);
+      transform: translateY(-1px);
+      box-shadow: var(--mp-shadow-sm);
     }
-    @media (min-width: 640px) {
-      .mp-profile-pill__label { display: inline; }
-    }
+    .mp-header__contact-icon,
     .mp-header__avatar {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: linear-gradient(135deg, #047857, #10b981);
       color: #ffffff;
       font-weight: 700;
-      font-size: 12px;
+      font-size: 12.5px;
       flex-shrink: 0;
+    }
+    .mp-header__contact-icon svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .mp-header__contact-label,
+    .mp-profile-pill__label {
+      display: none;
+      padding-right: 14px;
+      color: var(--mp-primary-700);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+    @media (min-width: 640px) {
+      .mp-header__contact-label,
+      .mp-profile-pill__label { display: inline; }
     }
 
     .mp-header__notif {
@@ -680,8 +704,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 36px;
-      height: 36px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: #ffffff;
       border: 1px solid var(--mp-line);
@@ -740,7 +764,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 14px;
+      padding: 9px 16px;
       border-radius: 999px;
       background: linear-gradient(135deg, #059669, #10b981);
       color: #ffffff;
@@ -781,7 +805,8 @@
       color: #ffffff;
       border: 0;
       border-radius: 999px;
-      padding: 8px 14px;
+      height: 40px;
+      padding: 0 16px;
       font-size: 13px;
       font-weight: 600;
       font-family: inherit;
@@ -794,9 +819,16 @@
     #install-btn.show { display: inline-block; }
     #install-btn:disabled { opacity: 0.7; cursor: wait; }
 
+    @media (max-width: 479px) {
+      .mp-header { padding: 9px 10px; gap: 8px; }
+      .mp-header__left, .mp-header__right { gap: 8px; }
+      #install-btn { padding: 0 12px; font-size: 12px; }
+      .mp-header__brand-text { font-size: 16px; }
+    }
+
     @media (min-width: 768px) {
       .mp-hamburger { display: none; }
-      .mp-header { padding: 11px 24px; }
+      .mp-header { padding: 10px 24px; }
     }
 
     /* ================= BREADCRUMBS ================= */
@@ -925,13 +957,13 @@
       }
       .mp-sidebar.open { transform: translateX(0); }
       .mp-main-column { width: 100%; }
-      .mp-notif-panel { top: 60px; right: 8px; }
+      .mp-notif-panel { top: 64px; right: 8px; }
     }
 
     /* ================= NOTIFICATION TOASTS ================= */
     .mp-notif-toast-stack {
       position: fixed;
-      top: calc(66px + env(safe-area-inset-top, 0px));
+      top: calc(70px + env(safe-area-inset-top, 0px));
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 24px);
@@ -1028,7 +1060,7 @@
 
     @media (max-width: 480px) {
       .mp-notif-toast-stack {
-        top: calc(60px + env(safe-area-inset-top, 0px));
+        top: calc(64px + env(safe-area-inset-top, 0px));
         width: calc(100% - 16px);
       }
     }
@@ -1036,7 +1068,7 @@
     /* ================= NOTIFICATION PANEL ================= */
     .mp-notif-panel {
       position: fixed;
-      top: 60px;
+      top: 64px;
       right: 14px;
       width: 360px;
       max-width: calc(100vw - 24px);
@@ -2068,6 +2100,185 @@
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
+
+    /* ============================================================
+       UI SETTINGS — driven by <html data-theme data-font-size ...>
+       ============================================================ */
+
+    /* Font size presets */
+    :root[data-font-size="sm"] { --mp-base-font-size: 13.5px; }
+    :root[data-font-size="md"] { --mp-base-font-size: 15px; }
+    :root[data-font-size="lg"] { --mp-base-font-size: 17px; }
+    :root[data-font-size="xl"] { --mp-base-font-size: 19px; }
+
+    /* Font family presets */
+    :root[data-font-family="default"] { --mp-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    :root[data-font-family="serif"]   { --mp-font: "Georgia", "Times New Roman", serif; }
+    :root[data-font-family="mono"]    { --mp-font: "JetBrains Mono", "Cascadia Code", "Courier New", monospace; }
+    :root[data-font-family="dyslexic"] { --mp-font: "OpenDyslexic", "Comic Sans MS", "Verdana", sans-serif; }
+
+    /* Force-reduce motion */
+    :root[data-reduce-motion] *,
+    :root[data-reduce-motion] *::before,
+    :root[data-reduce-motion] *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    /* ---------- DARK THEME ---------- */
+    :root[data-theme="dark"] {
+      --mp-bg: #0b1220;
+      --mp-surface: #111c2e;
+      --mp-ink: #f1f5f9;
+      --mp-text: #cbd5e1;
+      --mp-muted: #94a3b8;
+      --mp-line: #1e293b;
+
+      --mp-primary-50:  #06281d;
+      --mp-primary-100: #064e3b;
+      --mp-primary-200: #0a7053;
+
+      --mp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.3);
+      --mp-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+      --mp-shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.65), 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Header */
+    :root[data-theme="dark"] .mp-header {
+      background: rgba(17, 28, 46, 0.86);
+      border-bottom-color: var(--mp-line);
+    }
+    :root[data-theme="dark"] .mp-header__brand-text {
+      background: linear-gradient(135deg, #34d399, #6ee7b7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    :root[data-theme="dark"] .mp-hamburger { color: #cbd5e1; }
+    :root[data-theme="dark"] .mp-hamburger:hover { background: #1e293b; }
+
+    /* Header pills */
+    :root[data-theme="dark"] .mp-header__contact,
+    :root[data-theme="dark"] .mp-profile-pill,
+    :root[data-theme="dark"] .mp-header__notif {
+      background: var(--mp-surface);
+      border-color: var(--mp-line);
+      color: var(--mp-text);
+    }
+    :root[data-theme="dark"] .mp-header__contact:hover,
+    :root[data-theme="dark"] .mp-profile-pill:hover,
+    :root[data-theme="dark"] .mp-header__notif:hover {
+      background: #1e293b;
+      border-color: #334155;
+    }
+    :root[data-theme="dark"] .mp-header__contact-label,
+    :root[data-theme="dark"] .mp-profile-pill__label { color: #6ee7b7; }
+    :root[data-theme="dark"] .mp-notif-badge { border-color: var(--mp-surface); }
+
+    /* Breadcrumbs */
+    :root[data-theme="dark"] #mp-breadcrumbs { background: rgba(17, 28, 46, 0.7); }
+    :root[data-theme="dark"] .mp-breadcrumb-home { background: #1e293b; }
+    :root[data-theme="dark"] .mp-breadcrumb-link:hover,
+    :root[data-theme="dark"] .mp-breadcrumb-home:hover { background: var(--mp-primary-50); }
+
+    /* Page loading overlay */
+    :root[data-theme="dark"] #mp-page-loading { background: rgba(11, 18, 32, 0.88); }
+    :root[data-theme="dark"] #mp-page-loading .mp-loader-text { color: #6ee7b7; }
+
+    /* Messages */
+    :root[data-theme="dark"] .mp-message--error   { background: #3f1d1d; color: #fecaca; border-color: #7f1d1d; }
+    :root[data-theme="dark"] .mp-message--success { background: #052e21; color: #6ee7b7; border-color: #064e3b; }
+    :root[data-theme="dark"] .mp-message--warning { background: #3f2a0a; color: #fcd34d; border-color: #78350f; }
+    :root[data-theme="dark"] .mp-message--info    { background: #0c2547; color: #bfdbfe; border-color: #1e3a8a; }
+    :root[data-theme="dark"] .mp-message--default { background: #1e293b; color: #cbd5e1; border-color: var(--mp-line); }
+
+    /* Notification panel */
+    :root[data-theme="dark"] .mp-notif-panel,
+    :root[data-theme="dark"] .mp-notif-header {
+      background: var(--mp-surface);
+      border-color: var(--mp-line);
+      color: var(--mp-ink);
+    }
+    :root[data-theme="dark"] .mp-notif-item:hover { background: #1e293b; }
+    :root[data-theme="dark"] .mp-notif-item.is-unread { background: #06281d; }
+    :root[data-theme="dark"] .mp-notif-item.is-unread:hover { background: #064e3b; }
+    :root[data-theme="dark"] .mp-notif-item.is-important { background: #3f2a0a; border-left-color: #f59e0b; }
+    :root[data-theme="dark"] .mp-notif-item.is-urgent    { background: #3f1d1d; border-left-color: #dc2626; }
+
+    /* Toasts */
+    :root[data-theme="dark"] .mp-notif-toast { background: rgba(17, 28, 46, 0.96); color: var(--mp-ink); }
+
+    /* AI window */
+    :root[data-theme="dark"] #mp-ai-window { background: var(--mp-surface); border-color: var(--mp-line); }
+    :root[data-theme="dark"] #mp-ai-body { background: #0b1220; }
+    :root[data-theme="dark"] #mp-ai-input-area { background: var(--mp-surface); border-color: var(--mp-line); }
+    :root[data-theme="dark"] .mp-ai-composer { background: #0b1220; border-color: #334155; }
+    :root[data-theme="dark"] .mp-ai-composer:focus-within { background: var(--mp-surface); }
+    :root[data-theme="dark"] #mp-ai-input { color: var(--mp-text); }
+    :root[data-theme="dark"] .mp-ai-msg.bot { background: var(--mp-surface); color: #6ee7b7; border-color: var(--mp-line); }
+    :root[data-theme="dark"] #mp-ai-history { background: var(--mp-surface); }
+    :root[data-theme="dark"] #mp-ai-history-body { background: #0b1220; }
+    :root[data-theme="dark"] .mp-ai-session-card { background: var(--mp-surface); border-color: var(--mp-line); }
+    :root[data-theme="dark"] .mp-ai-history-toolbar { background: var(--mp-surface); border-color: var(--mp-line); }
+    :root[data-theme="dark"] #mp-ai-image-preview { background: #0b1220; border-color: var(--mp-line); }
+    :root[data-theme="dark"] #mp-ai-tooltip { background: var(--mp-surface); color: #6ee7b7; border-color: var(--mp-line); }
+    :root[data-theme="dark"] #mp-ai-tooltip::after { background: var(--mp-surface); border-color: var(--mp-line); }
+
+    /* Modals */
+    :root[data-theme="dark"] #mp-welcome-card,
+    :root[data-theme="dark"] .notif-modal,
+    :root[data-theme="dark"] #mp-install-card,
+    :root[data-theme="dark"] #mp-urgent-card {
+      background: var(--mp-surface);
+      color: var(--mp-text);
+    }
+    :root[data-theme="dark"] .mp-welcome-card-title,
+    :root[data-theme="dark"] .notif-modal h3 { color: #6ee7b7; }
+    :root[data-theme="dark"] .mp-welcome-card-sub { color: #a7f3d0; }
+    :root[data-theme="dark"] .mp-welcome-card-tip { background: #06281d; color: #cbd5e1; border-color: #064e3b; }
+    :root[data-theme="dark"] .notif-modal .notif-modal-message { background: #0b1220; border-color: var(--mp-line); color: var(--mp-text); }
+    :root[data-theme="dark"] #mp-urgent-card h2 { color: #fca5a5; }
+    :root[data-theme="dark"] #mp-urgent-card .mp-urgent-msg { background: #3f1d1d; border-color: #7f1d1d; color: #fecaca; }
+
+    /* Forms / inputs across app pages */
+    :root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+    :root[data-theme="dark"] textarea,
+    :root[data-theme="dark"] select {
+      background: #0b1220;
+      color: var(--mp-text);
+      border-color: #334155;
+    }
+    :root[data-theme="dark"] input::placeholder,
+    :root[data-theme="dark"] textarea::placeholder { color: #64748b; }
+    /* The AI composer textarea sits inside a styled wrapper: keep it transparent */
+    :root[data-theme="dark"] #mp-ai-input { background: transparent; border-color: transparent; }
+
+    /* Cards, panels, tables on any page */
+    :root[data-theme="dark"] .mp-main__inner > * {
+      color: var(--mp-text);
+    }
+
+    /* ---------- HIGH CONTRAST ---------- */
+    :root[data-high-contrast] {
+      --mp-ink: #000000;
+      --mp-text: #000000;
+      --mp-muted: #333333;
+      --mp-line: #000000;
+      --mp-bg: #ffffff;
+      --mp-surface: #ffffff;
+    }
+    :root[data-high-contrast] *:focus-visible { outline-width: 3px !important; }
+    :root[data-high-contrast] .mp-sidebar__nav a.is-active { box-shadow: inset 0 0 0 2px #ffffff; }
+    :root[data-high-contrast][data-theme="dark"] {
+      --mp-ink: #ffffff;
+      --mp-text: #ffffff;
+      --mp-muted: #dddddd;
+      --mp-line: #ffffff;
+      --mp-bg: #000000;
+      --mp-surface: #000000;
+    }
   </style>
 </head>
 <body>
@@ -2249,6 +2460,14 @@
           How to Use System
         </a>
 
+        <a href="{% url 'settings' %}" class="mp-sidebar__action">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+          Settings
+        </a>
+
         {# Opens the same guided video tour as the landing page (the landing page auto-opens it) #}
         <a href="/?tour=1" id="mp-sidebar-tour" class="mp-sidebar__action mp-sidebar__tour" title="Watch the guided video tour">
           <span class="mp-sidebar__tour-play">▶</span>
@@ -2279,25 +2498,32 @@
     <div class="mp-main-column">
 
       <header class="mp-header">
+        <!-- LEFT: MP logo in the far-left corner, contact support right beside it -->
         <div class="mp-header__left">
+          <a href="{% url 'dashboard' %}" class="mp-header__brand" aria-label="MedPracticum Studio home" title="MedPracticum Studio">
+            <span class="mp-header__brand-logo">MP</span>
+            {% if not user.is_authenticated %}
+            {# Signed-out visitors have no sidebar, so the name stays next to the logo for them #}
+            <span class="mp-header__brand-text">MedPracticum Studio</span>
+            {% endif %}
+          </a>
+
+          <a href="{% url 'contact' %}" class="mp-header__contact" title="Contact Service Provider" aria-label="Contact support">
+            <span class="mp-header__contact-icon">
+              <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+            </span>
+            <span class="mp-header__contact-label">Contact support</span>
+          </a>
+
           {% if user.is_authenticated %}
           <button type="button" class="mp-hamburger" onclick="mpOpenSidebar()" aria-label="Open menu">
             <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           </button>
-          {% else %}
-          {# Signed-out visitors have no sidebar, so the name stays in the header for them #}
-          <a href="{% url 'dashboard' %}" class="mp-header__brand">
-            <div class="mp-header__brand-logo">MP</div>
-            <span class="mp-header__brand-text">MedPracticum Studio</span>
-          </a>
           {% endif %}
         </div>
 
+        <!-- RIGHT: profile, bell (and install) -->
         <div class="mp-header__right">
-          <a href="{% url 'contact' %}" class="mp-header__contact" title="Contact Service Provider">
-            <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
-          </a>
-
           {% if user.is_authenticated %}
           <a href="{% url 'profile' %}" class="mp-profile-pill" title="Tap to view profile" aria-label="Tap to view profile">
             <div class="mp-header__avatar">{% if user.first_name or user.last_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</div>
@@ -2674,6 +2900,7 @@
         workshops: 'Workshops',
         archive: 'Archive',
         options: 'Settings',
+        settings: 'Settings',
         content: 'Edit Content',
         'new': 'New Log',
         attachment: 'Attachment Details',

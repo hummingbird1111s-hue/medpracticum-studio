@@ -230,6 +230,7 @@ INSTALLED_APPS = [
     'apps.payments',
     'apps.notifications',
     'apps.ambassadors',
+    'apps.core',          # ← NEW: system-wide utilities (ui_settings context processor)
 ]
 
 MIDDLEWARE = [
@@ -257,6 +258,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'apps.payments.context_processors.subscription_status',
                 'apps.ambassadors.context_processors.ambassador_context',
+                'apps.core.context_processors.ui_settings',   # ← NEW: exposes app_version
             ],
         },
     },
