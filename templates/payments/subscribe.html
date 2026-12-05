@@ -7,489 +7,1025 @@
 <style>
 /* ============================================================
    SUBSCRIBE PAGE — scoped to #subscribe-page
-   Generic class names use the "sp-" prefix so they can never
-   collide with the app shell (base.html owns .mp-header etc.).
-   Kept as-is for the tour recorder: .mp-plan-grid, .mp-plan-card,
-   [data-plan-card], .mp-momo-card, .mp-copy-btn, #mp-reference-input
+   Section colour map:
+     Hero, Step 1 → emerald   (action)
+     Step 2       → violet    (money)
+     Step 3       → amber     (waiting)
+     Success      → emerald   (achievement)
+     Policy       → slate     (muted)
+   Recorder-critical hooks preserved:
+     .mp-plan-grid, .mp-plan-card, [data-plan-card],
+     .mp-momo-card, .mp-copy-btn, #mp-reference-input
    ============================================================ */
 #subscribe-page {
-    --sp-green: var(--mp-primary-600, #059669);
-    --sp-green-dark: var(--mp-primary-800, #065f46);
-    --sp-green-soft: var(--mp-primary-50, #ecfdf5);
-    --sp-green-line: var(--mp-primary-200, #a7f3d0);
-    --sp-ink: var(--mp-ink, #0f172a);
-    --sp-text: #1e293b;
-    --sp-muted: #64748b;
-    --sp-line: #e2e8f0;
-    color: var(--sp-text);
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 4px 0 48px;
+  --sp-green:       #059669;
+  --sp-green-dark:  #065f46;
+  --sp-green-soft:  #ecfdf5;
+  --sp-green-line:  #a7f3d0;
+  --sp-violet:      #7c3aed;
+  --sp-violet-dark: #5b21b6;
+  --sp-violet-soft: #f5f3ff;
+  --sp-violet-line: #ddd6fe;
+  --sp-amber:       #f59e0b;
+  --sp-amber-dark:  #b45309;
+  --sp-amber-soft:  #fffbeb;
+  --sp-amber-line:  #fcd34d;
+  --sp-telecel:     #e60000;
+  --sp-mtn:         #ffcc00;
+  --sp-ink:         var(--mp-ink, #0f172a);
+  --sp-text:        #1e293b;
+  --sp-muted:       #64748b;
+  --sp-line:        #e2e8f0;
+
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 4px 0 56px;
+  color: var(--sp-text);
 }
 #subscribe-page * { box-sizing: border-box; }
-#subscribe-page h1, #subscribe-page h2, #subscribe-page h3, #subscribe-page p { margin: 0; }
+#subscribe-page h1,
+#subscribe-page h2,
+#subscribe-page h3,
+#subscribe-page p { margin: 0; }
 #subscribe-page a { text-decoration: none; }
 #subscribe-page .sp-hidden { display: none !important; }
 
 /* ---------- Hero ---------- */
 #subscribe-page .sp-hero {
-    position: relative;
-    overflow: hidden;
-    padding: 30px 30px 28px;
-    margin-bottom: 20px;
-    border-radius: 22px;
-    color: #fff;
-    background:
-        radial-gradient(420px 240px at 100% 0%, rgba(110, 231, 183, .28), transparent 65%),
-        radial-gradient(360px 220px at 0% 110%, rgba(16, 185, 129, .25), transparent 65%),
-        linear-gradient(130deg, #065f46 0%, #047857 55%, #059669 100%);
-    box-shadow: 0 14px 32px rgba(4, 120, 87, .22);
+  position: relative;
+  overflow: hidden;
+  padding: 44px 40px 38px;
+  margin-bottom: 26px;
+  border-radius: 28px;
+  color: #fff;
+  background:
+    radial-gradient(520px 320px at 100% -20%, rgba(110, 231, 183, .40), transparent 60%),
+    radial-gradient(420px 280px at -5% 130%, rgba(16, 185, 129, .30), transparent 65%),
+    linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%);
+  box-shadow: 0 22px 60px -12px rgba(4, 120, 87, .35);
+}
+#subscribe-page .sp-hero::before,
+#subscribe-page .sp-hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(50px);
+  pointer-events: none;
+}
+#subscribe-page .sp-hero::before {
+  width: 280px; height: 280px;
+  top: -120px; right: -80px;
+  background: rgba(110, 231, 183, .45);
+  animation: sp-float 9s ease-in-out infinite;
 }
 #subscribe-page .sp-hero::after {
-    content: "";
-    position: absolute;
-    width: 260px; height: 260px;
-    right: -90px; top: -140px;
-    border: 1px solid rgba(255, 255, 255, .16);
-    border-radius: 50%;
-    box-shadow: 0 0 0 24px rgba(255, 255, 255, .035), 0 0 0 52px rgba(255, 255, 255, .025);
-    pointer-events: none;
+  width: 220px; height: 220px;
+  bottom: -90px; left: -60px;
+  background: rgba(52, 211, 153, .35);
+  animation: sp-float 11s ease-in-out infinite reverse;
+}
+@keyframes sp-float {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(24px, -22px); }
 }
 #subscribe-page .sp-eyebrow {
-    display: inline-block;
-    color: #a7f3d0;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: .13em;
-    text-transform: uppercase;
-    margin-bottom: 10px;
+  position: relative;
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  color: #d1fae5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  backdrop-filter: blur(4px);
 }
 #subscribe-page .sp-hero h1 {
-    position: relative;
-    font-size: clamp(26px, 4vw, 36px);
-    font-weight: 850;
-    letter-spacing: -.035em;
-    line-height: 1.15;
-    margin-bottom: 10px;
+  position: relative;
+  font-size: clamp(28px, 4.4vw, 40px);
+  font-weight: 850;
+  letter-spacing: -.04em;
+  line-height: 1.1;
+  margin-bottom: 12px;
 }
 #subscribe-page .sp-hero p {
-    position: relative;
-    max-width: 640px;
-    color: #d1fae5;
-    font-size: 14.5px;
-    line-height: 1.65;
+  position: relative;
+  max-width: 640px;
+  color: #d1fae5;
+  font-size: 15px;
+  line-height: 1.65;
 }
 
-/* ---------- Stepper ---------- */
+/* ---------- Stepper (inside hero) ---------- */
 #subscribe-page .sp-steps {
-    position: relative;
-    display: flex;
-    gap: 10px;
-    margin-top: 22px;
-    flex-wrap: wrap;
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin-top: 26px;
+  flex-wrap: wrap;
 }
 #subscribe-page .sp-step {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 7px 14px 7px 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .12);
-    border: 1px solid rgba(255, 255, 255, .18);
-    font-size: 12px;
-    font-weight: 700;
-    color: #ecfdf5;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .13);
+  border: 1px solid rgba(255, 255, 255, .22);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ecfdf5;
+  backdrop-filter: blur(4px);
 }
 #subscribe-page .sp-step b {
-    display: inline-grid;
-    place-items: center;
-    width: 22px; height: 22px;
-    border-radius: 50%;
-    background: #fff;
-    color: var(--sp-green-dark);
-    font-size: 11px;
-    font-weight: 900;
+  display: inline-grid;
+  place-items: center;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--sp-green-dark);
+  font-size: 12px;
+  font-weight: 900;
 }
 #subscribe-page .sp-step.is-done b { background: #6ee7b7; }
 
+/* ---------- Section titles (color-coded spine) ---------- */
+#subscribe-page .sp-section-title {
+  margin: 40px 0 18px;
+  padding: 16px 22px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 5px solid var(--sp-green);
+  background: linear-gradient(90deg, rgba(5, 150, 105, .06) 0%, rgba(5, 150, 105, .01) 60%);
+}
+#subscribe-page .sp-section-title[data-accent="violet"] {
+  border-left-color: var(--sp-violet);
+  background: linear-gradient(90deg, rgba(124, 58, 237, .07) 0%, rgba(124, 58, 237, .01) 60%);
+}
+#subscribe-page .sp-section-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -.025em;
+  color: var(--sp-ink);
+}
+#subscribe-page .sp-section-title .sp-num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #047857, #10b981);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 4px 10px rgba(4, 120, 87, .25);
+}
+#subscribe-page .sp-section-title[data-accent="violet"] .sp-num {
+  background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+  box-shadow: 0 4px 10px rgba(109, 40, 217, .3);
+}
+#subscribe-page .sp-section-title p {
+  font-size: 13px;
+  color: var(--sp-muted);
+}
+
 /* ---------- Generic card ---------- */
 #subscribe-page .sp-card {
-    background: #fff;
-    border: 1px solid var(--sp-line);
-    border-radius: 20px;
-    padding: 24px;
-    box-shadow: var(--mp-shadow-sm, 0 1px 3px rgba(15, 23, 42, .06));
-    min-width: 0;
+  background: #fff;
+  border: 1px solid var(--sp-line);
+  border-radius: 20px;
+  padding: 26px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px -4px rgba(15, 23, 42, .05);
+  min-width: 0;
 }
 #subscribe-page .sp-card-heading {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
 }
 #subscribe-page .sp-icon {
-    width: 44px; height: 44px;
-    flex: 0 0 44px;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    background: var(--sp-green-soft);
-    font-size: 21px;
+  width: 46px; height: 46px;
+  flex: 0 0 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--sp-green-soft);
+  font-size: 22px;
 }
-#subscribe-page .sp-card-heading h2 { font-size: 17px; font-weight: 800; letter-spacing: -.02em; color: var(--sp-ink); }
-#subscribe-page .sp-card-heading p { margin-top: 3px; font-size: 12.5px; color: var(--sp-muted); }
-
-/* ---------- Section titles ---------- */
-#subscribe-page .sp-section-title { margin: 30px 0 14px; }
-#subscribe-page .sp-section-title h2 { font-size: 20px; font-weight: 850; letter-spacing: -.025em; color: var(--sp-ink); }
-#subscribe-page .sp-section-title p { margin-top: 4px; color: var(--sp-muted); font-size: 13px; }
-#subscribe-page .sp-section-title .sp-num {
-    display: inline-grid;
-    place-items: center;
-    width: 24px; height: 24px;
-    margin-right: 9px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #047857, #10b981);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 900;
-    vertical-align: 2px;
+#subscribe-page .sp-card-heading h2 {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--sp-ink);
+}
+#subscribe-page .sp-card-heading p {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--sp-muted);
 }
 
 /* ---------- Status banners ---------- */
 #subscribe-page .sp-status {
-    display: flex;
-    align-items: flex-start;
-    gap: 15px;
-    padding: 20px;
-    border-radius: 18px;
-    margin-bottom: 20px;
-    border: 1px solid transparent;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 20px;
+  margin-bottom: 22px;
+  border: 1px solid transparent;
 }
-#subscribe-page .sp-status.success { background: #eaf8f0; border-color: #ccebd8; }
-#subscribe-page .sp-status.warning { background: #fff8e8; border-color: #f5e4b8; }
-#subscribe-page .sp-status.info { background: #edf5ff; border-color: #d5e6fb; }
+#subscribe-page .sp-status.success {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border-color: #6ee7b7;
+}
+#subscribe-page .sp-status.warning {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: var(--sp-amber-line);
+}
+#subscribe-page .sp-status.info {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border-color: #93c5fd;
+}
 #subscribe-page .sp-status-icon {
-    width: 42px; height: 42px;
-    flex: 0 0 42px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, .85);
-    font-size: 20px;
-    font-weight: 800;
+  width: 44px; height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .9);
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
 }
-#subscribe-page .sp-status h3 { font-size: 16px; font-weight: 800; margin-bottom: 5px; color: var(--sp-ink); }
-#subscribe-page .sp-status p { font-size: 13px; line-height: 1.65; color: #56675e; }
-#subscribe-page .sp-status-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#subscribe-page .sp-status h3 {
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  color: var(--sp-ink);
+}
+#subscribe-page .sp-status p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #475569;
+}
+#subscribe-page .sp-status-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
 #subscribe-page .sp-meta-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 7px 11px;
-    border-radius: 9px;
-    background: rgba(255, 255, 255, .85);
-    border: 1px solid rgba(0, 0, 0, .06);
-    font-size: 12px;
-    font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .85);
+  border: 1px solid rgba(0, 0, 0, .06);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-/* ---------- Referral discount ---------- */
+/* ---------- Referral discount (gold) ---------- */
 #subscribe-page .sp-discount {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px 18px;
-    margin-bottom: 8px;
-    border-radius: 16px;
-    background: linear-gradient(120deg, #e8f8ef, #f3fbf6);
-    border: 1px solid #ccebd8;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 1px solid #fbbf24;
+  box-shadow: 0 8px 24px -8px rgba(245, 158, 11, .35);
+  position: relative;
+  overflow: hidden;
+}
+#subscribe-page .sp-discount::after {
+  content: "";
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 140px; height: 140px;
+  background: radial-gradient(circle, rgba(255, 255, 255, .6), transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
 }
 #subscribe-page .sp-discount-icon {
-    width: 44px; height: 44px;
-    flex: 0 0 44px;
-    display: grid;
-    place-items: center;
-    border-radius: 13px;
-    background: #d0f0dc;
-    font-size: 22px;
+  width: 48px; height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .7);
+  font-size: 24px;
 }
-#subscribe-page .sp-discount h3 { font-size: 15px; font-weight: 800; color: var(--sp-green-dark); margin-bottom: 3px; }
-#subscribe-page .sp-discount p { color: #557263; font-size: 13px; line-height: 1.5; }
-#subscribe-page .sp-discount-value { margin-left: auto; font-size: 20px; font-weight: 900; color: var(--sp-green); white-space: nowrap; }
+#subscribe-page .sp-discount h3 {
+  font-size: 16px;
+  font-weight: 850;
+  color: var(--sp-amber-dark);
+  margin-bottom: 3px;
+}
+#subscribe-page .sp-discount p {
+  color: #78350f;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#subscribe-page .sp-discount-value {
+  margin-left: auto;
+  font-size: 24px;
+  font-weight: 900;
+  color: #92400e;
+  white-space: nowrap;
+  position: relative;
+  z-index: 1;
+}
 
 /* ---------- Plans ---------- */
-#subscribe-page .mp-plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+#subscribe-page .mp-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
 #subscribe-page [data-plan-card] {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: 24px;
-    border: 2px solid var(--sp-line);
-    border-radius: 20px;
-    background: #fff;
-    cursor: pointer;
-    min-width: 0;
-    transition: border-color .2s, box-shadow .2s, transform .2s, background .2s;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border: 2px solid var(--sp-line);
+  border-radius: 22px;
+  background: #fff;
+  cursor: pointer;
+  min-width: 0;
+  transition: border-color .22s, box-shadow .22s, transform .22s, background .22s;
 }
-#subscribe-page [data-plan-card]:hover { border-color: #86d9b4; transform: translateY(-2px); }
-#subscribe-page [data-plan-card]:focus-visible { outline: 3px solid rgba(16, 185, 129, .45); outline-offset: 2px; }
+#subscribe-page [data-plan-card]:hover {
+  border-color: #86d9b4;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px -8px rgba(5, 150, 105, .18);
+}
+#subscribe-page [data-plan-card]:focus-visible {
+  outline: 3px solid rgba(16, 185, 129, .45);
+  outline-offset: 2px;
+}
 #subscribe-page [data-plan-card].is-selected {
-    border-color: var(--sp-green);
-    background: linear-gradient(180deg, #f7fffb 0%, #fff 55%);
-    box-shadow: 0 0 0 4px rgba(5, 150, 105, .10), 0 12px 30px rgba(5, 150, 105, .12);
+  border-color: var(--sp-green);
+  background: linear-gradient(180deg, #f7fffb 0%, #fff 55%);
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, .10), 0 16px 36px -10px rgba(5, 150, 105, .28);
 }
-#subscribe-page .sp-plan-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-#subscribe-page .sp-plan-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+#subscribe-page .sp-plan-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+#subscribe-page .sp-plan-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
 #subscribe-page .sp-plan-tag {
-    display: inline-block;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: var(--sp-green-soft);
-    color: var(--sp-green-dark);
-    font-size: 10px;
-    font-weight: 850;
-    letter-spacing: .06em;
-    text-transform: uppercase;
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--sp-green-soft);
+  color: var(--sp-green-dark);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .07em;
+  text-transform: uppercase;
 }
-#subscribe-page .sp-plan-tag--save { background: #fef3c7; color: #92400e; }
-#subscribe-page .sp-plan-name { font-size: 20px; font-weight: 850; letter-spacing: -.025em; color: var(--sp-ink); margin-bottom: 5px; }
-#subscribe-page .sp-plan-description { color: var(--sp-muted); font-size: 12.5px; line-height: 1.5; }
-#subscribe-page .mp-plan-radio { width: 22px; height: 22px; accent-color: var(--sp-green); flex-shrink: 0; margin: 2px 0 0; cursor: pointer; }
-#subscribe-page .sp-plan-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 20px 0 4px; }
-#subscribe-page .sp-plan-price strong { font-size: 38px; font-weight: 900; letter-spacing: -.04em; color: var(--sp-green-dark); line-height: 1; }
-#subscribe-page .sp-plan-price del { font-size: 15px; color: #94a3b8; }
-#subscribe-page .sp-plan-price span { font-size: 12px; color: var(--sp-muted); }
-#subscribe-page .sp-plan-features { list-style: none; padding: 16px 0 0; margin: 16px 0 0; border-top: 1px dashed var(--sp-line); display: grid; gap: 10px; }
-#subscribe-page .sp-plan-features li { display: flex; gap: 10px; font-size: 13px; line-height: 1.45; color: #475569; }
+#subscribe-page .sp-plan-tag--save {
+  background: #fef3c7;
+  color: #92400e;
+}
+#subscribe-page .sp-plan-name {
+  font-size: 21px;
+  font-weight: 850;
+  letter-spacing: -.025em;
+  color: var(--sp-ink);
+  margin-bottom: 5px;
+}
+#subscribe-page .sp-plan-description {
+  color: var(--sp-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Big, real radio → filled emerald check when selected */
+#subscribe-page .mp-plan-radio {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 26px; height: 26px;
+  flex-shrink: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  background: #fff;
+  cursor: pointer;
+  position: relative;
+  transition: border-color .18s, background .18s, transform .18s;
+}
+#subscribe-page .mp-plan-radio:checked {
+  border-color: var(--sp-green);
+  background: var(--sp-green);
+  transform: scale(1.05);
+}
+#subscribe-page .mp-plan-radio:checked::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+#subscribe-page .sp-plan-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0 4px;
+}
+#subscribe-page .sp-plan-price strong {
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: -.045em;
+  color: var(--sp-green-dark);
+  line-height: 1;
+}
+#subscribe-page .sp-plan-price del {
+  font-size: 15px;
+  color: #94a3b8;
+}
+#subscribe-page .sp-plan-price span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sp-muted);
+}
+#subscribe-page .sp-plan-features {
+  list-style: none;
+  padding: 18px 0 0;
+  margin: 18px 0 0;
+  border-top: 1px dashed var(--sp-line);
+  display: grid;
+  gap: 11px;
+}
+#subscribe-page .sp-plan-features li {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #475569;
+}
 #subscribe-page .sp-plan-features li span {
-    display: grid;
-    place-items: center;
-    width: 18px; height: 18px;
-    flex: 0 0 18px;
-    border-radius: 6px;
-    background: #dcfce7;
-    color: var(--sp-green);
-    font-size: 11px;
-    font-weight: 900;
+  display: grid;
+  place-items: center;
+  width: 20px; height: 20px;
+  flex: 0 0 20px;
+  border-radius: 7px;
+  background: #dcfce7;
+  color: var(--sp-green);
+  font-size: 11px;
+  font-weight: 900;
 }
+
+/* ---------- Continue strip ---------- */
 #subscribe-page .sp-continue {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    margin-top: 18px;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: #f8fbf9;
-    border: 1px solid var(--sp-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(90deg, #f8fbf9, #f0fdf4);
+  border: 1px solid var(--sp-green-line);
 }
-#subscribe-page .sp-continue small { display: block; color: var(--sp-muted); font-size: 11px; font-weight: 700; }
-#subscribe-page .sp-continue strong { font-size: 17px; font-weight: 850; color: var(--sp-ink); }
+#subscribe-page .sp-continue small {
+  display: block;
+  color: var(--sp-muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+#subscribe-page .sp-continue strong {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--sp-green-dark);
+  letter-spacing: -.02em;
+}
 
 /* ---------- Buttons ---------- */
 #subscribe-page .sp-primary-btn {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 15px 18px;
-    border: 0;
-    border-radius: 13px;
-    background: linear-gradient(135deg, #059669, #10b981);
-    color: #fff;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 850;
-    cursor: pointer;
-    box-shadow: 0 6px 16px rgba(5, 150, 105, .28);
-    transition: transform .15s, box-shadow .15s;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #059669, #10b981);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 850;
+  cursor: pointer;
+  letter-spacing: -.005em;
+  box-shadow: 0 8px 20px -6px rgba(5, 150, 105, .45);
+  transition: transform .15s, box-shadow .15s;
 }
-#subscribe-page .sp-primary-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 22px rgba(5, 150, 105, .36); }
-#subscribe-page .sp-primary-btn--inline { width: auto; padding: 12px 18px; font-size: 13px; flex-shrink: 0; }
+#subscribe-page .sp-primary-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -8px rgba(5, 150, 105, .55);
+}
+#subscribe-page .sp-primary-btn--inline {
+  width: auto;
+  padding: 13px 20px;
+  font-size: 13.5px;
+  flex-shrink: 0;
+}
 #subscribe-page .sp-secondary-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px 16px;
-    border: 1px solid var(--sp-line);
-    border-radius: 12px;
-    background: #fff;
-    color: var(--sp-text);
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: background .15s, border-color .15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 18px;
+  border: 1px solid var(--sp-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--sp-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
 }
-#subscribe-page .sp-secondary-btn:hover { background: #f6faf7; border-color: #bfe5cf; }
-#subscribe-page .sp-secondary-btn--block { width: 100%; margin-top: 10px; }
+#subscribe-page .sp-secondary-btn:hover {
+  background: #f6faf7;
+  border-color: #bfe5cf;
+  color: var(--sp-green-dark);
+}
+#subscribe-page .sp-secondary-btn--block {
+  width: 100%;
+  margin-top: 10px;
+}
 
 /* ---------- Payment layout ---------- */
-#subscribe-page .sp-payment-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-#subscribe-page .sp-pay-aside { position: sticky; top: 8px; }
-#subscribe-page .mp-momo-option {
-    padding: 16px;
-    margin-bottom: 12px;
-    border: 1px solid var(--sp-line);
-    border-radius: 16px;
-    background: #fcfdfc;
+#subscribe-page .sp-payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
 }
-#subscribe-page .sp-momo-network { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--sp-muted); font-size: 11px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
-#subscribe-page .sp-momo-network i { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
-#subscribe-page .sp-momo-number-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-#subscribe-page .sp-momo-number { font-size: 22px; font-weight: 900; letter-spacing: .02em; color: var(--sp-ink); font-variant-numeric: tabular-nums; }
-#subscribe-page .sp-account-name { margin-top: 5px; color: var(--sp-muted); font-size: 12px; }
+#subscribe-page .sp-pay-aside {
+  position: sticky;
+  top: 8px;
+}
+
+/* MoMo cards — brand-coloured spines */
+#subscribe-page .mp-momo-option {
+  padding: 18px 18px 18px 20px;
+  margin-bottom: 14px;
+  border: 1px solid var(--sp-line);
+  border-radius: 16px;
+  background: #fcfdfc;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow .18s, border-color .18s;
+}
+#subscribe-page .mp-momo-option:hover {
+  box-shadow: 0 8px 22px -10px rgba(15, 23, 42, .12);
+}
+#subscribe-page .mp-momo-option[data-network="telecel"] {
+  border-left: 4px solid var(--sp-telecel);
+  background: linear-gradient(90deg, rgba(230, 0, 0, .035), #fcfdfc 40%);
+}
+#subscribe-page .mp-momo-option[data-network="mtn"] {
+  border-left: 4px solid var(--sp-mtn);
+  background: linear-gradient(90deg, rgba(255, 204, 0, .09), #fcfdfc 40%);
+}
+#subscribe-page .sp-momo-network {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--sp-muted);
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+#subscribe-page .sp-momo-network i {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, .06);
+}
+#subscribe-page .mp-momo-option[data-network="telecel"] .sp-momo-network { color: var(--sp-telecel); }
+#subscribe-page .mp-momo-option[data-network="mtn"]     .sp-momo-network { color: #b45309; }
+#subscribe-page .sp-momo-number-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#subscribe-page .sp-momo-number {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: .02em;
+  color: var(--sp-ink);
+  font-variant-numeric: tabular-nums;
+}
+#subscribe-page .sp-account-name {
+  margin-top: 6px;
+  color: var(--sp-muted);
+  font-size: 12.5px;
+}
 #subscribe-page .mp-copy-btn {
-    flex-shrink: 0;
-    padding: 9px 13px;
-    border: 1px solid #cfe7da;
-    border-radius: 10px;
-    background: #eff9f3;
-    color: var(--sp-green-dark);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background .15s;
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: 1px solid #cfe7da;
+  border-radius: 10px;
+  background: #eff9f3;
+  color: var(--sp-green-dark);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, transform .15s;
 }
 #subscribe-page .mp-copy-btn:hover { background: #dff3e7; }
-#subscribe-page .sp-instructions { margin-top: 4px; padding: 16px; border: 1px solid var(--sp-line); border-radius: 16px; background: #f6faf7; }
-#subscribe-page .sp-instructions h3 { margin-bottom: 12px; font-size: 14px; font-weight: 850; color: var(--sp-ink); }
-#subscribe-page .sp-instructions ol { margin: 0; padding: 0; list-style: none; counter-reset: sp; display: grid; gap: 10px; }
-#subscribe-page .sp-instructions li { counter-increment: sp; display: flex; gap: 10px; color: #586a60; font-size: 12.5px; line-height: 1.5; }
+#subscribe-page .mp-copy-btn:active { transform: scale(.96); }
+
+/* Instructions */
+#subscribe-page .sp-instructions {
+  margin-top: 6px;
+  padding: 18px;
+  border: 1px dashed var(--sp-line);
+  border-radius: 16px;
+  background: #f8faf9;
+}
+#subscribe-page .sp-instructions h3 {
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  font-weight: 850;
+  color: var(--sp-ink);
+  letter-spacing: -.005em;
+}
+#subscribe-page .sp-instructions ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sp;
+  display: grid;
+  gap: 11px;
+}
+#subscribe-page .sp-instructions li {
+  counter-increment: sp;
+  display: flex;
+  gap: 11px;
+  color: #586a60;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
 #subscribe-page .sp-instructions li::before {
-    content: counter(sp);
-    display: grid;
-    place-items: center;
-    width: 20px; height: 20px;
-    flex: 0 0 20px;
-    border-radius: 50%;
-    background: #d1fae5;
-    color: var(--sp-green-dark);
-    font-size: 11px;
-    font-weight: 900;
+  content: counter(sp);
+  display: grid;
+  place-items: center;
+  width: 22px; height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  background: #d1fae5;
+  color: var(--sp-green-dark);
+  font-size: 11px;
+  font-weight: 900;
 }
 
-/* ---------- Reference form ---------- */
+/* ---------- Reference form (violet accent) ---------- */
+#subscribe-page #payment-form-section {
+  border-color: var(--sp-violet-line);
+  background: linear-gradient(180deg, #faf5ff 0%, #fff 40%);
+}
+#subscribe-page #payment-form-section .sp-icon {
+  background: var(--sp-violet-soft);
+}
 #subscribe-page .sp-amount-box {
-    margin-bottom: 4px;
-    padding: 16px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
-    border: 1px solid #a7f3d0;
+  margin-bottom: 6px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  border: 1px solid var(--sp-violet-line);
 }
-#subscribe-page .sp-amount-box small { display: block; margin-bottom: 5px; color: #047857; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-#subscribe-page #mp-amount-to-send { font-size: 32px; font-weight: 900; letter-spacing: -.03em; color: var(--sp-green-dark); line-height: 1.1; }
-#subscribe-page .sp-amount-plan { margin-top: 4px; font-size: 12px; font-weight: 700; color: #047857; }
-#subscribe-page .sp-field { margin-top: 18px; }
-#subscribe-page .sp-field label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 800; color: var(--sp-ink); }
+#subscribe-page .sp-amount-box small {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--sp-violet-dark);
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+#subscribe-page #mp-amount-to-send {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -.035em;
+  color: var(--sp-violet-dark);
+  line-height: 1.05;
+  transition: color .2s;
+}
+#subscribe-page .sp-amount-plan {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #6d28d9;
+}
+
+#subscribe-page .sp-field {
+  margin-top: 20px;
+}
+#subscribe-page .sp-field label {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--sp-ink);
+}
 #subscribe-page .sp-field input {
-    display: block;
-    width: 100%;
-    padding: 14px;
-    border: 1px solid #d5e0d9;
-    border-radius: 12px;
-    background: #fff;
-    color: var(--sp-text);
-    font-family: inherit;
-    font-size: 15px;
-    outline: none;
-    transition: border-color .2s, box-shadow .2s;
+  display: block;
+  width: 100%;
+  padding: 15px 16px 15px 44px;
+  border: 1.5px solid #d5d9e2;
+  border-radius: 13px;
+  background: #fff;
+  color: var(--sp-text);
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%237c3aed' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4'/></svg>");
+  background-repeat: no-repeat;
+  background-position: 15px center;
+  background-size: 18px;
 }
-#subscribe-page .sp-field input:focus { border-color: var(--sp-green); box-shadow: var(--mp-ring, 0 0 0 3px rgba(16, 185, 129, .28)); }
-#subscribe-page .sp-hint { margin-top: 8px; color: var(--sp-muted); font-size: 11.5px; line-height: 1.6; }
-#subscribe-page .sp-notify { margin-top: 18px; }
+#subscribe-page .sp-field input:focus {
+  border-color: var(--sp-violet);
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, .18);
+}
+#subscribe-page .sp-field input::placeholder { color: #94a3b8; }
+#subscribe-page .sp-hint {
+  margin-top: 9px;
+  color: var(--sp-muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+#subscribe-page .sp-notify { margin-top: 20px; }
 
-/* ---------- Awaiting verification ---------- */
+/* ---------- Awaiting verification (amber, pulsing) ---------- */
 #subscribe-page .sp-awaiting {
-    margin-top: 20px;
-    padding: 24px;
-    border: 1px solid #f0dfb7;
-    border-radius: 20px;
-    background: linear-gradient(180deg, #fffdf6, #fff);
-    box-shadow: var(--mp-shadow-sm, 0 1px 3px rgba(15, 23, 42, .06));
+  margin-top: 26px;
+  padding: 26px;
+  border: 1px solid var(--sp-amber-line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #fffbeb 0%, #fff 45%);
+  box-shadow: 0 6px 20px -10px rgba(245, 158, 11, .35);
 }
-#subscribe-page .sp-awaiting-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; }
-#subscribe-page .sp-awaiting-icon { width: 46px; height: 46px; flex: 0 0 46px; display: grid; place-items: center; border-radius: 14px; background: #fff4d9; font-size: 22px; }
-#subscribe-page .sp-awaiting h2 { font-size: 18px; font-weight: 850; letter-spacing: -.02em; color: var(--sp-ink); margin-bottom: 3px; }
-#subscribe-page .sp-awaiting-heading p { font-size: 12.5px; color: var(--sp-muted); }
-#subscribe-page .sp-awaiting-copy { font-size: 13px; line-height: 1.7; color: #65736b; }
-#subscribe-page .sp-awaiting-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
-#subscribe-page .sp-awaiting-detail { min-width: 0; padding: 12px; border: 1px solid var(--sp-line); border-radius: 12px; background: #fff; }
-#subscribe-page .sp-awaiting-detail small { display: block; margin-bottom: 5px; color: var(--sp-muted); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-#subscribe-page .sp-awaiting-detail strong { display: block; font-size: 13px; color: var(--sp-ink); overflow-wrap: anywhere; }
-#subscribe-page .sp-awaiting-ref { font-size: 12px; color: var(--sp-muted); }
-#subscribe-page .sp-awaiting-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+#subscribe-page .sp-awaiting-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+#subscribe-page .sp-awaiting-icon {
+  width: 48px; height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #fff;
+  font-size: 22px;
+  box-shadow: 0 6px 18px -4px rgba(245, 158, 11, .45);
+  animation: sp-pulse-amber 2.2s ease-in-out infinite;
+}
+@keyframes sp-pulse-amber {
+  0%, 100% { box-shadow: 0 6px 18px -4px rgba(245, 158, 11, .45), 0 0 0 0 rgba(245, 158, 11, .35); }
+  50%      { box-shadow: 0 6px 18px -4px rgba(245, 158, 11, .45), 0 0 0 14px rgba(245, 158, 11, 0); }
+}
+#subscribe-page .sp-awaiting h2 {
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -.02em;
+  color: var(--sp-ink);
+  margin-bottom: 4px;
+}
+#subscribe-page .sp-awaiting-heading p {
+  font-size: 12.5px;
+  color: var(--sp-muted);
+}
+#subscribe-page .sp-awaiting-copy {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #65736b;
+}
+#subscribe-page .sp-awaiting-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+#subscribe-page .sp-awaiting-detail {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #fde68a;
+  border-radius: 13px;
+  background: #fff;
+}
+#subscribe-page .sp-awaiting-detail small {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--sp-amber-dark);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+#subscribe-page .sp-awaiting-detail strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--sp-ink);
+  overflow-wrap: anywhere;
+}
+#subscribe-page .sp-awaiting-ref {
+  font-size: 12px;
+  color: var(--sp-muted);
+}
+#subscribe-page .sp-awaiting-ref strong { color: var(--sp-ink); }
+#subscribe-page .sp-awaiting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
 
-/* ---------- Active / covered ---------- */
-#subscribe-page .sp-link-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* ---------- Success / active link tiles ---------- */
+#subscribe-page .sp-link-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
 #subscribe-page .sp-link-tile {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 15px 16px;
-    border: 1px solid var(--sp-line);
-    border-radius: 14px;
-    background: #fbfdfc;
-    color: var(--sp-green-dark);
-    font-size: 13px;
-    font-weight: 800;
-    transition: background .15s, border-color .15s, transform .15s;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--sp-line);
+  border-radius: 14px;
+  background: #fbfdfc;
+  color: var(--sp-green-dark);
+  font-size: 13px;
+  font-weight: 800;
+  transition: background .18s, border-color .18s, transform .18s;
 }
-#subscribe-page .sp-link-tile:hover { background: #f0fbf5; border-color: #bfe5cf; transform: translateY(-1px); }
+#subscribe-page .sp-link-tile:hover {
+  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  border-color: #6ee7b7;
+  transform: translateX(4px);
+}
 
-/* ---------- Policy / bottom links ---------- */
-#subscribe-page .sp-policy { margin-top: 24px; padding: 18px 20px; border: 1px solid var(--sp-line); border-radius: 16px; background: #f8fafc; }
-#subscribe-page .sp-policy h3 { margin-bottom: 7px; font-size: 14px; font-weight: 850; color: var(--sp-ink); }
-#subscribe-page .sp-policy p { color: var(--sp-muted); font-size: 12px; line-height: 1.8; }
-#subscribe-page .sp-bottom-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; }
-#subscribe-page .sp-bottom-links a { color: var(--sp-green-dark); font-size: 12.5px; font-weight: 800; }
+/* ---------- Policy (slate) ---------- */
+#subscribe-page .sp-policy {
+  margin-top: 30px;
+  padding: 22px 24px;
+  border: 1px solid var(--sp-line);
+  border-left: 4px solid #94a3b8;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+#subscribe-page .sp-policy h3 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 850;
+  color: var(--sp-ink);
+}
+#subscribe-page .sp-policy p {
+  color: var(--sp-muted);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+#subscribe-page .sp-bottom-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 22px;
+  justify-content: center;
+}
+#subscribe-page .sp-bottom-links a {
+  color: var(--sp-green-dark);
+  font-size: 12.5px;
+  font-weight: 800;
+}
 #subscribe-page .sp-bottom-links a:hover { text-decoration: underline; }
 
-/* ---------- Tablet ---------- */
+/* ---------- Responsive ---------- */
 @media (max-width: 900px) {
-    #subscribe-page .sp-payment-layout { grid-template-columns: minmax(0, 1fr); }
-    #subscribe-page .sp-pay-aside { position: static; }
+  #subscribe-page .sp-payment-layout { grid-template-columns: minmax(0, 1fr); }
+  #subscribe-page .sp-pay-aside { position: static; }
 }
-
-/* ---------- Phone ---------- */
 @media (max-width: 640px) {
-    #subscribe-page { padding-bottom: 36px; }
-    #subscribe-page .sp-hero { padding: 22px 18px; border-radius: 18px; }
-    #subscribe-page .sp-hero p { font-size: 13.5px; }
-    #subscribe-page .sp-steps { gap: 6px; margin-top: 16px; }
-    #subscribe-page .sp-step { padding: 6px 11px 6px 6px; font-size: 11px; }
-    #subscribe-page .sp-card { padding: 18px 16px; border-radius: 17px; }
-    #subscribe-page .sp-section-title { margin: 24px 0 12px; }
-    #subscribe-page .sp-section-title h2 { font-size: 18px; }
-    #subscribe-page .mp-plan-grid { grid-template-columns: 1fr; gap: 12px; }
-    #subscribe-page [data-plan-card] { padding: 18px 16px; border-radius: 17px; }
-    #subscribe-page [data-plan-card]:hover { transform: none; }
-    #subscribe-page .sp-plan-price strong { font-size: 33px; }
-    #subscribe-page .sp-status { padding: 16px 14px; gap: 12px; }
-    #subscribe-page .sp-discount { flex-wrap: wrap; align-items: flex-start; }
-    #subscribe-page .sp-discount-value { margin-left: 58px; }
-    #subscribe-page .sp-continue { flex-direction: column; align-items: stretch; text-align: center; }
-    #subscribe-page .sp-primary-btn--inline { width: 100%; }
-    #subscribe-page .sp-momo-number-row { flex-wrap: wrap; }
-    #subscribe-page .mp-copy-btn { width: 100%; padding: 11px; }
-    #subscribe-page .sp-momo-number { font-size: 21px; }
-    #subscribe-page #mp-amount-to-send { font-size: 29px; }
-    #subscribe-page .sp-awaiting { padding: 18px 16px; }
-    #subscribe-page .sp-awaiting-details { grid-template-columns: 1fr; }
-    #subscribe-page .sp-awaiting-actions .sp-secondary-btn { flex: 1 1 100%; }
-    #subscribe-page .sp-link-grid { grid-template-columns: 1fr; }
+  #subscribe-page { padding-bottom: 40px; }
+  #subscribe-page .sp-hero { padding: 28px 22px 24px; border-radius: 22px; }
+  #subscribe-page .sp-hero p { font-size: 13.5px; }
+  #subscribe-page .sp-steps { gap: 6px; margin-top: 18px; }
+  #subscribe-page .sp-step { padding: 6px 12px 6px 6px; font-size: 11.5px; }
+  #subscribe-page .sp-section-title { margin: 28px 0 14px; padding: 13px 16px; }
+  #subscribe-page .sp-section-title h2 { font-size: 18px; }
+  #subscribe-page .sp-card { padding: 20px 18px; border-radius: 18px; }
+  #subscribe-page .mp-plan-grid { grid-template-columns: 1fr; gap: 14px; }
+  #subscribe-page [data-plan-card] { padding: 20px 18px; border-radius: 18px; }
+  #subscribe-page [data-plan-card]:hover { transform: none; }
+  #subscribe-page .sp-plan-price strong { font-size: 36px; }
+  #subscribe-page .sp-status { padding: 18px 16px; gap: 13px; }
+  #subscribe-page .sp-discount { flex-wrap: wrap; align-items: flex-start; }
+  #subscribe-page .sp-discount-value { margin-left: 64px; }
+  #subscribe-page .sp-continue { flex-direction: column; align-items: stretch; text-align: center; }
+  #subscribe-page .sp-primary-btn--inline { width: 100%; }
+  #subscribe-page .sp-momo-number-row { flex-wrap: wrap; }
+  #subscribe-page .mp-copy-btn { width: 100%; padding: 12px; }
+  #subscribe-page .sp-momo-number { font-size: 21px; }
+  #subscribe-page #mp-amount-to-send { font-size: 30px; }
+  #subscribe-page .sp-awaiting { padding: 20px 18px; }
+  #subscribe-page .sp-awaiting-details { grid-template-columns: 1fr; }
+  #subscribe-page .sp-awaiting-actions .sp-secondary-btn { flex: 1 1 100%; }
+  #subscribe-page .sp-link-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 360px) {
-    #subscribe-page .sp-momo-number { font-size: 18px; }
-    #subscribe-page .sp-plan-price strong { font-size: 29px; }
+  #subscribe-page .sp-momo-number { font-size: 18px; }
+  #subscribe-page .sp-plan-price strong { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    #subscribe-page *, #subscribe-page *::before, #subscribe-page *::after { transition-duration: .01ms !important; }
+  #subscribe-page *, #subscribe-page *::before, #subscribe-page *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* ---------- Dark mode passthrough ---------- */
+:root[data-theme="dark"] #subscribe-page {
+  --sp-text: #cbd5e1;
+  --sp-muted: #94a3b8;
+  --sp-line: #1e293b;
+  --sp-ink: #f1f5f9;
+}
+:root[data-theme="dark"] #subscribe-page .sp-card,
+:root[data-theme="dark"] #subscribe-page [data-plan-card],
+:root[data-theme="dark"] #subscribe-page .sp-awaiting-detail,
+:root[data-theme="dark"] #subscribe-page .mp-momo-option,
+:root[data-theme="dark"] #subscribe-page .sp-link-tile,
+:root[data-theme="dark"] #subscribe-page .sp-field input {
+  background: #111c2e;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+:root[data-theme="dark"] #subscribe-page .sp-field input:focus { border-color: #8b5cf6; }
+:root[data-theme="dark"] #subscribe-page .sp-instructions,
+:root[data-theme="dark"] #subscribe-page .sp-policy,
+:root[data-theme="dark"] #subscribe-page .sp-continue {
+  background: #0f1a2b;
+  border-color: #1e293b;
+}
+:root[data-theme="dark"] #subscribe-page .sp-plan-features li { color: #cbd5e1; }
+:root[data-theme="dark"] #subscribe-page .sp-plan-features li span {
+  background: #064e3b;
+  color: #6ee7b7;
+}
+:root[data-theme="dark"] #subscribe-page .sp-status.success {
+  background: linear-gradient(135deg, #06281d, #064e3b);
+  border-color: #047857;
+}
+:root[data-theme="dark"] #subscribe-page .sp-status.warning {
+  background: linear-gradient(135deg, #3f2a0a, #1e1409);
+  border-color: #92400e;
+}
+:root[data-theme="dark"] #subscribe-page .sp-status.info {
+  background: linear-gradient(135deg, #0c2547, #0b1a33);
+  border-color: #1e40af;
+}
+:root[data-theme="dark"] #subscribe-page #payment-form-section {
+  background: linear-gradient(180deg, #1e1638 0%, #111c2e 40%);
+  border-color: #4c1d95;
 }
 </style>
 
@@ -547,7 +1083,6 @@
                     <p>Your subscription gives you access to your available tools.</p>
                 </div>
             </div>
-
             <div class="sp-link-grid">
                 <a class="sp-link-tile" href="{% url 'report_options' %}"><span>Open report tools</span><span aria-hidden="true">→</span></a>
                 <a class="sp-link-tile" href="{% url 'pptx_options' %}"><span>Open presentation tools</span><span aria-hidden="true">→</span></a>
@@ -577,7 +1112,6 @@
                     <p>Access your available academic tools.</p>
                 </div>
             </div>
-
             <div class="sp-link-grid">
                 <a class="sp-link-tile" href="{% url 'report_options' %}"><span>Report tools</span><span aria-hidden="true">→</span></a>
                 <a class="sp-link-tile" href="{% url 'pptx_options' %}"><span>Presentation tools</span><span aria-hidden="true">→</span></a>
@@ -635,9 +1169,7 @@
                     <div>
                         <div class="sp-plan-tags"><span class="sp-plan-tag">Single access</span></div>
                         <h3 class="sp-plan-name">Single Period</h3>
-                        <p class="sp-plan-description">
-                            Access for one practicum period.
-                        </p>
+                        <p class="sp-plan-description">Access for one practicum period.</p>
                     </div>
                     <input class="mp-plan-radio"
                            type="radio"
@@ -675,9 +1207,7 @@
                             <span class="sp-plan-tag sp-plan-tag--save sp-hidden" id="sp-save-tag"></span>
                         </div>
                         <h3 class="sp-plan-name">Both Periods</h3>
-                        <p class="sp-plan-description">
-                            Coverage for two practicum periods.
-                        </p>
+                        <p class="sp-plan-description">Coverage for two practicum periods.</p>
                     </div>
                     <input class="mp-plan-radio"
                            type="radio"
@@ -715,7 +1245,7 @@
         </div>
 
         <!-- ================= Step 2: payment ================= -->
-        <div class="sp-section-title">
+        <div class="sp-section-title" data-accent="violet">
             <h2><span class="sp-num">2</span>Complete your payment</h2>
             <p>Send your payment using either of the Mobile Money accounts below.</p>
         </div>
@@ -731,7 +1261,7 @@
                     </div>
                 </div>
 
-                <div class="mp-momo-option">
+                <div class="mp-momo-option" data-network="telecel">
                     <div class="sp-momo-network"><i></i> Telecel Cash</div>
                     <div class="sp-momo-number-row">
                         <div class="sp-momo-number">0201404188</div>
@@ -741,12 +1271,10 @@
                             Copy number
                         </button>
                     </div>
-                    <div class="sp-account-name">
-                        Account name: Agyei Osborn Frimpong
-                    </div>
+                    <div class="sp-account-name">Account name: Agyei Osborn Frimpong</div>
                 </div>
 
-                <div class="mp-momo-option">
+                <div class="mp-momo-option" data-network="mtn">
                     <div class="sp-momo-network"><i></i> MTN Mobile Money</div>
                     <div class="sp-momo-number-row">
                         <div class="sp-momo-number">0556025786</div>
@@ -756,9 +1284,7 @@
                             Copy number
                         </button>
                     </div>
-                    <div class="sp-account-name">
-                        Account name: Abraham Divine Diame
-                    </div>
+                    <div class="sp-account-name">Account name: Abraham Divine Diame</div>
                 </div>
 
                 <div class="sp-instructions">
@@ -784,16 +1310,12 @@
 
                 <div class="sp-amount-box">
                     <small>Amount to send</small>
-                    <div id="mp-amount-to-send">
-                        ₵{{ price_single|floatformat:2 }}
-                    </div>
+                    <div id="mp-amount-to-send">₵{{ price_single|floatformat:2 }}</div>
                     <div class="sp-amount-plan" id="sp-amount-plan">Single Period</div>
                 </div>
 
                 <div class="sp-field">
-                    <label for="mp-reference-input">
-                        Mobile Money transaction reference
-                    </label>
+                    <label for="mp-reference-input">Mobile Money transaction reference</label>
                     <input type="text"
                            id="mp-reference-input"
                            placeholder="Enter your transaction reference"
@@ -811,7 +1333,6 @@
                             id="mp-notify-btn-primary">
                         Notify Agyei on WhatsApp →
                     </button>
-
                     <button type="button"
                             class="sp-secondary-btn sp-secondary-btn--block"
                             id="mp-notify-btn-secondary">
@@ -819,7 +1340,7 @@
                     </button>
                 </div>
 
-                <p class="sp-hint" style="margin-top:14px;">
+                <p class="sp-hint" style="margin-top:16px;">
                     Your subscription will only become active after payment
                     verification by the administrator.
                 </p>
@@ -848,21 +1369,15 @@
             <div class="sp-awaiting-details">
                 <div class="sp-awaiting-detail">
                     <small>Selected plan</small>
-                    <strong id="awaiting-plan-label">
-                        {{ subscription_plan|default:"Pending" }}
-                    </strong>
+                    <strong id="awaiting-plan-label">{{ subscription_plan|default:"Pending" }}</strong>
                 </div>
-
                 <div class="sp-awaiting-detail">
                     <small>Amount</small>
                     <strong id="awaiting-amount-label">—</strong>
                 </div>
-
                 <div class="sp-awaiting-detail">
                     <small>Reference</small>
-                    <strong id="awaiting-reference">
-                        {{ pending_reference|default:"Not provided" }}
-                    </strong>
+                    <strong id="awaiting-reference">{{ pending_reference|default:"Not provided" }}</strong>
                 </div>
             </div>
 
@@ -876,7 +1391,6 @@
                         id="mp-resend-wa-primary">
                     Message Agyei again
                 </button>
-
                 <button type="button"
                         class="sp-secondary-btn"
                         id="mp-resend-wa-secondary">
@@ -981,7 +1495,7 @@
         return plan === 'double' ? priceDouble : priceSingle;
     }
 
-    // Show "Save ₵X" on the Both Periods card when it is cheaper than two singles.
+    /* Show "Save ₵X" on Both Periods if it's cheaper than two singles */
     (function showSavings() {
         if (!saveTag) return;
         const saving = (priceSingle * 2) - priceDouble;
@@ -1001,13 +1515,11 @@
 
     function selectPlan(plan) {
         if (plan !== 'single' && plan !== 'double') return;
-
         selectedPlan = plan;
 
         page.querySelectorAll('[data-plan-card]').forEach(function (card) {
             const selected = card.dataset.planCard === plan;
             card.classList.toggle('is-selected', selected);
-
             const radio = card.querySelector('input[name="mp_plan"]');
             if (radio) radio.checked = selected;
         });
@@ -1019,7 +1531,6 @@
         card.addEventListener('click', function () {
             selectPlan(card.dataset.planCard);
         });
-
         card.addEventListener('keydown', function (event) {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
@@ -1029,13 +1540,9 @@
     });
 
     const initialRadio = page.querySelector('input[name="mp_plan"]:checked');
-    if (initialRadio) {
-        selectPlan(initialRadio.value);
-    } else {
-        selectPlan('single');
-    }
+    if (initialRadio) selectPlan(initialRadio.value);
+    else selectPlan('single');
 
-    // "Continue to payment" scrolls to the payment section inside the app's scroll container.
     if (continueBtn) {
         continueBtn.addEventListener('click', function () {
             const target = document.getElementById('payment-form-section');
@@ -1049,12 +1556,11 @@
         });
     }
 
-    // Copy Mobile Money numbers.
+    /* Copy buttons */
     page.querySelectorAll('.mp-copy-btn[data-copy]').forEach(function (button) {
         button.addEventListener('click', async function () {
             const value = button.dataset.copy;
             if (!value) return;
-
             try {
                 await navigator.clipboard.writeText(value);
             } catch (error) {
@@ -1067,18 +1573,14 @@
                 document.execCommand('copy');
                 temporary.remove();
             }
-
             const original = button.textContent;
             button.textContent = 'Copied!';
-            window.setTimeout(function () {
-                button.textContent = original;
-            }, 1500);
+            window.setTimeout(function () { button.textContent = original; }, 1500);
         });
     });
 
     function buildWhatsAppMessage(plan, reference) {
         const amount = getPlanPrice(plan);
-
         let message =
             'Hello MedPracticum Studio Admin,\n\n' +
             'I have completed my subscription payment.\n\n' +
@@ -1087,26 +1589,16 @@
             'Plan: ' + getPlanLabel(plan) + '\n' +
             'Amount paid: ' + formatMoney(amount) + '\n' +
             'Transaction reference: ' + reference + '\n';
-
-        if (facility) {
-            message += 'Facility: ' + facility + '\n';
-        }
-
+        if (facility) message += 'Facility: ' + facility + '\n';
         if (periodStart || periodEnd) {
-            message += 'Attachment period: ' +
-                (periodStart || 'N/A') + ' - ' +
-                (periodEnd || 'N/A') + '\n';
+            message += 'Attachment period: ' + (periodStart || 'N/A') + ' - ' + (periodEnd || 'N/A') + '\n';
         }
-
-        message +=
-            '\nPlease verify my payment and activate my subscription. Thank you.';
-
+        message += '\nPlease verify my payment and activate my subscription. Thank you.';
         return message;
     }
 
     function openWhatsApp(phone, plan, reference) {
         if (!waForm || !waText) return;
-
         waText.value = buildWhatsAppMessage(plan, reference);
         waForm.action = 'https://wa.me/' + phone;
         waForm.submit();
@@ -1117,7 +1609,6 @@
         body.append('notify_only', '1');
         body.append('plan', plan);
         body.append('reference', reference);
-
         try {
             const response = await fetch(window.location.pathname, {
                 method: 'POST',
@@ -1129,11 +1620,8 @@
                 body: body.toString(),
                 credentials: 'same-origin'
             });
-
             if (!response.ok) {
-                const result = await response.json().catch(function () {
-                    return {};
-                });
+                const result = await response.json().catch(function () { return {}; });
                 console.warn('Pending subscription response:', result);
             }
         } catch (error) {
@@ -1144,123 +1632,76 @@
     function getCsrfToken() {
         const name = 'csrftoken';
         const cookies = document.cookie ? document.cookie.split(';') : [];
-
         for (let i = 0; i < cookies.length; i++) {
             const cookie = cookies[i].trim();
-
             if (cookie.substring(0, name.length + 1) === name + '=') {
                 return decodeURIComponent(cookie.substring(name.length + 1));
             }
         }
-
         return '';
     }
 
     function showAwaiting(plan, reference) {
         if (!awaitingCard) return;
-
         if (awaitingReference) awaitingReference.textContent = reference;
         if (awaitingReferenceInline) awaitingReferenceInline.textContent = reference;
         if (awaitingPlan) awaitingPlan.textContent = getPlanLabel(plan);
         if (awaitingAmount) awaitingAmount.textContent = formatMoney(getPlanPrice(plan));
-
         awaitingCard.classList.remove('sp-hidden');
-
         if (referenceInput) referenceInput.value = reference;
-
         selectedReference = reference;
     }
 
     function notifyAdmin(phone) {
         if (!referenceInput) return;
-
         const reference = referenceInput.value.trim();
-
         if (!reference) {
             referenceInput.focus();
             alert('Please enter your Mobile Money transaction reference first.');
             return;
         }
-
         if (reference.length < 3) {
             referenceInput.focus();
             alert('Please enter a valid transaction reference.');
             return;
         }
-
         selectedReference = reference;
-
         showAwaiting(selectedPlan, reference);
-
-        // Open WhatsApp immediately from the user's click.
         openWhatsApp(phone, selectedPlan, reference);
-
-        // Save the pending payment in the background.
         persistPending(selectedPlan, reference);
     }
 
     if (primaryButton) {
-        primaryButton.addEventListener('click', function () {
-            notifyAdmin('233533052562');
-        });
+        primaryButton.addEventListener('click', function () { notifyAdmin('233533052562'); });
     }
-
     if (secondaryButton) {
-        secondaryButton.addEventListener('click', function () {
-            notifyAdmin('233556025786');
-        });
+        secondaryButton.addEventListener('click', function () { notifyAdmin('233556025786'); });
     }
-
     if (resendPrimary) {
         resendPrimary.addEventListener('click', function () {
             const reference = selectedReference ||
                 (referenceInput ? referenceInput.value.trim() : '');
-
-            if (!reference) {
-                alert('No payment reference is available.');
-                return;
-            }
-
+            if (!reference) { alert('No payment reference is available.'); return; }
             openWhatsApp('233533052562', selectedPlan, reference);
         });
     }
-
     if (resendSecondary) {
         resendSecondary.addEventListener('click', function () {
             const reference = selectedReference ||
                 (referenceInput ? referenceInput.value.trim() : '');
-
-            if (!reference) {
-                alert('No payment reference is available.');
-                return;
-            }
-
+            if (!reference) { alert('No payment reference is available.'); return; }
             openWhatsApp('233556025786', selectedPlan, reference);
         });
     }
 
-    // Restore the awaiting-verification details after a page reload.
     if (awaitingCard && !awaitingCard.classList.contains('sp-hidden')) {
         const existingReference = awaitingReference
-            ? awaitingReference.textContent.trim()
-            : '';
-
-        if (existingReference) {
-            selectedReference = existingReference;
-        }
-
+            ? awaitingReference.textContent.trim() : '';
+        if (existingReference) selectedReference = existingReference;
         const existingPlan = '{{ subscription_plan|default:"single"|escapejs }}';
-        if (existingPlan === 'single' || existingPlan === 'double') {
-            selectPlan(existingPlan);
-        }
-
-        if (awaitingPlan) {
-            awaitingPlan.textContent = getPlanLabel(selectedPlan);
-        }
-
-        if (awaitingAmount) {
-            awaitingAmount.textContent = formatMoney(getPlanPrice(selectedPlan));
-        }
+        if (existingPlan === 'single' || existingPlan === 'double') selectPlan(existingPlan);
+        if (awaitingPlan) awaitingPlan.textContent = getPlanLabel(selectedPlan);
+        if (awaitingAmount) awaitingAmount.textContent = formatMoney(getPlanPrice(selectedPlan));
     }
 })();
 </script>
