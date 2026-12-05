@@ -17,6 +17,7 @@
       r.setAttribute('data-theme', theme);
       r.setAttribute('data-font-size', localStorage.getItem('mp-font-size') || 'md');
       r.setAttribute('data-font-family', localStorage.getItem('mp-font-family') || 'default');
+      r.setAttribute('data-font-weight', localStorage.getItem('mp-font-weight') || 'normal');
       if (localStorage.getItem('mp-reduce-motion') === '1') r.setAttribute('data-reduce-motion', '');
       if (localStorage.getItem('mp-high-contrast') === '1') r.setAttribute('data-high-contrast', '');
       var meta = document.querySelector('meta[name="theme-color"]');
@@ -686,7 +687,7 @@
     }
     .mp-header__contact-label,
     .mp-profile-pill__label {
-      display: none;
+      display: inline-block;
       padding-right: 14px;
       color: var(--mp-primary-700);
       font-size: 12.5px;
@@ -694,10 +695,9 @@
       white-space: nowrap;
       letter-spacing: 0.01em;
     }
-    @media (min-width: 640px) {
-      .mp-header__contact-label,
-      .mp-profile-pill__label { display: inline; }
-    }
+    .mp-header__contact,
+    .mp-profile-pill,
+    .mp-header__notif { flex-shrink: 0; }
 
     .mp-header__notif {
       position: relative;
@@ -816,13 +816,32 @@
       transition: transform 0.15s, box-shadow 0.15s;
     }
     #install-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(5, 150, 105, 0.4); }
-    #install-btn.show { display: inline-block; }
+    #install-btn.show { display: inline-flex; align-items: center; justify-content: center; }
     #install-btn:disabled { opacity: 0.7; cursor: wait; }
 
+    /* Phone: hamburger, MP, contact on the left; profile + bell on the right.
+       Labels stay visible, stacked on two lines so everything fits ~360px wide. */
     @media (max-width: 479px) {
-      .mp-header { padding: 9px 10px; gap: 8px; }
-      .mp-header__left, .mp-header__right { gap: 8px; }
-      #install-btn { padding: 0 12px; font-size: 12px; }
+      .mp-header { padding: 8px 8px; gap: 6px; }
+      .mp-header__left, .mp-header__right { gap: 6px; }
+      .mp-hamburger { padding: 4px; }
+      .mp-header__brand-logo { width: 34px; height: 34px; font-size: 13px; border-radius: 10px; }
+      .mp-header__contact, .mp-profile-pill { height: 38px; gap: 6px; }
+      .mp-header__contact-icon, .mp-header__avatar { width: 30px; height: 30px; font-size: 11.5px; }
+      .mp-header__contact-label,
+      .mp-profile-pill__label {
+        white-space: normal;
+        padding-right: 9px;
+        font-size: 10px;
+        line-height: 1.15;
+        letter-spacing: 0;
+      }
+      .mp-header__contact-label { max-width: 54px; }
+      .mp-profile-pill__label { max-width: 64px; }
+      .mp-header__notif { width: 36px; height: 36px; }
+      /* Install becomes a compact round icon on phones */
+      #install-btn { font-size: 0; width: 36px; height: 36px; padding: 0; }
+      #install-btn::before { content: '\2B07'; font-size: 15px; }
       .mp-header__brand-text { font-size: 16px; }
     }
 
@@ -2102,20 +2121,42 @@
     }
 
     /* ============================================================
-       UI SETTINGS — driven by <html data-theme data-font-size ...>
+       UI SETTINGS — driven by <html data-theme data-font-size
+       data-font-family data-font-weight ...>
        ============================================================ */
 
-    /* Font size presets */
-    :root[data-font-size="sm"] { --mp-base-font-size: 13.5px; }
-    :root[data-font-size="md"] { --mp-base-font-size: 15px; }
-    :root[data-font-size="lg"] { --mp-base-font-size: 17px; }
-    :root[data-font-size="xl"] { --mp-base-font-size: 19px; }
+    /* Font size: scales text, cards and spacing in the page content.
+       (Pages use px sizes, so the content area is zoomed rather than
+       relying on the body font size alone.) */
+    :root[data-font-size="sm"] { --mp-base-font-size: 13.5px; --mp-ui-zoom: 0.92; }
+    :root[data-font-size="md"] { --mp-base-font-size: 15px;   --mp-ui-zoom: 1; }
+    :root[data-font-size="lg"] { --mp-base-font-size: 17px;   --mp-ui-zoom: 1.12; }
+    :root[data-font-size="xl"] { --mp-base-font-size: 19px;   --mp-ui-zoom: 1.25; }
+    .mp-main > .mp-main__inner { zoom: var(--mp-ui-zoom, 1); }
 
     /* Font family presets */
-    :root[data-font-family="default"] { --mp-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    :root[data-font-family="serif"]   { --mp-font: "Georgia", "Times New Roman", serif; }
-    :root[data-font-family="mono"]    { --mp-font: "JetBrains Mono", "Cascadia Code", "Courier New", monospace; }
+    :root[data-font-family="default"]  { --mp-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    :root[data-font-family="times"]    { --mp-font: "Times New Roman", Times, "Liberation Serif", serif; }
+    :root[data-font-family="serif"]    { --mp-font: "Georgia", "Times New Roman", serif; }
+    :root[data-font-family="mono"]     { --mp-font: "JetBrains Mono", "Cascadia Code", "Courier New", monospace; }
     :root[data-font-family="dyslexic"] { --mp-font: "OpenDyslexic", "Comic Sans MS", "Verdana", sans-serif; }
+
+    /* Many pages set their own font-family, so force the chosen one everywhere
+       (code and monospace snippets are left alone) */
+    :root:not([data-font-family="default"]) body *:not(code):not(pre):not(kbd):not(.mono) {
+      font-family: var(--mp-font) !important;
+    }
+
+    /* Text boldness: heavier body weight plus a thin text outline, so text that
+       already has its own weight gets heavier too */
+    :root[data-font-weight="medium"] { --mp-fw: 500; --mp-stroke: 0.12px; }
+    :root[data-font-weight="bold"]   { --mp-fw: 600; --mp-stroke: 0.26px; }
+    :root[data-font-weight="xbold"]  { --mp-fw: 700; --mp-stroke: 0.42px; }
+    :root:is([data-font-weight="medium"], [data-font-weight="bold"], [data-font-weight="xbold"]) body,
+    :root:is([data-font-weight="medium"], [data-font-weight="bold"], [data-font-weight="xbold"]) :where(input, textarea, select, button) {
+      font-weight: var(--mp-fw);
+      -webkit-text-stroke: var(--mp-stroke) currentColor;
+    }
 
     /* Force-reduce motion */
     :root[data-reduce-motion] *,
@@ -2468,7 +2509,7 @@
           Settings
         </a>
 
-        {# Opens the same guided video tour as the landing page (the landing page auto-opens it) #}
+        {# Opens the guided video tour in place on any page (the tour lives in partials/tour.html, included below) #}
         <a href="/?tour=1" id="mp-sidebar-tour" class="mp-sidebar__action mp-sidebar__tour" title="Watch the guided video tour">
           <span class="mp-sidebar__tour-play">▶</span>
           <span class="mp-sidebar__tour-text">
@@ -2500,6 +2541,12 @@
       <header class="mp-header">
         <!-- LEFT: MP logo in the far-left corner, contact support right beside it -->
         <div class="mp-header__left">
+          {% if user.is_authenticated %}
+          <button type="button" class="mp-hamburger" onclick="mpOpenSidebar()" aria-label="Open menu">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          {% endif %}
+
           <a href="{% url 'dashboard' %}" class="mp-header__brand" aria-label="MedPracticum Studio home" title="MedPracticum Studio">
             <span class="mp-header__brand-logo">MP</span>
             {% if not user.is_authenticated %}
@@ -2515,11 +2562,6 @@
             <span class="mp-header__contact-label">Contact support</span>
           </a>
 
-          {% if user.is_authenticated %}
-          <button type="button" class="mp-hamburger" onclick="mpOpenSidebar()" aria-label="Open menu">
-            <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-          </button>
-          {% endif %}
         </div>
 
         <!-- RIGHT: profile, bell (and install) -->
@@ -2542,7 +2584,7 @@
           {% endif %}
 
           <!-- Visible to everyone (logged in or not); hidden only once the app is installed -->
-          <button id="install-btn" type="button">Install app</button>
+          <button id="install-btn" type="button" aria-label="Install app" title="Install app">Install app</button>
         </div>
       </header>
 
@@ -2670,8 +2712,9 @@
     })();
 
     /* "Watch video tour" button in the sidebar.
-       On the landing page (where the tour lives) it opens the tour straight away.
-       Everywhere else it is a normal link to the landing page, which auto-opens the tour. */
+       The tour player is included on every page (partials/tour.html), so this
+       opens it in place wherever you are. If the player is ever missing, the
+       link falls back to the landing page (/?tour=1), which auto-opens it. */
     (function () {
       var tourLink = document.getElementById('mp-sidebar-tour');
       if (!tourLink) return;
@@ -4801,6 +4844,11 @@
   </script>
 
   {% endif %}
+
+  {# Guided video tour player: included on every page so "Watch video tour" works anywhere.
+     Kept after the authenticated block so it can see #mp-welcome-overlay. #}
+  {% include 'partials/tour.html' %}
+
   {% block scripts %}{% endblock %}
 </body>
 </html>
