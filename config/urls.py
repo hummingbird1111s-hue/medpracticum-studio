@@ -67,6 +67,7 @@ urlpatterns = [
     path('admin-workspace/send-message/', admin_views.admin_send_message, name='admin_send_message'),
     path('admin-workspace/payments/', payments_admin_views.admin_pending_payments, name='admin_pending_payments'),
     path('admin-workspace/payments/verify/<int:pk>/', payments_admin_views.admin_verify_payment, name='admin_verify_payment'),
+    path('admin-workspace/payments/cancel/<int:pk>/', payments_admin_views.admin_cancel_pending, name='admin_cancel_pending'),  # ← NEW
     path('admin-workspace/all-users/mark-ambassadors/', admin_views.admin_mark_ambassadors, name='admin_mark_ambassadors'),
 
     # Request history AJAX endpoint used by the "📨 Requests" button

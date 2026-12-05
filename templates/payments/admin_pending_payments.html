@@ -127,6 +127,25 @@
   .btn-verify   { background: #059669; color: #fff; border: none; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
   .btn-verify:hover { background: #047857; }
   .btn-verify:disabled { background: #d1d5db; cursor: not-allowed; }
+
+  /* NEW: cancel pending button */
+  .btn-cancel {
+    background: #ffffff;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    padding: 0.45rem 1rem;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-cancel:hover { background: #fee2e2; border-color: #fca5a5; }
+  .btn-cancel:active { transform: translateY(1px); }
+
+  /* NEW: two-button action cell */
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
+
   .empty { padding: 3rem 1rem; text-align: center; color: #9ca3af; background: #fff; border-radius: 8px; border: 1px dashed #d1d5db; }
   .pagination { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 1.5rem; font-size: 0.9rem; }
   .pagination a, .pagination span { padding: 0.4rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; color: #374151; background: #fff; }
@@ -177,7 +196,12 @@
 
   <div class="count-note">
     {{ total }} record{{ total|pluralize }}
-    {% if view_mode == 'pending' %}awaiting verification
+    {% if view_mode == 'pending' %}
+      {% if orphan_count %}
+        ({{ pending_count }} awaiting verification · {{ orphan_count }} never subscribed)
+      {% else %}
+        awaiting verification
+      {% endif %}
     {% elif view_mode == 'subscribed' %}with active subscription
     {% elif view_mode == 'partial' %}between practicum periods
     {% else %}in total
@@ -235,48 +259,79 @@
 
             {# ================= PENDING VIEW ================= #}
             {% if view_mode == 'pending' %}
-            <td class="mono">
-              {% if row.sub.pending_submitted_at %}
-                {{ row.sub.pending_submitted_at|date:"d M Y, H:i" }}
-              {% else %}—{% endif %}
-            </td>
-            <td>
-              <strong>{{ row.sub.user.username }}</strong><br>
-              <span class="mono">{{ row.sub.user.email }}</span>
-            </td>
-            <td>
-              {% if row.plan == 'double' %}
-                <span class="badge badge-double">{{ row.plan_label }}</span>
+              {% if row.sub %}
+                {# ---------- Pending subscription (actionable) ---------- #}
+                <td class="mono">
+                  {% if row.sub.pending_submitted_at %}
+                    {{ row.sub.pending_submitted_at|date:"d M Y, H:i" }}
+                  {% else %}—{% endif %}
+                </td>
+                <td>
+                  <strong>{{ row.user.username }}</strong><br>
+                  <span class="mono">{{ row.user.email }}</span>
+                </td>
+                <td>
+                  {% if row.plan == 'double' %}
+                    <span class="badge badge-double">{{ row.plan_label }}</span>
+                  {% else %}
+                    <span class="badge badge-single">{{ row.plan_label }}</span>
+                  {% endif %}
+                </td>
+                <td><code class="mono">{{ row.sub.pending_reference|default:"—" }}</code></td>
+                <td>
+                  <strong>₵{{ row.amount|floatformat:2 }}</strong>
+                  {% if row.has_discount %}
+                    <span class="discount-badge">🎉 ₵{{ row.discount_amount|floatformat:0 }} off</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if row.session %}
+                    {{ row.session.facility.name }}<br>
+                    <span class="mono">
+                      {{ row.session.start_date|date:"j M Y" }} → {{ row.session.end_date|date:"j M Y" }}
+                    </span>
+                  {% else %}
+                    <span class="badge badge-warn">No attachment</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <form method="post" action="{% url 'admin_verify_payment' row.sub.pk %}" style="margin:0;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-verify"
+                              {% if not row.session %}disabled title="User has no attachment — ask them to start one first"{% endif %}>
+                        ✅ Verify &amp; Activate
+                      </button>
+                    </form>
+                    <form method="post" action="{% url 'admin_cancel_pending' row.sub.pk %}" style="margin:0;"
+                          onsubmit="return confirm('Cancel this pending payment?\n\n{{ row.user.username }} will fall back to Not subscribed and can resubmit later.');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-cancel">✕ Cancel</button>
+                    </form>
+                  </div>
+                </td>
               {% else %}
-                <span class="badge badge-single">{{ row.plan_label }}</span>
+                {# ---------- User with no Subscription record ---------- #}
+                <td class="mono">—</td>
+                <td>
+                  <strong>{{ row.user.username }}</strong><br>
+                  <span class="mono">{{ row.user.email }}</span>
+                </td>
+                <td><span class="badge badge-unsub">—</span></td>
+                <td><span class="mono" style="color:#9ca3af;">—</span></td>
+                <td><span style="color:#9ca3af;">—</span></td>
+                <td>
+                  {% if row.session %}
+                    {{ row.session.facility.name }}<br>
+                    <span class="mono">
+                      {{ row.session.start_date|date:"j M Y" }} → {{ row.session.end_date|date:"j M Y" }}
+                    </span>
+                  {% else %}
+                    <span class="badge badge-warn">No attachment</span>
+                  {% endif %}
+                </td>
+                <td><span class="badge badge-unsub">Never subscribed</span></td>
               {% endif %}
-            </td>
-            <td><code class="mono">{{ row.sub.pending_reference|default:"—" }}</code></td>
-            <td>
-              <strong>₵{{ row.amount|floatformat:2 }}</strong>
-              {% if row.has_discount %}
-                <span class="discount-badge">🎉 ₵{{ row.discount_amount|floatformat:0 }} off</span>
-              {% endif %}
-            </td>
-            <td>
-              {% if row.session %}
-                {{ row.session.facility.name }}<br>
-                <span class="mono">
-                  {{ row.session.start_date|date:"j M Y" }} → {{ row.session.end_date|date:"j M Y" }}
-                </span>
-              {% else %}
-                <span class="badge badge-warn">No attachment</span>
-              {% endif %}
-            </td>
-            <td>
-              <form method="post" action="{% url 'admin_verify_payment' row.sub.pk %}" style="margin:0;">
-                {% csrf_token %}
-                <button type="submit" class="btn-verify"
-                        {% if not row.session %}disabled title="User has no attachment — ask them to start one first"{% endif %}>
-                  ✅ Verify &amp; Activate
-                </button>
-              </form>
-            </td>
 
             {# ================= SUBSCRIBED VIEW ================= #}
             {% elif view_mode == 'subscribed' %}
@@ -402,7 +457,7 @@
   {% else %}
     <div class="empty">
       {% if view_mode == 'pending' %}
-        No pending payments. Submissions will appear here as they come in.
+        No pending payments, and every registered user has a subscription record.
       {% elif view_mode == 'subscribed' %}
         No active subscribers yet.
       {% elif view_mode == 'partial' %}
