@@ -1,0 +1,368 @@
+{# templates/partials/tour.html
+   Guided video tour overlay — included in base.html so "Watch video tour"
+   works on every page (landing + dashboard + anywhere else).
+   Expects videos at /static/tour/<lang>/<clip>.mp4 (deployed), with
+   graceful fallback if a video is missing. #}
+
+<div id="mp-tour-overlay" role="dialog" aria-modal="true" aria-labelledby="mp-tour-title">
+  <div id="mp-tour-shell">
+    <button type="button" id="mp-tour-close" aria-label="Close tour">&times;</button>
+
+    <!-- Screen 1: welcome + language -->
+    <div id="mp-tour-welcome">
+      <span class="mp-tour-reco-pill">⭐ Recommended for you</span>
+      <h2 class="mp-tour-welcome__title" id="mp-tour-title">
+        Let us <em>take you through</em> MedPracticum Studio
+      </h2>
+      <p class="mp-tour-welcome__msg">
+        This short guided video tour is the best way to get started. In a few minutes you'll see
+        exactly how to log your days, generate your report and download your presentation —
+        so you don't waste time or miss anything. <strong>We highly recommend watching it first.</strong>
+      </p>
+      <p class="mp-tour-welcome__msg mp-tour-welcome__msg--tw">
+        Akwaaba! Video tour yi ne kwan a ɛyɛ papa sen biara a wobɛfa so afi ase. Wɔ simma kakraa bi mu,
+        wubehu sɛnea wobɛkyerɛw wo daa nsɛm, wobɛyɛ wo report, na woadownload wo presentation.
+        <strong>Yɛkamfo kyerɛ sɛ hwɛ ansa na woahyɛ ase.</strong>
+      </p>
+
+      <div class="mp-tour-chips">
+        <span class="mp-tour-chip">🎬 Short chapters</span>
+        <span class="mp-tour-chip">💬 Captions included</span>
+        <span class="mp-tour-chip">📱 Works on mobile</span>
+        <span class="mp-tour-chip">⏩ Skip to any step</span>
+      </div>
+
+      <div class="mp-tour-pick">Choose your language · Paw kasa</div>
+      <div class="mp-tour-langs">
+        <button type="button" class="mp-tour-lang" data-lang="en">
+          <span class="mp-tour-lang__flag">🇬🇧</span>
+          <span class="mp-tour-lang__name">English</span>
+          <span class="mp-tour-lang__sub">Take me through</span>
+        </button>
+        <button type="button" class="mp-tour-lang" data-lang="tw">
+          <span class="mp-tour-lang__flag">🇬🇭</span>
+          <span class="mp-tour-lang__name">Twi</span>
+          <span class="mp-tour-lang__sub">Fa me kɔ mu</span>
+        </button>
+      </div>
+      <button type="button" class="mp-tour-skip" id="mp-tour-skip">Maybe later · Ɛnyɛ seesei</button>
+    </div>
+
+    <!-- Screen 2: player -->
+    <div id="mp-tour-stage">
+      <aside class="mp-tour-side">
+        <div class="mp-tour-side__brand">Guided tour</div>
+        <h3 class="mp-tour-side__title" id="mp-tour-side-title">Your walkthrough</h3>
+
+        <div class="mp-tour-langswitch" role="group" aria-label="Tour language">
+          <button type="button" data-lang="en" class="active">English</button>
+          <button type="button" data-lang="tw">Twi</button>
+        </div>
+
+        <ul class="mp-tour-chapters" id="mp-tour-chapters"></ul>
+
+        <div class="mp-tour-side__foot" id="mp-tour-foot">
+          ⭐ Recommended: watch all chapters in order, then create your first attachment.
+        </div>
+      </aside>
+
+      <div class="mp-tour-main">
+        <div class="mp-tour-main__head">
+          <div class="mp-tour-now" id="mp-tour-now"></div>
+        </div>
+
+        <div class="mp-tour-video-wrap">
+          <video id="mp-tour-video" controls playsinline preload="metadata" crossorigin="anonymous">
+            <track id="mp-tour-track" kind="subtitles" srclang="en" label="English" default>
+          </video>
+          <div id="mp-tour-error">
+            This video couldn't be loaded right now.<br>
+            Please check your connection and try again, or pick another chapter.
+          </div>
+        </div>
+
+        <div class="mp-tour-controls">
+          <button type="button" class="mp-tour-nav" id="mp-tour-prev">← Back</button>
+          <div class="mp-tour-dots" id="mp-tour-dots"></div>
+          <button type="button" class="mp-tour-nav mp-tour-nav--next" id="mp-tour-next">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var TOUR_BASE = "{% load static %}{% static 'tour/' %}";
+
+  /* 15 chapters — ids match tour/script.py */
+  var TOUR_CLIPS = [
+    { video: 'welcome.mp4',      captions: 'welcome.vtt',
+      title: { en: 'Welcome',                 tw: 'Akwaaba' },
+      sub:   { en: 'What the app does',       tw: 'Nea app yi yɛ' } },
+    { video: 'register.mp4',     captions: 'register.vtt',
+      title: { en: 'Create your account',     tw: 'Bɔ wo akontaabu' },
+      sub:   { en: 'Sign up in a minute',     tw: 'Nkyerɛw din wɔ simma bi mu' } },
+    { video: 'login.mp4',        captions: 'login.vtt',
+      title: { en: 'Log in',                  tw: 'Kɔ mu' },
+      sub:   { en: 'Come back any time',      tw: 'San bra bere biara' } },
+    { video: 'dashboard.mp4',    captions: 'dashboard.vtt',
+      title: { en: 'Your dashboard',          tw: 'Wo dashboard' },
+      sub:   { en: 'Find your way around',    tw: 'Hunu deɛ ɛwɔ app no mu' } },
+    { video: 'profile.mp4',      captions: 'profile.vtt',
+      title: { en: 'Your profile',            tw: 'Wo profile' },
+      sub:   { en: 'Account & subscription',  tw: 'Akontaabu ne subscription' } },
+    { video: 'attachment.mp4',   captions: 'attachment.vtt',
+      title: { en: 'Start an attachment',     tw: 'Fi ase wɔ attachment' },
+      sub:   { en: 'Facility and dates',      tw: 'Beae ne nna' } },
+    { video: 'logs.mp4',         captions: 'logs.vtt',
+      title: { en: 'Daily logs',              tw: 'Daa logs' },
+      sub:   { en: 'Record what you did',     tw: 'Kyerɛw deɛ woyɛe' } },
+    { video: 'workshops.mp4',    captions: 'workshops.vtt',
+      title: { en: 'Workshops',               tw: 'Workshops' },
+      sub:   { en: 'Training you attended',   tw: 'Nhyiam a wokɔ' } },
+    { video: 'report.mp4',       captions: 'report.vtt',
+      title: { en: 'Your report',             tw: 'Wo report' },
+      sub:   { en: 'AI-drafted',              tw: 'AI kyerɛw' } },
+    { video: 'presentation.mp4', captions: 'presentation.vtt',
+      title: { en: 'Your presentation',       tw: 'Wo presentation' },
+      sub:   { en: 'Slides with notes',       tw: 'Slides a ɛwɔ notes' } },
+    { video: 'ai.mp4',           captions: 'ai.vtt',
+      title: { en: 'AI assistant',            tw: 'AI ɔboafo' },
+      sub:   { en: 'Ask anything',            tw: 'Bisa biribiara' } },
+    { video: 'subscribe.mp4',    captions: 'subscribe.vtt',
+      title: { en: 'Subscribing',             tw: 'Subscription' },
+      sub:   { en: 'Unlock reports',          tw: 'Bue reports' } },
+    { video: 'archive.mp4',      captions: 'archive.vtt',
+      title: { en: 'Attachments & archive',   tw: 'Attachments ne archive' },
+      sub:   { en: 'Switch, search, restore', tw: 'Sesa, hwehwɛ, san fa' } },
+    { video: 'settings.mp4',     captions: 'settings.vtt',
+      title: { en: 'App settings',            tw: 'App nhyehyɛe' },
+      sub:   { en: 'Theme, fonts, version',   tw: 'Kɔla, font, version' } },
+    { video: 'help.mp4',         captions: 'help.vtt',
+      title: { en: 'Getting help',            tw: 'Ahoɔden' },
+      sub:   { en: 'We are one tap away',     tw: 'Yɛwɔ ha ma wo' } }
+  ];
+
+  var UI = {
+    en: {
+      sideTitle: 'Your walkthrough',
+      now: 'Now playing',
+      back: '← Back',
+      next: 'Next →',
+      done: 'Get started ✓',
+      foot: '⭐ Recommended: watch all chapters in order, then create your first attachment.',
+      label: 'English',
+      srclang: 'en'
+    },
+    tw: {
+      sideTitle: 'Wo nkyerɛkyerɛ',
+      now: 'Reretu seesei',
+      back: '← San kɔ akyi',
+      next: 'Nea edi hɔ →',
+      done: 'Fi ase ✓',
+      foot: '⭐ Yɛkamfo: hwɛ ti nyinaa sɛnea wɔatoa no, afei yɛ wo attachment a ɛdi kan.',
+      label: 'Twi',
+      srclang: 'tw'
+    }
+  };
+
+  var overlay   = document.getElementById('mp-tour-overlay');
+  if (!overlay) return;
+  var welcome   = document.getElementById('mp-tour-welcome');
+  var stage     = document.getElementById('mp-tour-stage');
+  var closeBtn  = document.getElementById('mp-tour-close');
+  var skipBtn   = document.getElementById('mp-tour-skip');
+  var video     = document.getElementById('mp-tour-video');
+  var track     = document.getElementById('mp-tour-track');
+  var errorBox  = document.getElementById('mp-tour-error');
+  var listEl    = document.getElementById('mp-tour-chapters');
+  var dotsEl    = document.getElementById('mp-tour-dots');
+  var nowEl     = document.getElementById('mp-tour-now');
+  var prevBtn   = document.getElementById('mp-tour-prev');
+  var nextBtn   = document.getElementById('mp-tour-next');
+  var sideTitle = document.getElementById('mp-tour-side-title');
+  var footEl    = document.getElementById('mp-tour-foot');
+
+  var currentLang = 'en';
+  var currentIdx  = 0;
+  var fadeTimer   = null;
+  var playToken   = 0;
+
+  try {
+    var saved = localStorage.getItem('mp_tour_lang');
+    if (saved === 'en' || saved === 'tw') currentLang = saved;
+  } catch (e) {}
+
+  function renderChrome() {
+    var t = UI[currentLang];
+    sideTitle.textContent = t.sideTitle;
+    footEl.textContent = t.foot;
+    prevBtn.textContent = t.back;
+    nextBtn.textContent = (currentIdx === TOUR_CLIPS.length - 1) ? t.done : t.next;
+    prevBtn.disabled = currentIdx === 0;
+
+    document.querySelectorAll('.mp-tour-langswitch button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-lang') === currentLang);
+    });
+
+    listEl.innerHTML = '';
+    TOUR_CLIPS.forEach(function (clip, i) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mp-tour-chapter' + (i === currentIdx ? ' active' : '');
+      btn.innerHTML =
+        '<span class="mp-tour-chapter__num">' + (i + 1) + '</span>' +
+        '<span class="mp-tour-chapter__text"></span>';
+      var txt = btn.querySelector('.mp-tour-chapter__text');
+      txt.appendChild(document.createTextNode(clip.title[currentLang]));
+      var sm = document.createElement('small');
+      sm.textContent = clip.sub[currentLang];
+      txt.appendChild(sm);
+      btn.addEventListener('click', function () { window.mpPlayChapter(i); });
+      li.appendChild(btn);
+      listEl.appendChild(li);
+    });
+
+    dotsEl.innerHTML = '';
+    TOUR_CLIPS.forEach(function (_, i) {
+      var d = document.createElement('span');
+      if (i === currentIdx) d.className = 'active';
+      dotsEl.appendChild(d);
+    });
+
+    var clip = TOUR_CLIPS[currentIdx];
+    nowEl.innerHTML = '';
+    var small = document.createElement('small');
+    small.textContent = t.now + ' · ' + (currentIdx + 1) + '/' + TOUR_CLIPS.length;
+    nowEl.appendChild(small);
+    nowEl.appendChild(document.createTextNode(clip.title[currentLang]));
+  }
+
+  window.mpPlayChapter = function (index) {
+    if (index < 0 || index >= TOUR_CLIPS.length) return;
+    currentIdx = index;
+    var clip = TOUR_CLIPS[index];
+    var t = UI[currentLang];
+    var token = ++playToken;
+
+    renderChrome();
+    errorBox.classList.remove('show');
+    video.style.opacity = '0';
+
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(function () {
+      if (token !== playToken) return;
+
+      video.src = TOUR_BASE + currentLang + '/' + clip.video;
+      track.src = TOUR_BASE + currentLang + '/' + clip.captions;
+      track.srclang = t.srclang;
+      track.label = t.label;
+      video.load();
+
+      video.addEventListener('canplay', function onReady() {
+        if (token !== playToken) return;
+        video.style.opacity = '1';
+        try {
+          if (video.textTracks && video.textTracks[0]) video.textTracks[0].mode = 'showing';
+        } catch (e) {}
+        video.play().catch(function (e) { /* autoplay blocked — user taps play */ });
+      }, { once: true });
+    }, 300);
+  };
+
+  video.addEventListener('error', function () {
+    if (!video.getAttribute('src')) return;
+    video.style.opacity = '1';
+    errorBox.classList.add('show');
+  });
+
+  video.addEventListener('ended', function () {
+    if (currentIdx < TOUR_CLIPS.length - 1) window.mpPlayChapter(currentIdx + 1);
+  });
+
+  prevBtn.addEventListener('click', function () {
+    if (currentIdx > 0) window.mpPlayChapter(currentIdx - 1);
+  });
+  nextBtn.addEventListener('click', function () {
+    if (currentIdx < TOUR_CLIPS.length - 1) {
+      window.mpPlayChapter(currentIdx + 1);
+    } else {
+      closeTour();
+    }
+  });
+
+  function setLang(lang) {
+    currentLang = lang;
+    try { localStorage.setItem('mp_tour_lang', lang); } catch (e) {}
+  }
+
+  function startTour(lang) {
+    setLang(lang);
+    welcome.style.display = 'none';
+    stage.classList.add('show');
+    window.mpPlayChapter(0);
+  }
+
+  document.querySelectorAll('.mp-tour-lang').forEach(function (btn) {
+    btn.addEventListener('click', function () { startTour(btn.getAttribute('data-lang')); });
+  });
+
+  document.querySelectorAll('.mp-tour-langswitch button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var lang = btn.getAttribute('data-lang');
+      if (lang === currentLang) return;
+      setLang(lang);
+      window.mpPlayChapter(currentIdx);
+    });
+  });
+
+  function openTour() {
+    var inst = document.getElementById('mp-install-overlay');
+    if (inst) inst.classList.remove('show');
+
+    stage.classList.remove('show');
+    welcome.style.display = '';
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeTour() {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    playToken++;
+    clearTimeout(fadeTimer);
+    try {
+      video.pause();
+      video.removeAttribute('src');
+      track.removeAttribute('src');
+      video.load();
+    } catch (e) {}
+    video.style.opacity = '1';
+    errorBox.classList.remove('show');
+  }
+
+  window.mpOpenTour = openTour;
+  window.mpCloseTour = closeTour;
+
+  document.querySelectorAll('[data-mp-open-tour]').forEach(function (b) {
+    b.addEventListener('click', openTour);
+  });
+  if (closeBtn) closeBtn.addEventListener('click', closeTour);
+  if (skipBtn)  skipBtn.addEventListener('click', closeTour);
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeTour();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!overlay.classList.contains('show')) return;
+    if (e.key === 'Escape') closeTour();
+    if (e.key === 'ArrowRight' && stage.classList.contains('show') && currentIdx < TOUR_CLIPS.length - 1) window.mpPlayChapter(currentIdx + 1);
+    if (e.key === 'ArrowLeft' && stage.classList.contains('show') && currentIdx > 0) window.mpPlayChapter(currentIdx - 1);
+  });
+
+  renderChrome();
+})();
+</script>
