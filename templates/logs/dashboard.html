@@ -1,31 +1,26 @@
-from pathlib import Path
-
-dashboard = r'''{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% block title %}Dashboard · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
-  /* MedPracticum dashboard refresh — scoped so the shared app shell is untouched. */
+  /* MedPracticum dashboard — scoped so the shared app shell is untouched. */
   .mp-dashboard {
-    --dash-green: var(--mp-primary-600, #059669);
-    --dash-green-dark: var(--mp-primary-800, #065f46);
-    --dash-green-soft: var(--mp-primary-50, #ecfdf5);
     --dash-ink: var(--mp-ink, #0f172a);
-    --dash-muted: var(--mp-muted, #64748b);
-    --dash-line: var(--mp-line, #e2e8f0);
+    --dash-line: #e8efec;
     width: min(100%, 1440px);
     margin: 0 auto;
     padding: 4px 2px 28px;
     color: var(--dash-ink);
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 20px;
   }
   .mp-dashboard * { box-sizing: border-box; }
   .mp-dashboard a { text-decoration: none; }
+  .mp-dashboard h1, .mp-dashboard h2, .mp-dashboard h3, .mp-dashboard p { margin: 0; }
   .mp-dashboard .dash-panel {
     background: #fff;
-    border: 1px solid #e8efec;
+    border: 1px solid var(--dash-line);
     border-radius: 20px;
     box-shadow: 0 5px 22px rgba(15, 23, 42, .045);
   }
@@ -39,10 +34,12 @@ dashboard = r'''{% extends 'base.html' %}
     display: grid; place-items: center; border-radius: 15px;
   }
   .mp-dashboard .dash-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- Header ---------- */
   .mp-dashboard .dash-header {
     position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 22px; flex-wrap: wrap; padding: 25px 28px;
+    gap: 18px; flex-wrap: wrap; padding: 24px 28px;
     background:
       radial-gradient(circle at 92% 0%, rgba(16,185,129,.12), transparent 34%),
       linear-gradient(135deg, #fff 0%, #f8fffb 100%);
@@ -55,35 +52,43 @@ dashboard = r'''{% extends 'base.html' %}
     border-radius: 50%; box-shadow: 0 0 0 22px rgba(5,150,105,.035), 0 0 0 46px rgba(5,150,105,.025);
     pointer-events: none;
   }
-  .mp-dashboard .dash-greeting { margin: 7px 0 5px; font-size: clamp(23px, 3vw, 31px); line-height: 1.15; font-weight: 850; letter-spacing: -.045em; color: #102a22; }
-  .mp-dashboard .dash-subtitle { margin: 0; color: #647b72; font-size: 13px; }
+  .mp-dashboard .dash-header > div:first-child { position: relative; z-index: 1; min-width: 0; }
+  .mp-dashboard .dash-greeting { margin: 7px 0 5px; font-size: clamp(22px, 3vw, 31px); line-height: 1.15; font-weight: 850; letter-spacing: -.045em; color: #102a22; overflow-wrap: anywhere; }
+  .mp-dashboard .dash-subtitle { color: #647b72; font-size: 13px; }
   .mp-dashboard .dash-switch {
     position: relative; z-index: 1; min-width: min(100%, 260px);
     padding: 11px 14px; border: 1px solid #dce9e2; border-radius: 14px;
-    background: rgba(255,255,255,.88); box-shadow: 0 3px 12px rgba(15,23,42,.035);
+    background: rgba(255,255,255,.9); box-shadow: 0 3px 12px rgba(15,23,42,.035);
   }
   .mp-dashboard .dash-switch label { display: block; margin-bottom: 4px; color: #82948c; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-  .mp-dashboard .dash-switch select { width: 100%; border: 0; outline: 0; background: transparent; color: #047857; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+  .mp-dashboard .dash-switch select { width: 100%; border: 0; outline: 0; background: transparent; color: #047857; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; text-overflow: ellipsis; }
   .mp-dashboard .dash-switch select:focus-visible { outline: 2px solid #10b981; outline-offset: 4px; border-radius: 5px; }
-  .mp-dashboard .dash-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 15px; }
+
+  /* ---------- KPI cards ---------- */
+  .mp-dashboard .dash-kpis { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
   .mp-dashboard .dash-kpi {
     position: relative; overflow: hidden; min-width: 0;
     display: flex; align-items: center; gap: 15px; padding: 20px;
     transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
   }
   .mp-dashboard .dash-kpi:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(15,23,42,.08); border-color: #cce9da; }
-  .mp-dashboard .dash-kpi:after { content: ""; position: absolute; width: 90px; height: 90px; right: -35px; bottom: -48px; border-radius: 50%; background: currentColor; opacity: .035; }
-  .mp-dashboard .dash-kpi-label { color: #718178; font-size: 12px; font-weight: 650; margin: 0 0 4px; }
-  .mp-dashboard .dash-kpi-value { color: #122b22; font-size: 31px; font-weight: 850; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin: 0; }
-  .mp-dashboard .dash-kpi-note { color: #9aa8a1; font-size: 10px; margin: 6px 0 0; }
+  .mp-dashboard .dash-kpi:after { content: ""; position: absolute; width: 90px; height: 90px; right: -35px; bottom: -48px; border-radius: 50%; background: currentColor; opacity: .035; pointer-events: none; }
+  .mp-dashboard .dash-kpi-label { color: #718178; font-size: 12px; font-weight: 650; margin-bottom: 4px; }
+  .mp-dashboard .dash-kpi-value { color: #122b22; font-size: 31px; font-weight: 850; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .mp-dashboard .dash-kpi-note { color: #9aa8a1; font-size: 10px; margin-top: 6px; }
+
+  /* ---------- Layout ---------- */
   .mp-dashboard .dash-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(270px, .9fr); gap: 20px; align-items: start; }
   .mp-dashboard .dash-main, .mp-dashboard .dash-aside { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   .mp-dashboard .dash-section { padding: 22px; }
-  .mp-dashboard .dash-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
-  .mp-dashboard .dash-section-title { margin: 0; color: #172b24; font-size: 17px; font-weight: 820; letter-spacing: -.025em; }
-  .mp-dashboard .dash-section-desc { margin: 4px 0 0; color: #819087; font-size: 12px; line-height: 1.5; }
-  .mp-dashboard .dash-text-link { color: #047857; font-size: 12px; font-weight: 800; white-space: nowrap; padding: 8px 11px; border-radius: 10px; background: #effaf4; transition: background .18s ease; }
+  .mp-dashboard .dash-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .mp-dashboard .dash-section-head > div { min-width: 0; }
+  .mp-dashboard .dash-section-title { margin-top: 5px; color: #172b24; font-size: 17px; font-weight: 820; letter-spacing: -.025em; }
+  .mp-dashboard .dash-section-desc { margin-top: 4px; color: #819087; font-size: 12px; line-height: 1.5; }
+  .mp-dashboard .dash-text-link { color: #047857; font-size: 12px; font-weight: 800; white-space: nowrap; padding: 8px 11px; border-radius: 10px; background: #effaf4; transition: background .18s ease; flex-shrink: 0; }
   .mp-dashboard .dash-text-link:hover { background: #d9f5e5; }
+
+  /* ---------- Spotlight ---------- */
   .mp-dashboard .dash-spotlight {
     position: relative; isolation: isolate; overflow: hidden; padding: 27px;
     color: #fff; border-radius: 22px;
@@ -97,12 +102,12 @@ dashboard = r'''{% extends 'base.html' %}
     right: -78px; top: -145px; border: 1px solid rgba(255,255,255,.15);
     border-radius: 50%; box-shadow: 0 0 0 24px rgba(255,255,255,.035), 0 0 0 52px rgba(255,255,255,.025);
   }
-  .mp-dashboard .dash-spotlight-art { position: absolute; right: 24px; bottom: 14px; width: 130px; height: 130px; opacity: .12; }
+  .mp-dashboard .dash-spotlight-art { position: absolute; right: 24px; bottom: 14px; width: 130px; height: 130px; opacity: .12; z-index: -1; }
   .mp-dashboard .dash-spotlight-art svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.1; }
   .mp-dashboard .dash-spotlight .dash-eyebrow { color: #a7f3d0; }
-  .mp-dashboard .dash-facility { position: relative; z-index: 1; margin: 9px 0 5px; max-width: 80%; color: #fff; font-size: clamp(22px, 3vw, 29px); font-weight: 850; line-height: 1.15; letter-spacing: -.035em; }
-  .mp-dashboard .dash-dates { position: relative; z-index: 1; color: #d1fae5; font-size: 12px; margin: 0; }
-  .mp-dashboard .dash-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .mp-dashboard .dash-facility { margin: 9px 0 5px; max-width: 80%; color: #fff; font-size: clamp(21px, 3vw, 29px); font-weight: 850; line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; }
+  .mp-dashboard .dash-dates { color: #d1fae5; font-size: 12px; }
+  .mp-dashboard .dash-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
   .mp-dashboard .dash-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 15px; border-radius: 11px; font-size: 12px; font-weight: 800; transition: transform .18s ease, background .18s ease; }
   .mp-dashboard .dash-btn:hover { transform: translateY(-2px); }
   .mp-dashboard .dash-btn-primary { background: #fff; color: #065f46; box-shadow: 0 5px 14px rgba(0,0,0,.12); }
@@ -110,21 +115,26 @@ dashboard = r'''{% extends 'base.html' %}
   .mp-dashboard .dash-btn-secondary { color: #fff; background: rgba(4,78,59,.48); border: 1px solid rgba(167,243,208,.32); }
   .mp-dashboard .dash-btn-secondary:hover { background: rgba(4,78,59,.72); }
   .mp-dashboard .dash-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .mp-dashboard .dash-empty {
-    padding: 34px 22px; text-align: center; background: #fff;
-    border: 1px dashed #c9dfd3; border-radius: 20px;
-  }
+
+  /* ---------- Empty states ---------- */
+  .mp-dashboard .dash-empty { padding: 34px 22px; text-align: center; background: #fff; border: 1px dashed #c9dfd3; border-radius: 20px; }
   .mp-dashboard .dash-empty-icon { width: 58px; height: 58px; display: grid; place-items: center; margin: 0 auto 13px; border-radius: 18px; background: #ecfdf5; font-size: 26px; }
-  .mp-dashboard .dash-empty h2 { margin: 0 0 6px; color: #17352a; font-size: 17px; font-weight: 800; }
+  .mp-dashboard .dash-empty h2 { margin-bottom: 6px; color: #17352a; font-size: 17px; font-weight: 800; }
   .mp-dashboard .dash-empty p { max-width: 410px; margin: 0 auto 17px; color: #718178; font-size: 12px; line-height: 1.6; }
   .mp-dashboard .dash-empty .dash-btn-primary { background: linear-gradient(135deg,#059669,#10b981); color: #fff; }
+  .mp-dashboard .dash-empty--soft { padding: 24px 15px; border: 0; background: #f8fbf9; }
+  .mp-dashboard .dash-empty--soft .dash-empty-icon { width: 44px; height: 44px; font-size: 20px; margin-bottom: 10px; }
+  .mp-dashboard .dash-empty--soft h2 { font-size: 14px; }
+  .mp-dashboard .dash-empty--soft p { margin-bottom: 0; }
+
+  /* ---------- Competencies ---------- */
   .mp-dashboard .dash-competencies { border-color: #d9eee2; }
   .mp-dashboard .dash-competency-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
   .mp-dashboard .dash-competency {
     display: flex; align-items: flex-start; gap: 10px; padding: 12px;
     border: 1px solid #edf2ef; border-radius: 13px; background: #fbfdfc;
     color: #42534b; font-size: 12px; font-weight: 600; line-height: 1.5;
-    transition: border-color .18s ease, background .18s ease;
+    transition: border-color .18s ease, background .18s ease; overflow-wrap: anywhere;
   }
   .mp-dashboard .dash-competency:hover { background: #f0fbf5; border-color: #c9ead7; }
   .mp-dashboard .dash-check { display: grid; place-items: center; width: 20px; height: 20px; flex: 0 0 20px; border-radius: 7px; background: #dcfce7; color: #059669; }
@@ -140,6 +150,63 @@ dashboard = r'''{% extends 'base.html' %}
   .mp-dashboard .dash-warning h2 { color: #92400e; }
   .mp-dashboard .dash-warning p { color: #a16207; }
   .mp-dashboard .dash-warning .dash-btn-primary { background: #d97706; color: #fff; }
+
+  /* ---------- Workshop summary ---------- */
+  .mp-dashboard .dash-ws-total { display: inline-flex; padding: 4px 9px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: 10px; font-weight: 800; vertical-align: middle; }
+  .mp-dashboard .dash-ws-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+  .mp-dashboard .dash-ws-stat { padding: 12px 10px; border-radius: 14px; text-align: center; border: 1px solid transparent; }
+  .mp-dashboard .dash-ws-stat strong { display: block; font-size: 24px; line-height: 1; font-weight: 850; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .mp-dashboard .dash-ws-stat span { display: block; margin-top: 5px; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .mp-dashboard .dash-ws-stat--workshop { background: #eff6ff; color: #1d4ed8; border-color: #dbeafe; }
+  .mp-dashboard .dash-ws-stat--meeting { background: #fffbeb; color: #b45309; border-color: #fef3c7; }
+  .mp-dashboard .dash-ws-stat--tutorial { background: #f5f3ff; color: #6d28d9; border-color: #ede9fe; }
+  .mp-dashboard .dash-ws-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: #eef2f0; margin-bottom: 14px; }
+  .mp-dashboard .dash-ws-bar i { display: block; height: 100%; width: 0; transition: width .4s ease; }
+  .mp-dashboard .dash-ws-bar .b-workshop { background: #3b82f6; }
+  .mp-dashboard .dash-ws-bar .b-meeting { background: #f59e0b; }
+  .mp-dashboard .dash-ws-bar .b-tutorial { background: #8b5cf6; }
+
+  .mp-dashboard .dash-chips { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .mp-dashboard .dash-chips::-webkit-scrollbar { display: none; }
+  .mp-dashboard .dash-chip {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 999px; border: 1px solid #dce9e2; background: #fff;
+    color: #52645a; font-family: inherit; font-size: 11px; font-weight: 750; cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .mp-dashboard .dash-chip:hover { background: #f0fbf5; border-color: #bfe5cf; }
+  .mp-dashboard .dash-chip:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+  .mp-dashboard .dash-chip em { font-style: normal; min-width: 18px; padding: 1px 6px; border-radius: 999px; background: #f1f5f3; color: #64748b; font-size: 10px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+  .mp-dashboard .dash-chip.is-active { background: #059669; border-color: #059669; color: #fff; box-shadow: 0 3px 9px rgba(5,150,105,.25); }
+  .mp-dashboard .dash-chip.is-active em { background: rgba(255,255,255,.25); color: #fff; }
+
+  .mp-dashboard .dash-ws-list { display: flex; flex-direction: column; gap: 9px; }
+  .mp-dashboard .dash-ws-item {
+    display: flex; align-items: flex-start; gap: 11px; padding: 11px 12px;
+    border: 1px solid #edf2ef; border-radius: 14px; background: #fff;
+    transition: border-color .18s ease, background .18s ease;
+  }
+  .mp-dashboard .dash-ws-item:hover { border-color: #cce9d8; background: #fbfffc; }
+  .mp-dashboard .dash-ws-item[hidden] { display: none; }
+  .mp-dashboard .dash-ws-date { flex: 0 0 46px; padding: 6px 3px; text-align: center; border-radius: 10px; background: #f3f6f5; color: #334155; }
+  .mp-dashboard .dash-ws-date span { display: block; font-size: 9px; font-weight: 850; text-transform: uppercase; letter-spacing: .08em; }
+  .mp-dashboard .dash-ws-date strong { display: block; font-size: 18px; line-height: 1.05; font-weight: 850; }
+  .mp-dashboard .dash-ws-body { flex: 1; min-width: 0; }
+  .mp-dashboard .dash-ws-meta { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; }
+  .mp-dashboard .dash-badge { display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; }
+  .mp-dashboard .dash-badge--workshop { background: #dbeafe; color: #1d4ed8; }
+  .mp-dashboard .dash-badge--meeting { background: #fef3c7; color: #b45309; }
+  .mp-dashboard .dash-badge--tutorial { background: #ede9fe; color: #6d28d9; }
+  .mp-dashboard .dash-ws-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #4b5c54; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .mp-dashboard .dash-edit { flex: 0 0 auto; padding: 6px 8px; border-radius: 8px; color: #059669; font-size: 10px; font-weight: 800; opacity: .75; }
+  .mp-dashboard .dash-edit:hover { background: #ecfdf5; opacity: 1; }
+  .mp-dashboard .dash-ws-empty-filter { display: none; padding: 20px 12px; text-align: center; color: #94a3b8; font-size: 12px; background: #f8fbf9; border-radius: 14px; }
+  .mp-dashboard .dash-ws-empty-filter.show { display: block; }
+  .mp-dashboard .dash-ws-more { display: none; width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 11px; background: #f5faf7; color: #047857; font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .mp-dashboard .dash-ws-more.show { display: block; }
+  .mp-dashboard .dash-ws-more:hover { background: #eaf8ef; }
+
+  /* ---------- Recent activities ---------- */
   .mp-dashboard .dash-activity-list { display: flex; flex-direction: column; gap: 10px; }
   .mp-dashboard .dash-activity {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
@@ -148,27 +215,24 @@ dashboard = r'''{% extends 'base.html' %}
   }
   .mp-dashboard .dash-activity:hover { border-color: #cce9d8; background: #fbfffc; transform: translateX(2px); }
   .mp-dashboard .dash-activity-main { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
-  .mp-dashboard .dash-date-tile {
-    flex: 0 0 52px; padding: 7px 4px; text-align: center; border-radius: 11px;
-    border: 1px solid #dceee3; background: #f3fbf6; color: #047857;
-  }
+  .mp-dashboard .dash-date-tile { flex: 0 0 52px; padding: 7px 4px; text-align: center; border-radius: 11px; border: 1px solid #dceee3; background: #f3fbf6; color: #047857; }
   .mp-dashboard .dash-date-tile span { display: block; font-size: 9px; font-weight: 850; text-transform: uppercase; letter-spacing: .08em; }
   .mp-dashboard .dash-date-tile strong { display: block; margin-top: 1px; font-size: 21px; line-height: 1.05; font-weight: 850; }
   .mp-dashboard .dash-activity-copy { min-width: 0; }
   .mp-dashboard .dash-activity-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 5px; }
   .mp-dashboard .dash-tag { display: inline-flex; padding: 3px 8px; border-radius: 999px; background: #e9f8ef; color: #047857; font-size: 9px; font-weight: 850; }
   .mp-dashboard .dash-week { color: #9aa8a1; font-size: 10px; font-weight: 650; }
-  .mp-dashboard .dash-activity-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; color: #4b5c54; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
-  .mp-dashboard .dash-edit { flex: 0 0 auto; padding: 6px 8px; border-radius: 8px; color: #059669; font-size: 10px; font-weight: 800; opacity: .75; }
-  .mp-dashboard .dash-edit:hover { background: #ecfdf5; opacity: 1; }
+  .mp-dashboard .dash-activity-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #4b5c54; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+
+  /* ---------- Clock + calendar ---------- */
   .mp-dashboard .dash-clock { padding: 22px; text-align: center; background: radial-gradient(circle at 50% 0%, #effcf4, #fff 68%); }
-  .mp-dashboard .dash-clock-label { margin: 0 0 10px; color: #7b9185; font-size: 9px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
-  .mp-dashboard #live-clock { color: #12392b; font-size: clamp(31px, 4vw, 39px); font-weight: 850; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .mp-dashboard .dash-clock-label { margin-bottom: 10px; color: #7b9185; font-size: 9px; font-weight: 850; letter-spacing: .15em; text-transform: uppercase; }
+  .mp-dashboard #live-clock { color: #12392b; font-size: clamp(30px, 4vw, 39px); font-weight: 850; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
   .mp-dashboard #live-date { display: inline-flex; justify-content: center; margin-top: 11px; padding: 6px 11px; border-radius: 999px; background: #e8f8ee; color: #047857; font-size: 10px; font-weight: 800; }
   .mp-dashboard .dash-calendar { padding: 18px; }
   .mp-dashboard .dash-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   .mp-dashboard .dash-calendar-title { color: #263d33; font-size: 13px; font-weight: 850; }
-  .mp-dashboard .dash-cal-nav { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid #e4eee8; border-radius: 9px; background: #f7fbf8; color: #047857; cursor: pointer; transition: background .15s ease, transform .15s ease; }
+  .mp-dashboard .dash-cal-nav { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #e4eee8; border-radius: 9px; background: #f7fbf8; color: #047857; font-size: 16px; cursor: pointer; transition: background .15s ease, transform .15s ease; }
   .mp-dashboard .dash-cal-nav:hover { background: #e6f7ed; transform: translateY(-1px); }
   .mp-dashboard .dash-cal-nav:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
   .mp-dashboard .dash-calendar table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
@@ -178,28 +242,65 @@ dashboard = r'''{% extends 'base.html' %}
   .mp-dashboard .dash-calendar td.empty { background: transparent; }
   .mp-dashboard .dash-calendar td:not(.empty):not(.today) { background: #f7faf8; }
   .mp-dashboard .dash-calendar td:not(.empty):not(.today):hover { background: #e6f7ed; }
-  .mp-dashboard .dash-calendar-foot { margin: 9px 0 0; color: #a0ada6; text-align: center; font-size: 9px; }
+  .mp-dashboard .dash-calendar-foot { margin-top: 9px; color: #a0ada6; text-align: center; font-size: 9px; }
+
+  /* ---------- Tablet ---------- */
   @media (max-width: 900px) {
     .mp-dashboard .dash-layout { grid-template-columns: minmax(0,1fr); }
     .mp-dashboard .dash-aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
   }
+
+  /* ---------- Phone ---------- */
   @media (max-width: 640px) {
-    .mp-dashboard { gap: 15px; padding-bottom: 20px; }
-    .mp-dashboard .dash-header { padding: 20px; border-radius: 18px; }
+    .mp-dashboard { gap: 14px; padding-bottom: 20px; }
+    .mp-dashboard .dash-main, .mp-dashboard .dash-aside { gap: 14px; }
+    .mp-dashboard .dash-panel { border-radius: 16px; }
+
+    .mp-dashboard .dash-header { padding: 18px 16px; border-radius: 18px; gap: 14px; }
     .mp-dashboard .dash-switch { width: 100%; }
-    .mp-dashboard .dash-kpis { grid-template-columns: 1fr; gap: 10px; }
-    .mp-dashboard .dash-kpi { padding: 15px; border-radius: 16px; }
-    .mp-dashboard .dash-icon { width: 42px; height: 42px; flex-basis: 42px; }
-    .mp-dashboard .dash-kpi-value { font-size: 27px; }
-    .mp-dashboard .dash-spotlight { padding: 22px 19px; border-radius: 18px; }
-    .mp-dashboard .dash-facility { max-width: 100%; font-size: 23px; }
-    .mp-dashboard .dash-spotlight-art { right: 8px; bottom: 6px; width: 90px; height: 90px; opacity: .08; }
-    .mp-dashboard .dash-actions { flex-direction: column; align-items: stretch; }
-    .mp-dashboard .dash-btn { width: 100%; }
-    .mp-dashboard .dash-section { padding: 17px; border-radius: 17px; }
-    .mp-dashboard .dash-competency-grid { grid-template-columns: 1fr; }
-    .mp-dashboard .dash-aside { grid-template-columns: 1fr; }
+
+    /* KPI: three compact tiles in one row */
+    .mp-dashboard .dash-kpis { gap: 8px; }
+    .mp-dashboard .dash-kpi { flex-direction: column; align-items: flex-start; gap: 10px; padding: 13px 12px; border-radius: 16px; }
+    .mp-dashboard .dash-kpi:hover { transform: none; }
+    .mp-dashboard .dash-icon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 11px; }
+    .mp-dashboard .dash-icon svg { width: 17px; height: 17px; }
+    .mp-dashboard .dash-kpi-value { font-size: 24px; order: 1; }
+    .mp-dashboard .dash-kpi-label { font-size: 10px; line-height: 1.25; margin: 4px 0 0; order: 2; }
+    .mp-dashboard .dash-kpi-note { display: none; }
+
+    .mp-dashboard .dash-spotlight { padding: 20px 17px; border-radius: 18px; }
+    .mp-dashboard .dash-facility { max-width: 100%; font-size: 22px; }
+    .mp-dashboard .dash-spotlight-art { right: 6px; bottom: 6px; width: 84px; height: 84px; opacity: .08; }
+    .mp-dashboard .dash-actions { gap: 8px; margin-top: 18px; }
+    .mp-dashboard .dash-actions .dash-btn { flex: 1 1 140px; padding: 12px 10px; }
+
+    .mp-dashboard .dash-section { padding: 16px 14px; }
+    .mp-dashboard .dash-section-head { margin-bottom: 13px; }
+    .mp-dashboard .dash-section-title { font-size: 16px; }
+    .mp-dashboard .dash-competency-grid { grid-template-columns: 1fr; gap: 8px; }
+
+    .mp-dashboard .dash-ws-stats { gap: 7px; }
+    .mp-dashboard .dash-ws-stat { padding: 10px 6px; border-radius: 12px; }
+    .mp-dashboard .dash-ws-stat strong { font-size: 21px; }
+    .mp-dashboard .dash-ws-stat span { font-size: 9px; }
+    .mp-dashboard .dash-ws-item { padding: 10px; gap: 10px; }
+    .mp-dashboard .dash-ws-date { flex-basis: 42px; }
+
+    .mp-dashboard .dash-activity { padding: 11px; gap: 8px; }
+    .mp-dashboard .dash-activity:hover { transform: none; }
+    .mp-dashboard .dash-date-tile { flex-basis: 46px; }
     .mp-dashboard .dash-edit { opacity: 1; }
+
+    .mp-dashboard .dash-aside { grid-template-columns: 1fr; }
+    .mp-dashboard .dash-clock { padding: 18px; }
+    .mp-dashboard .dash-calendar { padding: 14px; }
+    .mp-dashboard .dash-calendar td { height: 36px; font-size: 11px; }
+  }
+  @media (max-width: 360px) {
+    .mp-dashboard .dash-kpi-label { font-size: 9px; }
+    .mp-dashboard .dash-section-head { flex-direction: column; align-items: stretch; }
+    .mp-dashboard .dash-text-link { align-self: flex-start; }
   }
   @media (prefers-reduced-motion: reduce) {
     .mp-dashboard *, .mp-dashboard *:before, .mp-dashboard *:after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
@@ -207,7 +308,8 @@ dashboard = r'''{% extends 'base.html' %}
 </style>
 
 <div class="mp-dashboard">
-  <!-- Welcome header -->
+
+  <!-- ================= Welcome header ================= -->
   <header class="dash-header">
     <div>
       <span class="dash-eyebrow"><span aria-hidden="true">✦</span> Your practicum workspace</span>
@@ -230,7 +332,7 @@ dashboard = r'''{% extends 'base.html' %}
     {% endif %}
   </header>
 
-  <!-- Overview metrics -->
+  <!-- ================= Overview metrics ================= -->
   <section class="dash-kpis" aria-label="Practicum overview">
     <article class="dash-panel dash-kpi">
       <div class="dash-icon" style="background:#e8f8ee;color:#059669;">
@@ -254,7 +356,8 @@ dashboard = r'''{% extends 'base.html' %}
 
   <div class="dash-layout">
     <main class="dash-main">
-      <!-- Active attachment -->
+
+      <!-- ================= Active attachment ================= -->
       {% if session %}
       <section class="dash-spotlight">
         <div class="dash-spotlight-art" aria-hidden="true">
@@ -280,14 +383,14 @@ dashboard = r'''{% extends 'base.html' %}
       </section>
       {% endif %}
 
-      <!-- Target competencies -->
+      <!-- ================= Target competencies ================= -->
       {% if session %}
         {% if session_competencies %}
         <section class="dash-panel dash-section dash-competencies">
           <div class="dash-section-head">
             <div>
               <span class="dash-eyebrow">Learning objectives</span>
-              <h2 class="dash-section-title" style="margin-top:5px;">Target Competencies <span class="dash-count">{{ session_competencies|length }} total</span></h2>
+              <h2 class="dash-section-title">Target Competencies <span class="dash-count">{{ session_competencies|length }} total</span></h2>
               <p class="dash-section-desc">Skills you are targeting at {{ session.facility.name }}</p>
             </div>
             <a href="{% url 'attachments_list' %}" class="dash-text-link">Manage <span aria-hidden="true">→</span></a>
@@ -320,12 +423,68 @@ dashboard = r'''{% extends 'base.html' %}
         {% endif %}
       {% endif %}
 
-      <!-- Recent activities -->
+      <!-- ================= Workshops summary (for the selected attachment) ================= -->
+      {% if session %}
+      <section class="dash-panel dash-section" id="dash-ws" aria-label="Workshops summary">
+        <div class="dash-section-head">
+          <div>
+            <span class="dash-eyebrow">Training &amp; meetings</span>
+            <h2 class="dash-section-title">Workshops <span class="dash-ws-total"><span id="dash-ws-total">{{ workshops|length }}</span> recorded</span></h2>
+            <p class="dash-section-desc">Workshops, meetings and tutorials at {{ session.facility.name }}</p>
+          </div>
+          <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}" class="dash-text-link">Open <span aria-hidden="true">→</span></a>
+        </div>
+
+        {% if workshops %}
+        <div class="dash-ws-stats">
+          <div class="dash-ws-stat dash-ws-stat--workshop"><strong data-ws-count="workshop">0</strong><span>Workshops</span></div>
+          <div class="dash-ws-stat dash-ws-stat--meeting"><strong data-ws-count="meeting">0</strong><span>Meetings</span></div>
+          <div class="dash-ws-stat dash-ws-stat--tutorial"><strong data-ws-count="tutorial">0</strong><span>Tutorials</span></div>
+        </div>
+        <div class="dash-ws-bar" aria-hidden="true">
+          <i class="b-workshop" data-ws-bar="workshop"></i><i class="b-meeting" data-ws-bar="meeting"></i><i class="b-tutorial" data-ws-bar="tutorial"></i>
+        </div>
+
+        <div class="dash-chips" role="group" aria-label="Filter workshops by type">
+          <button type="button" class="dash-chip is-active" data-ws-filter="all" aria-pressed="true">All <em data-ws-count="all">0</em></button>
+          <button type="button" class="dash-chip" data-ws-filter="workshop" aria-pressed="false">Workshops <em data-ws-count="workshop">0</em></button>
+          <button type="button" class="dash-chip" data-ws-filter="meeting" aria-pressed="false">Meetings <em data-ws-count="meeting">0</em></button>
+          <button type="button" class="dash-chip" data-ws-filter="tutorial" aria-pressed="false">Tutorials <em data-ws-count="tutorial">0</em></button>
+        </div>
+
+        <div class="dash-ws-list">
+          {% for w in workshops %}
+          <article class="dash-ws-item" data-type="{{ w.type|lower }}">
+            <div class="dash-ws-date"><span>{{ w.date|date:"M" }}</span><strong>{{ w.date|date:"j" }}</strong></div>
+            <div class="dash-ws-body">
+              <div class="dash-ws-meta">
+                <span class="dash-badge {% if w.type == 'Workshop' %}dash-badge--workshop{% elif w.type == 'Meeting' %}dash-badge--meeting{% else %}dash-badge--tutorial{% endif %}">{{ w.type }}</span>
+              </div>
+              <p class="dash-ws-text">{{ w.activity }}</p>
+            </div>
+            <a class="dash-edit" href="{% url 'workshops_list' %}?attachment_id={{ session.id }}&edit={{ w.id }}">Edit</a>
+          </article>
+          {% endfor %}
+          <div class="dash-ws-empty-filter" id="dash-ws-empty">Nothing recorded under this type yet.</div>
+        </div>
+        <button type="button" class="dash-ws-more" id="dash-ws-more"></button>
+        {% else %}
+        <div class="dash-empty dash-empty--soft">
+          <div class="dash-empty-icon" aria-hidden="true">📋</div>
+          <h2>No Workshops Recorded Yet</h2>
+          <p>Add workshops, meetings and tutorials you attend. They appear in your report automatically.</p>
+          <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}" class="dash-btn dash-btn-primary" style="margin-top:14px;">Add a workshop <span aria-hidden="true">→</span></a>
+        </div>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      <!-- ================= Recent activities ================= -->
       <section class="dash-panel dash-section">
         <div class="dash-section-head">
           <div>
             <span class="dash-eyebrow">Your progress</span>
-            <h2 class="dash-section-title" style="margin-top:5px;">Recent Activities</h2>
+            <h2 class="dash-section-title">Recent Activities</h2>
             <p class="dash-section-desc">A quick look at your latest practicum records</p>
           </div>
           {% if session %}<a href="{% url 'logs_list' %}" class="dash-text-link">View all <span aria-hidden="true">→</span></a>{% endif %}
@@ -349,16 +508,16 @@ dashboard = r'''{% extends 'base.html' %}
           {% endfor %}
         </div>
         {% else %}
-        <div class="dash-empty" style="padding:25px 15px;border:0;background:#f8fbf9;">
-          <div class="dash-empty-icon" style="width:46px;height:46px;font-size:21px;">📝</div>
-          <h2 style="font-size:14px;">No Logs Recorded Yet</h2>
-          <p style="margin-bottom:0;">Your recent practicum activities will appear here after you save your first daily log.</p>
+        <div class="dash-empty dash-empty--soft">
+          <div class="dash-empty-icon" aria-hidden="true">📝</div>
+          <h2>No Logs Recorded Yet</h2>
+          <p>Your recent practicum activities will appear here after you save your first daily log.</p>
         </div>
         {% endif %}
       </section>
     </main>
 
-    <!-- Time and calendar -->
+    <!-- ================= Time and calendar ================= -->
     <aside class="dash-aside">
       <section class="dash-panel dash-clock">
         <p class="dash-clock-label">Local Time · Accra</p>
@@ -383,6 +542,85 @@ dashboard = r'''{% extends 'base.html' %}
 </div>
 
 <script>
+/* ---------- Workshop summary: counts, proportion bar, type filter ---------- */
+(function () {
+  var root = document.getElementById('dash-ws');
+  if (!root) return;
+
+  var items = [].slice.call(root.querySelectorAll('.dash-ws-item'));
+  if (!items.length) return;
+
+  var chips = [].slice.call(root.querySelectorAll('[data-ws-filter]'));
+  var emptyMsg = document.getElementById('dash-ws-empty');
+  var moreBtn = document.getElementById('dash-ws-more');
+  var LIMIT = 5;
+  var filter = 'all';
+  var expanded = false;
+
+  var counts = { all: items.length, workshop: 0, meeting: 0, tutorial: 0 };
+  items.forEach(function (el) {
+    var t = el.getAttribute('data-type');
+    if (counts.hasOwnProperty(t)) counts[t]++;
+  });
+
+  /* Fill every counter (stat tiles + chip badges) */
+  [].slice.call(root.querySelectorAll('[data-ws-count]')).forEach(function (el) {
+    el.textContent = counts[el.getAttribute('data-ws-count')] || 0;
+  });
+
+  /* Proportion bar */
+  var knownTotal = counts.workshop + counts.meeting + counts.tutorial;
+  [].slice.call(root.querySelectorAll('[data-ws-bar]')).forEach(function (el) {
+    var k = el.getAttribute('data-ws-bar');
+    el.style.width = knownTotal ? (counts[k] / knownTotal * 100) + '%' : '0';
+  });
+
+  function apply() {
+    var shown = 0, matching = 0;
+    items.forEach(function (el) {
+      var ok = filter === 'all' || el.getAttribute('data-type') === filter;
+      if (ok) matching++;
+      var visible = ok && (expanded || shown < LIMIT);
+      el.hidden = !visible;
+      if (visible) shown++;
+    });
+
+    if (emptyMsg) emptyMsg.classList.toggle('show', matching === 0);
+
+    if (moreBtn) {
+      if (matching > LIMIT) {
+        moreBtn.classList.add('show');
+        moreBtn.textContent = expanded ? 'Show fewer ↑' : 'Show all ' + matching + ' ↓';
+      } else {
+        moreBtn.classList.remove('show');
+      }
+    }
+  }
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      filter = chip.getAttribute('data-ws-filter');
+      expanded = false;
+      chips.forEach(function (c) {
+        var on = c === chip;
+        c.classList.toggle('is-active', on);
+        c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      apply();
+    });
+  });
+
+  if (moreBtn) {
+    moreBtn.addEventListener('click', function () {
+      expanded = !expanded;
+      apply();
+    });
+  }
+
+  apply();
+})();
+
+/* ---------- Clock + calendar ---------- */
 (function () {
   var clock = document.getElementById('live-clock');
   var dateLabel = document.getElementById('live-date');
@@ -454,8 +692,3 @@ dashboard = r'''{% extends 'base.html' %}
 })();
 </script>
 {% endblock %}
-'''
-
-path = Path("/mnt/data/dashboard_modernized.html")
-path.write_text(dashboard, encoding="utf-8")
-print(f"Created {path.name} ({len(dashboard.splitlines())} lines, {path.stat().st_size:,} bytes)")

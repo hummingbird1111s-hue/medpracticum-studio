@@ -4,168 +4,310 @@
 
 {% block content %}
 <style>
-  .admin-wrap    { max-width: 1400px; margin: 2rem auto; padding: 0 1rem; }
-  .admin-header  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
-  .admin-header h1 { margin: 0; font-size: 1.5rem; color: #111827; }
-  .admin-back    { display: inline-block; padding: 0.5rem 1rem; border-radius: 6px; background: #eef2ff; color: #3730a3; text-decoration: none; font-size: 0.88rem; font-weight: 600; }
-  .admin-back:hover { background: #e0e7ff; }
-  .filter-bar    { background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
-  .filter-bar input, .filter-bar select { padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; background: #fff; }
-  .filter-bar input[type=text] { min-width: 240px; flex: 1; max-width: 380px; }
-  .filter-bar button { padding: 0.5rem 1.25rem; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
-  .filter-bar button:hover { background: #1e40af; }
-  .filter-bar .clear { background: #6b7280; color: #fff; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
-  .filter-bar .clear:hover { background: #4b5563; }
-  .count-note    { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.75rem; }
+  /* ============================================================
+     ALL USERS (admin) — scoped to #au-page
+     Emerald design language shared with the rest of the app.
+     JS hooks kept: .user-checkbox, .req-btn, .copy-btn, #select-all,
+     #selection-bar, #msg-modal, #req-modal and every modal id.
+     ============================================================ */
+  #au-page {
+    --au-green: var(--mp-primary-600, #059669);
+    --au-green-dark: var(--mp-primary-800, #065f46);
+    --au-green-soft: var(--mp-primary-50, #ecfdf5);
+    --au-line: #e2e8f0;
+    --au-ink: var(--mp-ink, #0f172a);
+    --au-muted: #64748b;
+    max-width: 1400px;
+    margin: 0 auto;
+    color: #1e293b;
+    padding-bottom: 90px;
+  }
+  #au-page * { box-sizing: border-box; }
+  #au-page h1, #au-page h2, #au-page p { margin: 0; }
+  #au-page a { text-decoration: none; }
 
+  /* ---------- Header + admin navigation ---------- */
+  .au-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .au-eyebrow { display: block; margin-bottom: 6px; color: var(--au-green); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+  .au-head h1 { font-size: clamp(22px, 3vw, 30px); font-weight: 850; letter-spacing: -.035em; color: var(--au-ink); }
+  .au-head p { margin-top: 4px; font-size: 13px; color: var(--au-muted); }
+  .au-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .au-btn-link {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px;
+    border: 1px solid var(--au-line); border-radius: 11px; background: #fff;
+    color: #334155; font-size: 12.5px; font-weight: 750; transition: background .15s, border-color .15s;
+  }
+  .au-btn-link:hover { background: var(--au-green-soft); border-color: #bfe5cf; }
+
+  .au-tabs {
+    display: flex; gap: 6px; margin-bottom: 18px; padding: 5px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    background: #fff; border: 1px solid var(--au-line); border-radius: 14px;
+  }
+  .au-tabs::-webkit-scrollbar { display: none; }
+  .au-tab {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 14px; border-radius: 10px; color: #475569;
+    font-size: 12.5px; font-weight: 750; white-space: nowrap; transition: background .15s, color .15s;
+  }
+  .au-tab:hover { background: #f1f5f9; }
+  .au-tab.is-active { background: linear-gradient(135deg, #059669, #10b981); color: #fff; box-shadow: 0 3px 10px rgba(5, 150, 105, .28); }
+
+  /* ---------- Stat tiles ---------- */
+  .au-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .au-stat {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    background: #fff; border: 1px solid var(--au-line); border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .05); min-width: 0;
+  }
+  .au-stat i {
+    flex: 0 0 38px; width: 38px; height: 38px; display: grid; place-items: center;
+    border-radius: 12px; font-style: normal; font-size: 18px; background: var(--au-green-soft);
+  }
+  .au-stat strong { display: block; font-size: 22px; line-height: 1; font-weight: 850; letter-spacing: -.03em; color: var(--au-ink); font-variant-numeric: tabular-nums; }
+  .au-stat span { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--au-muted); }
+
+  /* ---------- Filters ---------- */
+  .filter-bar {
+    display: grid; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(130px, 1fr)) auto;
+    gap: 10px; align-items: center; margin-bottom: 12px; padding: 14px;
+    background: #fff; border: 1px solid var(--au-line); border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
+  }
+  .filter-bar input, .filter-bar select {
+    width: 100%; padding: 11px 12px; border: 1px solid #d5dde6; border-radius: 11px;
+    background: #fff; color: #1e293b; font-family: inherit; font-size: 14px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .filter-bar input:focus, .filter-bar select:focus { border-color: var(--au-green); box-shadow: var(--mp-ring, 0 0 0 3px rgba(16, 185, 129, .28)); }
+  .au-filter-actions { display: flex; gap: 8px; }
+  .filter-bar button {
+    padding: 11px 18px; border: 0; border-radius: 11px; cursor: pointer; white-space: nowrap;
+    background: linear-gradient(135deg, #059669, #10b981); color: #fff;
+    font-family: inherit; font-size: 13px; font-weight: 800; box-shadow: 0 4px 12px rgba(5, 150, 105, .25);
+  }
+  .filter-bar .clear {
+    display: inline-flex; align-items: center; padding: 11px 14px; border-radius: 11px;
+    background: #f1f5f9; color: #475569; font-size: 13px; font-weight: 750; white-space: nowrap;
+  }
+  .filter-bar .clear:hover { background: #e2e8f0; }
+
+  .au-chips { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .au-chips::-webkit-scrollbar { display: none; }
+  .au-chip {
+    flex: 0 0 auto; padding: 7px 13px; border: 1px solid var(--au-line); border-radius: 999px;
+    background: #fff; color: #475569; font-size: 12px; font-weight: 750; transition: background .15s, border-color .15s;
+  }
+  .au-chip:hover { background: var(--au-green-soft); border-color: #bfe5cf; }
+  .au-chip.is-active { background: var(--au-green); border-color: var(--au-green); color: #fff; }
+
+  .au-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .count-note { color: var(--au-muted); font-size: 13px; font-weight: 600; }
+  .au-select-mobile { display: none; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #334155; cursor: pointer; }
+  .au-scroll-hint { font-size: 11px; color: #94a3b8; }
+
+  /* ---------- Table (desktop) ---------- */
   .table-wrapper {
     overflow: auto; max-height: 70vh; min-height: 200px;
-    border: 1px solid #e5e7eb; border-radius: 8px; background: #fff;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    border: 1px solid var(--au-line); border-radius: 16px; background: #fff;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, .05);
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin; scrollbar-color: #d1d5db #f3f4f6;
+    scrollbar-width: thin; scrollbar-color: #cbd5e1 #f1f5f9;
     position: relative; isolation: isolate;
   }
   .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
-  .table-wrapper::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
-  .table-wrapper::-webkit-scrollbar-track { background: #f3f4f6; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-track { background: #f1f5f9; }
 
   .admin-table { width: 100%; min-width: 1960px; border-collapse: separate; border-spacing: 0; background: #fff; }
-  .admin-table th, .admin-table td { padding: 0.7rem 0.85rem; text-align: left; border-bottom: 1px solid #eef0f3; font-size: 0.9rem; vertical-align: top; }
+  .admin-table th, .admin-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #eef2f0; font-size: 13.5px; vertical-align: top; }
   .admin-table tbody tr:last-child td { border-bottom: none; }
-  .admin-table thead th { position: sticky; background: #f5f7fa; font-weight: 600; color: #4a5568; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid #e5e7eb; white-space: nowrap; z-index: 2; }
-  .admin-table thead tr:first-child th  { top: 0; }
+  .admin-table thead th { position: sticky; background: #f6f9f8; font-weight: 750; color: #5b6b63; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--au-line); white-space: nowrap; z-index: 2; }
+  .admin-table thead tr:first-child th { top: 0; }
   .admin-table thead tr:nth-child(2) th { top: 34px; }
-  .admin-table thead th.group { text-align: center; background: #eef2ff; color: #3730a3; border-left: 1px solid #e0e7ff; height: 34px; box-sizing: border-box; }
-  .admin-table thead th.group-profile { background: #f5f7fa; color: #4a5568; border-left: none; }
+  .admin-table thead th.group { text-align: center; background: var(--au-green-soft); color: var(--au-green-dark); border-left: 1px solid #d1fae5; height: 34px; box-sizing: border-box; }
+  .admin-table thead th.group-profile { background: #f6f9f8; color: #5b6b63; border-left: none; }
 
-  .admin-table td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; border-right: 1px solid #eef0f3; box-shadow: 1px 0 0 0 #eef0f3, 6px 0 8px -6px rgba(0,0,0,0.08); }
-  .admin-table thead th:first-child { left: 0; z-index: 3; background: #f5f7fa; border-right: 1px solid #e5e7eb; }
+  .admin-table td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; border-right: 1px solid #eef2f0; box-shadow: 1px 0 0 0 #eef2f0, 6px 0 8px -6px rgba(0, 0, 0, .08); }
+  .admin-table thead th:first-child { left: 0; z-index: 3; background: #f6f9f8; border-right: 1px solid var(--au-line); }
 
-  .admin-table tr:hover td, .admin-table tr:hover td:first-child { background: #fafbfc; }
+  .admin-table tr:hover td, .admin-table tr:hover td:first-child { background: #fafdfb; }
   .admin-table tr.selected td, .admin-table tr.selected td:first-child,
-  .admin-table tr.selected:hover td, .admin-table tr.selected:hover td:first-child { background: #eff6ff; }
+  .admin-table tr.selected:hover td, .admin-table tr.selected:hover td:first-child { background: #ecfdf5; }
 
   .admin-table td.num, .admin-table th.num { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .admin-table td.num { color: #111827; font-weight: 600; }
+  .admin-table td.num { color: #0f172a; font-weight: 700; }
   .admin-table td.num.zero { color: #cbd5e1; font-weight: 400; }
-  .admin-table td.num.sep, .admin-table th.num.sep { border-left: 1px solid #eef0f3; }
+  .admin-table td.num.sep, .admin-table th.num.sep { border-left: 1px solid #eef2f0; }
   .regen { color: #b45309; }
   .admin-table td.num.zero.regen { color: #fde7c3; }
 
-  .admin-table input[type=checkbox] { cursor: pointer; width: 16px; height: 16px; accent-color: #2563eb; }
-  .badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; margin-right: 0.25rem; white-space: nowrap; }
-  .badge-staff    { background: #fef3c7; color: #92400e; }
-  .badge-active   { background: #dcfce7; color: #166534; }
-  .badge-inactive { background: #f3f4f6; color: #4b5563; }
-  .mono { font-family: ui-monospace, 'Courier New', monospace; font-size: 0.82rem; color: #6b7280; }
+  .admin-table input[type=checkbox], .au-select-mobile input { cursor: pointer; width: 17px; height: 17px; accent-color: var(--au-green); }
 
-  /* Request history button next to username */
+  .au-user { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .au-avatar {
+    flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
+    background: linear-gradient(135deg, #047857, #10b981); color: #fff; font-size: 12px; font-weight: 800;
+  }
+  .au-user-main { min-width: 0; }
+  .au-user-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .au-user-line strong { color: var(--au-ink); font-size: 14px; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 750; margin-right: 4px; white-space: nowrap; }
+  .badge-staff { background: #fef3c7; color: #92400e; }
+  .badge-active { background: #dcfce7; color: #166534; }
+  .badge-inactive { background: #f1f5f9; color: #475569; }
+  .mono { font-family: ui-monospace, 'SF Mono', 'Courier New', monospace; font-size: 12.5px; color: #64748b; }
+
+  /* Request history button */
   .req-btn {
-    display: inline-flex; align-items: center; gap: 0.25rem;
-    background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;
-    padding: 0.15rem 0.5rem; border-radius: 6px;
-    font-size: 0.72rem; font-weight: 600; cursor: pointer;
-    margin-left: 0.4rem; vertical-align: middle;
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--au-green-soft); color: var(--au-green-dark); border: 1px solid #bfe5cf;
+    padding: 3px 9px; border-radius: 8px; font-family: inherit;
+    font-size: 11.5px; font-weight: 750; cursor: pointer; white-space: nowrap;
   }
-  .req-btn:hover { background: #e0e7ff; }
-  .req-badge {
-    display: inline-block;
-    background: #dc2626; color: #fff;
-    font-size: 0.64rem; font-weight: 700;
-    padding: 0.05rem 0.4rem;
-    border-radius: 999px;
-    min-width: 1.15rem;
-    text-align: center;
-    line-height: 1.3;
-  }
+  .req-btn:hover { background: #d1fae5; }
+  .req-badge { display: inline-block; background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; min-width: 18px; text-align: center; line-height: 1.4; }
 
-  /* Copy-to-clipboard cell helper */
-  .copy-wrap {
-    display: inline-flex; align-items: center; gap: 0.3rem;
-    max-width: 100%; white-space: nowrap;
-  }
+  /* Copy helper */
+  .copy-wrap { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+  .copy-wrap > span:first-child { overflow-wrap: anywhere; }
   .copy-btn {
-    background: #f3f4f6; border: 1px solid #e5e7eb; color: #6b7280;
-    padding: 0.1rem 0.35rem; border-radius: 4px;
-    font-size: 0.72rem; line-height: 1; cursor: pointer;
-    flex-shrink: 0; transition: background 0.15s, color 0.15s, border-color 0.15s;
+    background: #f1f5f9; border: 1px solid #e2e8f0; color: #64748b;
+    padding: 3px 7px; border-radius: 7px; font-size: 12px; line-height: 1.2; cursor: pointer;
+    flex-shrink: 0; transition: background .15s, color .15s, border-color .15s;
   }
-  .copy-btn:hover { background: #e5e7eb; color: #374151; }
+  .copy-btn:hover { background: #e2e8f0; color: #334155; }
   .copy-btn.copied { background: #dcfce7; color: #166534; border-color: #86efac; }
 
-  .empty { padding: 3rem 1rem; text-align: center; color: #9ca3af; background: #fff; border-radius: 8px; border: 1px dashed #d1d5db; }
-  .pagination { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 1.5rem; font-size: 0.9rem; }
-  .pagination a, .pagination span { padding: 0.4rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; color: #374151; background: #fff; }
-  .pagination a:hover { background: #f3f4f6; }
-  .pagination .current { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+  .empty { padding: 3.5rem 1rem; text-align: center; color: #94a3b8; background: #fff; border-radius: 16px; border: 1px dashed #cbd5e1; }
 
+  /* ---------- Pagination ---------- */
+  .pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 20px; font-size: 13px; }
+  .pagination a, .pagination span {
+    min-width: 38px; padding: 8px 12px; text-align: center; border: 1px solid var(--au-line);
+    border-radius: 10px; background: #fff; color: #334155; font-weight: 700;
+  }
+  .pagination a:hover { background: var(--au-green-soft); border-color: #bfe5cf; }
+  .pagination .current { background: var(--au-green); color: #fff; border-color: var(--au-green); }
+  .pagination .gap { border: 0; background: transparent; color: #94a3b8; min-width: 0; padding: 8px 2px; }
+
+  /* ---------- Selection bar ---------- */
   .selection-bar {
-    position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%);
-    background: #111827; color: #fff; padding: 0.75rem 1.25rem;
-    border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,0.25);
-    display: none; align-items: center; gap: 0.75rem; z-index: 100; font-size: 0.9rem;
-    flex-wrap: wrap; justify-content: center;
-    max-width: calc(100vw - 2rem);
+    position: fixed; left: 50%; bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    background: #0f172a; color: #fff; padding: 10px 14px 10px 18px;
+    border-radius: 999px; box-shadow: 0 12px 34px rgba(0, 0, 0, .3);
+    display: none; align-items: center; gap: 10px; z-index: 9990; font-size: 13.5px;
+    flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 2rem);
   }
   .selection-bar.active { display: flex; }
-  .selection-bar button { background: #2563eb; color: #fff; border: none; padding: 0.5rem 1rem; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.88rem; white-space: nowrap; }
-  .selection-bar button:hover { background: #1e40af; }
+  .selection-bar #sel-count { font-weight: 750; }
+  .selection-bar button { border: 0; padding: 9px 15px; border-radius: 999px; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 12.5px; white-space: nowrap; color: #fff; background: #2563eb; }
+  .selection-bar button:hover { filter: brightness(.92); }
   .selection-bar button.btn-amb { background: #059669; }
-  .selection-bar button.btn-amb:hover { background: #047857; }
-  .selection-bar button.btn-req { background: #7c3aed; }
-  .selection-bar button.btn-req:hover { background: #6d28d9; }
+  .selection-bar button.btn-clear { background: rgba(255, 255, 255, .14); }
 
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(17,24,39,0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+  /* ---------- Modals ---------- */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 10002; padding: 1rem; }
   .modal-backdrop.active { display: flex; }
-  .modal { background: #fff; border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 560px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); max-height: 90vh; overflow-y: auto; }
-  .modal h2 { margin: 0 0 0.35rem; font-size: 1.2rem; color: #111827; }
-  .modal .recipients { color: #6b7280; font-size: 0.85rem; margin-bottom: 1rem; }
-  .modal label { display: block; font-size: 0.82rem; font-weight: 600; color: #374151; margin-bottom: 0.35rem; }
-  .modal select, .modal textarea, .modal input[type=text] { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; font-family: inherit; margin-bottom: 0.9rem; box-sizing: border-box; background: #fff; }
+  .modal { background: #fff; border-radius: 20px; padding: 1.5rem; width: 100%; max-width: 560px; box-shadow: var(--mp-shadow-lg, 0 20px 60px rgba(0, 0, 0, .3)); max-height: 90vh; max-height: 90dvh; overflow-y: auto; }
+  .modal h2 { margin: 0 0 .35rem; font-size: 1.2rem; font-weight: 850; letter-spacing: -.02em; color: var(--au-ink); }
+  .modal .recipients { color: var(--au-muted); font-size: .85rem; margin-bottom: 1rem; }
+  .modal label { display: block; font-size: .82rem; font-weight: 750; color: #334155; margin-bottom: .35rem; }
+  .modal select, .modal textarea, .modal input[type=text] { width: 100%; padding: .65rem .8rem; border: 1px solid #d5dde6; border-radius: 11px; font-size: .92rem; font-family: inherit; margin-bottom: .9rem; background: #fff; }
   .modal textarea { resize: vertical; min-height: 130px; line-height: 1.5; }
-  .modal textarea:focus, .modal select:focus { outline: 2px solid #93c5fd; outline-offset: 1px; border-color: #2563eb; }
-  .modal .counter { float: right; font-size: 0.75rem; color: #9ca3af; margin-top: -0.6rem; margin-bottom: 0.5rem; }
-  .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
-  .btn-primary   { background: #2563eb; color: #fff; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.9rem; }
-  .btn-primary:hover { background: #1e40af; }
-  .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
-  .btn-secondary { background: #f3f4f6; color: #374151; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
-  .btn-secondary:hover { background: #e5e7eb; }
+  .modal textarea:focus, .modal select:focus { outline: none; border-color: var(--au-green); box-shadow: var(--mp-ring, 0 0 0 3px rgba(16, 185, 129, .28)); }
+  .modal .counter { float: right; font-size: .75rem; color: #94a3b8; margin-top: -.6rem; margin-bottom: .5rem; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .5rem; clear: both; }
+  .btn-primary { background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; padding: .65rem 1.3rem; border-radius: 11px; cursor: pointer; font-family: inherit; font-weight: 800; font-size: .9rem; box-shadow: 0 4px 12px rgba(5, 150, 105, .25); }
+  .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-secondary { background: #f1f5f9; color: #334155; border: none; padding: .65rem 1.3rem; border-radius: 11px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: .9rem; }
+  .btn-secondary:hover { background: #e2e8f0; }
 
-  .modal .priority-help { font-size: 0.78rem; color: #6b7280; margin: -0.55rem 0 0.9rem; }
+  .modal .priority-help { font-size: .78rem; color: var(--au-muted); margin: -.55rem 0 .9rem; }
   .modal.is-urgent { border-top: 6px solid #dc2626; }
   .modal.is-urgent h2 { color: #b91c1c; }
-  .modal.is-urgent .priority-help { color: #b91c1c; font-weight: 600; }
-  .modal.is-urgent #priority-select { border-color: #dc2626; background: #fef2f2; color: #991b1b; font-weight: 600; }
-  .modal.is-urgent .btn-primary { background: #dc2626; }
-  .modal.is-urgent .btn-primary:hover { background: #b91c1c; }
+  .modal.is-urgent .priority-help { color: #b91c1c; font-weight: 700; }
+  .modal.is-urgent #priority-select { border-color: #dc2626; background: #fef2f2; color: #991b1b; font-weight: 700; }
+  .modal.is-urgent .btn-primary { background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 4px 12px rgba(220, 38, 38, .3); }
 
-  /* Request history modal styles */
-  .req-list-item {
-    border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.85rem;
-    margin-bottom: 0.6rem; background: #fff;
-  }
-  .req-list-item .req-head {
-    display: flex; justify-content: space-between; align-items: flex-start;
-    gap: 0.5rem; margin-bottom: 0.35rem;
-  }
-  .req-list-item .req-type {
-    font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.04em; color: #3730a3;
-  }
-  .req-list-item .req-time { font-size: 0.72rem; color: #9ca3af; }
-  .req-list-item .req-msg { font-size: 0.88rem; color: #374151; line-height: 1.4; white-space: pre-wrap; }
-  .req-list-item .req-meta { font-size: 0.75rem; color: #6b7280; margin-top: 0.5rem; }
-  .status-pending  { background: #fef3c7; color: #92400e; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
-  .status-accepted { background: #dcfce7; color: #166534; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
-  .status-rejected { background: #fecaca; color: #991b1b; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
-  .req-empty { padding: 1.5rem 1rem; text-align: center; color: #9ca3af; font-size: 0.85rem; }
+  .req-list-item { border: 1px solid var(--au-line); border-radius: 14px; padding: .85rem; margin-bottom: .6rem; background: #fff; }
+  .req-list-item .req-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .35rem; }
+  .req-list-item .req-type { font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--au-green-dark); }
+  .req-list-item .req-time { font-size: .72rem; color: #94a3b8; }
+  .req-list-item .req-msg { font-size: .88rem; color: #334155; line-height: 1.45; white-space: pre-wrap; }
+  .req-list-item .req-meta { font-size: .75rem; color: var(--au-muted); margin-top: .5rem; }
+  .status-pending { background: #fef3c7; color: #92400e; padding: 3px 10px; border-radius: 999px; font-size: .7rem; font-weight: 800; white-space: nowrap; }
+  .status-accepted { background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 999px; font-size: .7rem; font-weight: 800; white-space: nowrap; }
+  .status-rejected { background: #fecaca; color: #991b1b; padding: 3px 10px; border-radius: 999px; font-size: .7rem; font-weight: 800; white-space: nowrap; }
+  .req-empty { padding: 1.5rem 1rem; text-align: center; color: #94a3b8; font-size: .85rem; }
 
-  @media (max-width: 767px) {
-    .table-wrapper { max-height: 65vh; }
-    .admin-wrap    { margin: 1rem auto; }
+  /* ---------- Laptop / tablet ---------- */
+  @media (max-width: 1100px) {
+    .filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .filter-bar input[type=text] { grid-column: 1 / -1; }
+    .au-filter-actions { grid-column: 1 / -1; }
+    .filter-bar button { flex: 1; }
+  }
+
+  /* ---------- Phone + small tablet: table rows become cards ---------- */
+  @media (max-width: 900px) {
+    .au-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .au-select-mobile { display: inline-flex; }
+    .au-scroll-hint { display: none; }
+
+    .table-wrapper { overflow: visible; max-height: none; min-height: 0; border: 0; background: transparent; box-shadow: none; }
+    .admin-table { display: block; min-width: 0; background: transparent; }
+    .admin-table thead { display: none; }
+    .admin-table tbody { display: grid; gap: 12px; }
+    .admin-table tbody tr {
+      position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px;
+      padding: 14px; background: #fff; border: 1px solid var(--au-line); border-radius: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
+    }
+    .admin-table tbody tr.selected { border-color: #6ee7b7; background: #f3fdf8; box-shadow: 0 0 0 3px rgba(16, 185, 129, .14); }
+    .admin-table td,
+    .admin-table td:first-child,
+    .admin-table tr:hover td, .admin-table tr:hover td:first-child,
+    .admin-table tr.selected td, .admin-table tr.selected td:first-child,
+    .admin-table tr.selected:hover td, .admin-table tr.selected:hover td:first-child {
+      position: static; display: block; padding: 6px 0; border: 0; box-shadow: none; background: transparent; min-width: 0;
+    }
+    .admin-table td:first-child { position: absolute; top: 14px; right: 14px; padding: 0; }
+    .admin-table td:first-child input { width: 22px; height: 22px; }
+
+    .admin-table td[data-label]::before {
+      content: attr(data-label); display: block; margin-bottom: 2px;
+      color: #94a3b8; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    }
+    .admin-table td.au-full { grid-column: 1 / -1; }
+    .admin-table td.au-span2 { grid-column: span 2; }
+    .admin-table td.au-user-cell { grid-column: 1 / -1; padding-right: 34px; padding-bottom: 10px; border-bottom: 1px dashed var(--au-line); margin-bottom: 4px; }
+
+    .admin-table td.num, .admin-table td.num.sep {
+      text-align: center; margin-top: 6px; padding: 9px 4px; border: 1px solid #edf2ef; border-radius: 12px; background: #f8fbf9;
+    }
+    .admin-table td.num.zero { color: #94a3b8; }
+    .admin-table td.num.zero.regen { color: #e8c98f; }
+    .admin-table td.num::before { text-align: center; font-size: 9px; }
+
+    .selection-bar {
+      left: 12px; right: 84px; transform: none; max-width: none; border-radius: 18px; padding: 10px 12px; justify-content: flex-start;
+    }
+  }
+  @media (max-width: 560px) {
+    .filter-bar { grid-template-columns: 1fr 1fr; padding: 12px; }
+    .au-head-actions { width: 100%; }
+    .au-btn-link { flex: 1; justify-content: center; }
+    .au-stat { padding: 12px; gap: 10px; }
+    .au-stat i { flex-basis: 34px; width: 34px; height: 34px; font-size: 16px; }
+    .au-stat strong { font-size: 19px; }
+    .modal { padding: 1.15rem; border-radius: 18px; }
+    .modal-actions { flex-direction: column-reverse; }
+    .modal-actions button { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #au-page *, #au-page *::before, #au-page *::after { transition-duration: .01ms !important; }
   }
 </style>
 
@@ -173,12 +315,38 @@
   {% csrf_token %}
 </form>
 
-<div class="admin-wrap">
-  <div class="admin-header">
-    <h1>All Users</h1>
-    <a class="admin-back" href="{% url 'admin_user_logs' %}">→ User Activity Logs</a>
+<div id="au-page">
+
+  <!-- ================= Header + admin navigation ================= -->
+  <div class="au-head">
+    <div>
+      <span class="au-eyebrow">Admin workspace</span>
+      <h1>All Users</h1>
+      <p>Search, filter, message and manage every student account.</p>
+    </div>
+    <div class="au-head-actions">
+      <a class="au-btn-link" href="{% url 'dashboard' %}">← Dashboard</a>
+      <a class="au-btn-link" href="{% url 'admin_user_logs' %}">User activity logs →</a>
+    </div>
   </div>
 
+  <nav class="au-tabs" aria-label="Admin sections">
+    <a class="au-tab" href="{% url 'admin:index' %}">🛡 Admin workspace</a>
+    <a class="au-tab" href="{% url 'admin_user_logs' %}">📝 User logs</a>
+    <a class="au-tab is-active" href="{% url 'admin_all_users' %}" aria-current="page">👥 All users</a>
+    <a class="au-tab" href="{% url 'admin_pending_payments' %}">💳 Pending payments</a>
+    <a class="au-tab" href="{% url 'admin_ambassadors' %}">⭐ Ambassadors</a>
+  </nav>
+
+  <!-- ================= Stat tiles ================= -->
+  <div class="au-stats">
+    <div class="au-stat"><i>👥</i><div><strong>{{ total }}</strong><span>Total users</span></div></div>
+    <div class="au-stat"><i>📄</i><div><strong id="stat-showing">0</strong><span>Shown on this page</span></div></div>
+    <div class="au-stat"><i>✅</i><div><strong id="stat-active">0</strong><span>Active on this page</span></div></div>
+    <div class="au-stat"><i>🛡</i><div><strong id="stat-staff">0</strong><span>Staff on this page</span></div></div>
+  </div>
+
+  <!-- ================= Filters ================= -->
   <form method="get" class="filter-bar">
     <input type="text" name="q" placeholder="Search username, email, name, or index…" value="{{ q }}">
     <select name="department">
@@ -203,13 +371,29 @@
       <option value="-competencies_count"  {% if current_sort == '-competencies_count' %}selected{% endif %}>Most competencies</option>
       <option value="-workshops_count"     {% if current_sort == '-workshops_count' %}selected{% endif %}>Most workshops</option>
     </select>
-    <button type="submit">Apply filters</button>
-    {% if current_department or current_role or current_sort or q %}
-      <a class="clear" href="{% url 'admin_all_users' %}">Clear</a>
-    {% endif %}
+    <div class="au-filter-actions">
+      <button type="submit">Apply filters</button>
+      {% if current_department or current_role or current_sort or q %}
+        <a class="clear" href="{% url 'admin_all_users' %}">Clear</a>
+      {% endif %}
+    </div>
   </form>
 
-  <div class="count-note">{{ total }} {% if total == 1 %}user{% else %}users{% endif %}</div>
+  <!-- Quick role filters (keep your other filters; JS fills the links) -->
+  <div class="au-chips" id="role-chips" aria-label="Quick role filter">
+    <a class="au-chip {% if not current_role %}is-active{% endif %}" href="?" data-role="">All</a>
+    <a class="au-chip {% if current_role == 'active' %}is-active{% endif %}" href="?role=active" data-role="active">Active</a>
+    <a class="au-chip {% if current_role == 'inactive' %}is-active{% endif %}" href="?role=inactive" data-role="inactive">Inactive</a>
+    <a class="au-chip {% if current_role == 'staff' %}is-active{% endif %}" href="?role=staff" data-role="staff">Staff</a>
+  </div>
+
+  <div class="au-toolbar">
+    <div class="count-note">{{ total }} {% if total == 1 %}user{% else %}users{% endif %}</div>
+    {% if users %}
+      <label class="au-select-mobile"><input type="checkbox" id="select-all-mobile"> Select all on page</label>
+      <span class="au-scroll-hint">Scroll sideways for more columns →</span>
+    {% endif %}
+  </div>
 
   {% if users %}
     <div class="table-wrapper">
@@ -244,27 +428,34 @@
         </thead>
         <tbody>
           {% for u in users %}
-            <tr>
+            <tr data-active="{% if u.is_active %}1{% else %}0{% endif %}" data-staff="{% if u.is_staff %}1{% else %}0{% endif %}">
               <td>
                 {% if u.is_active %}
                   <input type="checkbox" class="user-checkbox" name="user_ids" value="{{ u.id }}" form="send-msg-form" aria-label="Select {{ u.username }}">
                 {% endif %}
               </td>
-              <td>
-                <strong>{{ u.username }}</strong>
-                <button type="button" class="req-btn" data-user-id="{{ u.id }}" data-username="{{ u.username }}" title="View request history{% if u.requests_count %} ({{ u.requests_count }} sent){% endif %}">
-                  📨 Requests{% if u.requests_count %} <span class="req-badge">{{ u.requests_count }}</span>{% endif %}
-                </button>
-                <br><span class="mono">{{ u.index_number }}</span>
+              <td class="au-user-cell">
+                <div class="au-user">
+                  <span class="au-avatar" aria-hidden="true">{% if u.first_name or u.last_name %}{{ u.first_name|first|upper }}{{ u.last_name|first|upper }}{% else %}{{ u.username|first|upper }}{% endif %}</span>
+                  <div class="au-user-main">
+                    <div class="au-user-line">
+                      <strong>{{ u.username }}</strong>
+                      <button type="button" class="req-btn" data-user-id="{{ u.id }}" data-username="{{ u.username }}" title="View request history{% if u.requests_count %} ({{ u.requests_count }} sent){% endif %}">
+                        📨 Requests{% if u.requests_count %} <span class="req-badge">{{ u.requests_count }}</span>{% endif %}
+                      </button>
+                    </div>
+                    <span class="mono">{{ u.index_number }}</span>
+                  </div>
+                </div>
               </td>
-              <td>{{ u.get_full_name|default:"—" }}</td>
-              <td class="mono">
+              <td class="au-full" data-label="Name">{{ u.get_full_name|default:"—" }}</td>
+              <td class="mono au-full" data-label="Email">
                 <span class="copy-wrap">
                   <span>{{ u.email }}</span>
                   <button type="button" class="copy-btn" data-copy="{{ u.email }}" title="Copy email" aria-label="Copy email">📋</button>
                 </span>
               </td>
-              <td class="mono">
+              <td class="mono au-full" data-label="Phone">
                 {% if u.phone_number %}
                   <span class="copy-wrap">
                     <span>{{ u.phone_number }}</span>
@@ -274,25 +465,25 @@
                   <span style="color:#cbd5e1;">—</span>
                 {% endif %}
               </td>
-              <td>{{ u.get_department_display }}</td>
-              <td>{{ u.level }}</td>
-              <td>
+              <td class="au-span2" data-label="Department">{{ u.get_department_display }}</td>
+              <td data-label="Level">{{ u.level }}</td>
+              <td class="au-full" data-label="Status">
                 {% if u.is_staff %}<span class="badge badge-staff">Staff</span>{% endif %}
                 {% if u.is_active %}<span class="badge badge-active">Active</span>
                 {% else %}<span class="badge badge-inactive">Inactive</span>{% endif %}
               </td>
-              <td class="mono">
+              <td class="mono au-full" data-label="Last login">
                 {% if u.last_login %}{{ u.last_login|date:"d M Y, H:i" }}{% else %}—{% endif %}
               </td>
-              <td class="num sep {% if not u.attachments_count %}zero{% endif %}">{{ u.attachments_count }}</td>
-              <td class="num {% if not u.notifications_count %}zero{% endif %}">{{ u.notifications_count }}</td>
-              <td class="num {% if not u.logs_count %}zero{% endif %}">{{ u.logs_count }}</td>
-              <td class="num sep {% if not u.presentations_generated %}zero{% endif %}">{{ u.presentations_generated }}</td>
-              <td class="num regen {% if not u.presentations_regenerated %}zero{% endif %}">{{ u.presentations_regenerated }}</td>
-              <td class="num {% if not u.reports_generated %}zero{% endif %}">{{ u.reports_generated }}</td>
-              <td class="num regen {% if not u.reports_regenerated %}zero{% endif %}">{{ u.reports_regenerated }}</td>
-              <td class="num sep {% if not u.competencies_count %}zero{% endif %}">{{ u.competencies_count }}</td>
-              <td class="num {% if not u.workshops_count %}zero{% endif %}">{{ u.workshops_count }}</td>
+              <td class="num sep {% if not u.attachments_count %}zero{% endif %}" data-label="Attachments">{{ u.attachments_count }}</td>
+              <td class="num {% if not u.notifications_count %}zero{% endif %}" data-label="Notifs">{{ u.notifications_count }}</td>
+              <td class="num {% if not u.logs_count %}zero{% endif %}" data-label="Logs">{{ u.logs_count }}</td>
+              <td class="num sep {% if not u.presentations_generated %}zero{% endif %}" data-label="Pres. gen.">{{ u.presentations_generated }}</td>
+              <td class="num regen {% if not u.presentations_regenerated %}zero{% endif %}" data-label="Pres. regen.">{{ u.presentations_regenerated }}</td>
+              <td class="num {% if not u.reports_generated %}zero{% endif %}" data-label="Reports gen.">{{ u.reports_generated }}</td>
+              <td class="num regen {% if not u.reports_regenerated %}zero{% endif %}" data-label="Reports regen.">{{ u.reports_regenerated }}</td>
+              <td class="num sep {% if not u.competencies_count %}zero{% endif %}" data-label="Competencies">{{ u.competencies_count }}</td>
+              <td class="num {% if not u.workshops_count %}zero{% endif %}" data-label="Workshops">{{ u.workshops_count }}</td>
             </tr>
           {% endfor %}
         </tbody>
@@ -300,88 +491,107 @@
     </div>
 
     {% if page.has_other_pages %}
-      <div class="pagination">
+      <nav class="pagination" id="pagination" aria-label="Pagination">
         {% if page.has_previous %}
-          <a href="?page={{ page.previous_page_number }}{% if current_department %}&department={{ current_department }}{% endif %}{% if current_role %}&role={{ current_role }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">← Prev</a>
+          <a href="?page=1{% if current_department %}&department={{ current_department }}{% endif %}{% if current_role %}&role={{ current_role }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}" data-page="1" aria-label="First page">«</a>
+          <a href="?page={{ page.previous_page_number }}{% if current_department %}&department={{ current_department }}{% endif %}{% if current_role %}&role={{ current_role }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}" data-page="{{ page.previous_page_number }}">← Prev</a>
         {% endif %}
-        <span class="current">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+
+        {% for n in page.paginator.page_range %}
+          {% if n == page.number %}
+            <span class="current" aria-current="page">{{ n }}</span>
+          {% elif n == 1 or n == page.paginator.num_pages %}
+            <a href="?page={{ n }}" data-page="{{ n }}">{{ n }}</a>
+          {% elif n >= page.number|add:"-2" and n <= page.number|add:"2" %}
+            <a href="?page={{ n }}" data-page="{{ n }}">{{ n }}</a>
+          {% elif n == page.number|add:"-3" or n == page.number|add:"3" %}
+            <span class="gap">…</span>
+          {% endif %}
+        {% endfor %}
+
         {% if page.has_next %}
-          <a href="?page={{ page.next_page_number }}{% if current_department %}&department={{ current_department }}{% endif %}{% if current_role %}&role={{ current_role }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">Next →</a>
+          <a href="?page={{ page.next_page_number }}{% if current_department %}&department={{ current_department }}{% endif %}{% if current_role %}&role={{ current_role }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}" data-page="{{ page.next_page_number }}">Next →</a>
+          <a href="?page={{ page.paginator.num_pages }}{% if current_department %}&department={{ current_department }}{% endif %}{% if current_role %}&role={{ current_role }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}" data-page="{{ page.paginator.num_pages }}" aria-label="Last page">»</a>
         {% endif %}
-      </div>
+      </nav>
     {% endif %}
   {% else %}
     <div class="empty">No users match the current filters.</div>
   {% endif %}
-</div>
 
-<div class="selection-bar" id="selection-bar" role="region" aria-live="polite">
-  <span id="sel-count">0 users selected</span>
-  <button type="button" id="btn-open-modal">Send message</button>
-  <button type="button" id="btn-mark-amb" class="btn-amb">🎉 Mark as Ambassador</button>
-</div>
+  <!-- ================= Selection bar ================= -->
+  <div class="selection-bar" id="selection-bar" role="region" aria-live="polite">
+    <span id="sel-count">0 users selected</span>
+    <button type="button" id="btn-open-modal">Send message</button>
+    <button type="button" id="btn-mark-amb" class="btn-amb">🎉 Mark as Ambassador</button>
+    <button type="button" id="btn-clear-sel" class="btn-clear">Clear</button>
+  </div>
 
-<!-- Send message / request modal -->
-<div class="modal-backdrop" id="msg-modal" role="dialog" aria-modal="true" aria-labelledby="msg-modal-title">
-  <div class="modal">
-    <h2 id="msg-modal-title">Send message</h2>
-    <div class="recipients" id="msg-recipients">To: 0 users</div>
+  <!-- ================= Send message / request modal ================= -->
+  <div class="modal-backdrop" id="msg-modal" role="dialog" aria-modal="true" aria-labelledby="msg-modal-title">
+    <div class="modal">
+      <h2 id="msg-modal-title">Send message</h2>
+      <div class="recipients" id="msg-recipients">To: 0 users</div>
 
-    <label for="preset-select">Start from a draft (optional)</label>
-    <select id="preset-select">
-      <option value="">— Custom message —</option>
-      {% for p in message_presets %}
-        <option value="{{ p.text|escape }}">{{ p.label }}</option>
-      {% endfor %}
-    </select>
+      <label for="preset-select">Start from a draft (optional)</label>
+      <select id="preset-select">
+        <option value="">— Custom message —</option>
+        {% for p in message_presets %}
+          <option value="{{ p.text|escape }}">{{ p.label }}</option>
+        {% endfor %}
+      </select>
 
-    <label for="request-type-select">Send as</label>
-    <select id="request-type-select" name="request_type" form="send-msg-form">
-      <option value="">📨 Normal message (no response required)</option>
-      <option value="ambassador">🎉 Ambassador invitation (user accepts/rejects)</option>
-      <option value="custom">✉️ Custom request (user accepts/rejects)</option>
-    </select>
+      <label for="request-type-select">Send as</label>
+      <select id="request-type-select" name="request_type" form="send-msg-form">
+        <option value="">📨 Normal message (no response required)</option>
+        <option value="ambassador">🎉 Ambassador invitation (user accepts/rejects)</option>
+        <option value="custom">✉️ Custom request (user accepts/rejects)</option>
+      </select>
 
-    <label for="priority-select">Message type</label>
-    <select id="priority-select" name="priority" form="send-msg-form">
-      <option value="normal">Normal</option>
-      <option value="important">Important</option>
-      <option value="urgent">🚨 Urgent – requires action immediately</option>
-    </select>
-    <div class="priority-help" id="priority-help" style="display:none;">
-      Urgent messages interrupt the user with a full-screen alert they must acknowledge.
-    </div>
+      <label for="priority-select">Message type</label>
+      <select id="priority-select" name="priority" form="send-msg-form">
+        <option value="normal">Normal</option>
+        <option value="important">Important</option>
+        <option value="urgent">🚨 Urgent – requires action immediately</option>
+      </select>
+      <div class="priority-help" id="priority-help" style="display:none;">
+        Urgent messages interrupt the user with a full-screen alert they must acknowledge.
+      </div>
 
-    <label for="msg-text">Message</label>
-    <textarea id="msg-text" name="message" form="send-msg-form" maxlength="1000" placeholder="Type your message…" required></textarea>
-    <div class="counter"><span id="char-count">0</span> / 1000</div>
+      <label for="msg-text">Message</label>
+      <textarea id="msg-text" name="message" form="send-msg-form" maxlength="1000" placeholder="Type your message…" required></textarea>
+      <div class="counter"><span id="char-count">0</span> / 1000</div>
 
-    <div class="modal-actions">
-      <button type="button" class="btn-secondary" id="btn-cancel">Cancel</button>
-      <button type="submit" class="btn-primary" form="send-msg-form" id="btn-send">Send</button>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-cancel">Cancel</button>
+        <button type="submit" class="btn-primary" form="send-msg-form" id="btn-send">Send</button>
+      </div>
     </div>
   </div>
-</div>
 
-<!-- Request history modal -->
-<div class="modal-backdrop" id="req-modal" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
-  <div class="modal">
-    <h2 id="req-modal-title">Request history</h2>
-    <div class="recipients" id="req-modal-subtitle">Loading…</div>
-    <div id="req-modal-list"></div>
-    <div class="modal-actions">
-      <button type="button" class="btn-secondary" id="btn-close-req-modal">Close</button>
+  <!-- ================= Request history modal ================= -->
+  <div class="modal-backdrop" id="req-modal" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
+    <div class="modal">
+      <h2 id="req-modal-title">Request history</h2>
+      <div class="recipients" id="req-modal-subtitle">Loading…</div>
+      <div id="req-modal-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-close-req-modal">Close</button>
+      </div>
     </div>
   </div>
+
 </div>
 
 <script>
 (function () {
   const checkboxes    = () => Array.from(document.querySelectorAll('.user-checkbox'));
   const selectAll     = document.getElementById('select-all');
+  const selectAllMob  = document.getElementById('select-all-mobile');
   const selectionBar  = document.getElementById('selection-bar');
   const selCount      = document.getElementById('sel-count');
   const btnOpen       = document.getElementById('btn-open-modal');
+  const btnClearSel   = document.getElementById('btn-clear-sel');
   const modal         = document.getElementById('msg-modal');
   const btnCancel     = document.getElementById('btn-cancel');
   const sendForm      = document.getElementById('send-msg-form');
@@ -402,16 +612,43 @@
   const reqModalList = document.getElementById('req-modal-list');
   const btnCloseReq  = document.getElementById('btn-close-req-modal');
 
+  /* ── Stat tiles (computed from the rows on this page) ─────────── */
+  (function stats() {
+    const rows = Array.from(document.querySelectorAll('.admin-table tbody tr'));
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('stat-showing', rows.length);
+    set('stat-active', rows.filter(r => r.dataset.active === '1').length);
+    set('stat-staff', rows.filter(r => r.dataset.staff === '1').length);
+  })();
+
+  /* ── Keep current filters when using quick chips / page numbers ── */
+  (function keepFilters() {
+    const current = new URLSearchParams(window.location.search);
+
+    document.querySelectorAll('#role-chips .au-chip').forEach((chip) => {
+      const params = new URLSearchParams(current);
+      params.delete('page');
+      const role = chip.dataset.role || '';
+      if (role) params.set('role', role); else params.delete('role');
+      const qs = params.toString();
+      chip.setAttribute('href', qs ? '?' + qs : window.location.pathname);
+    });
+
+    document.querySelectorAll('#pagination a[data-page]').forEach((a) => {
+      const params = new URLSearchParams(current);
+      params.set('page', a.dataset.page);
+      a.setAttribute('href', '?' + params.toString());
+    });
+  })();
+
   /* ── Copy-to-clipboard for email & phone ──────────────────────── */
   async function copyText(text) {
-    // Modern path (works on https/localhost)
     if (navigator.clipboard && window.isSecureContext) {
       try {
         await navigator.clipboard.writeText(text);
         return true;
       } catch (_) { /* fall through to legacy */ }
     }
-    // Legacy fallback — works on http
     try {
       const ta = document.createElement('textarea');
       ta.value = text;
@@ -457,19 +694,28 @@
     selCount.textContent = n === 1 ? '1 user selected' : n + ' users selected';
     selectionBar.classList.toggle('active', n > 0);
     boxes.forEach(cb => cb.closest('tr').classList.toggle('selected', cb.checked));
-    if (selectAll) {
-      selectAll.checked       = n > 0 && n === boxes.length;
-      selectAll.indeterminate = n > 0 && n < boxes.length;
-    }
+    [selectAll, selectAllMob].forEach((box) => {
+      if (!box) return;
+      box.checked       = n > 0 && n === boxes.length;
+      box.indeterminate = n > 0 && n < boxes.length;
+    });
   }
 
-  if (selectAll) {
-    selectAll.addEventListener('change', () => {
-      checkboxes().forEach(cb => cb.checked = selectAll.checked);
+  [selectAll, selectAllMob].forEach((box) => {
+    if (!box) return;
+    box.addEventListener('change', () => {
+      checkboxes().forEach(cb => cb.checked = box.checked);
+      updateSelection();
+    });
+  });
+  checkboxes().forEach(cb => cb.addEventListener('change', updateSelection));
+
+  if (btnClearSel) {
+    btnClearSel.addEventListener('click', () => {
+      checkboxes().forEach(cb => cb.checked = false);
       updateSelection();
     });
   }
-  checkboxes().forEach(cb => cb.addEventListener('change', updateSelection));
 
   function openModal() {
     const n = checkboxes().filter(cb => cb.checked).length;
@@ -619,6 +865,8 @@
 
   btnCloseReq.addEventListener('click', () => reqModal.classList.remove('active'));
   reqModal.addEventListener('click', (e) => { if (e.target === reqModal) reqModal.classList.remove('active'); });
+
+  updateSelection();
 })();
 </script>
 {% endblock %}

@@ -1,63 +1,126 @@
 {% extends 'base.html' %}
 {% load static %}
-{% static "branding/school-logo.png" as fallback_logo %}
 {% block title %}Report settings · MedPracticum Studio{% endblock %}
 
 {% block content %}
+{% comment %}
+  The fallback logo is defined INSIDE the content block on purpose.
+  Variables created outside a block in a child template are ignored by Django,
+  which left the logo fallback empty before.
+{% endcomment %}
+{% static "branding/school-logo.png" as fallback_logo %}
+
 <style>
-  /* Custom CSS to fix the layout of the logo uploader on mobile */
-  .logo-upload-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-  .logo-form-side { width: 100%; min-width: 0; }
-  .logo-preview-side {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 16px;
-  }
-
-  /* Side-by-side on desktop screens */
-  @media (min-width: 768px) {
-    .logo-upload-wrapper { flex-direction: row; align-items: flex-start; }
-    .logo-form-side { flex: 1; }
-    .logo-preview-side { width: 240px; flex-shrink: 0; }
-  }
-
-  /* Generate / Edit action grid */
-  .mp-action-grid {
-    display: grid; grid-template-columns: 1fr; gap: 12px;
-  }
-  @media (min-width: 768px) {
-    .mp-action-grid { grid-template-columns: 1fr 1fr; }
-  }
-
   /* ============================================================
-     PAGE-IN-PAGE MESSAGES (v9)
+     REPORT SETTINGS — modern look, scoped to .rp so the shared
+     app shell is untouched. Uses the same tokens as base.html and
+     the dashboard (--mp-*).
      ============================================================ */
-  .mp-page-messages {
+  .rp {
+    --rp-green: var(--mp-primary-600, #059669);
+    --rp-green-dark: var(--mp-primary-800, #065f46);
+    --rp-soft: var(--mp-primary-50, #ecfdf5);
+    --rp-ink: var(--mp-ink, #0f172a);
+    --rp-muted: var(--mp-muted, #64748b);
+    --rp-line: #e8efec;
+    width: min(100%, 1100px);
+    margin: 0 auto;
+    padding: 4px 2px 28px;
+    color: var(--rp-ink);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: 18px;
   }
+  .rp * { box-sizing: border-box; }
+  .rp a { text-decoration: none; }
+
+  .rp-panel {
+    background: #ffffff;
+    border: 1px solid var(--rp-line);
+    border-radius: 20px;
+    box-shadow: 0 5px 22px rgba(15, 23, 42, 0.045);
+    padding: 22px;
+  }
+  .rp-eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    color: #059669; font-size: 10px; font-weight: 800;
+    letter-spacing: 0.13em; text-transform: uppercase;
+  }
+  .rp-title { margin: 0 0 4px; font-size: 17px; font-weight: 820; letter-spacing: -0.025em; color: #172b24; }
+  .rp-desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: #819087; }
+  .rp-desc strong { color: #4b5c54; }
+
+  /* ---------- Header ---------- */
+  .rp-header {
+    position: relative; overflow: hidden;
+    padding: 25px 28px;
+    background:
+      radial-gradient(circle at 92% 0%, rgba(16, 185, 129, 0.12), transparent 34%),
+      linear-gradient(135deg, #ffffff 0%, #f8fffb 100%);
+    border: 1px solid #dcefe6; border-radius: 22px;
+    box-shadow: 0 8px 28px rgba(6, 95, 70, 0.055);
+  }
+  .rp-header::after {
+    content: ""; position: absolute; width: 210px; height: 210px;
+    right: -92px; bottom: -145px; border: 1px solid rgba(5, 150, 105, 0.14);
+    border-radius: 50%;
+    box-shadow: 0 0 0 22px rgba(5, 150, 105, 0.035), 0 0 0 46px rgba(5, 150, 105, 0.025);
+    pointer-events: none;
+  }
+  .rp-header h1 {
+    margin: 7px 0 5px; font-size: clamp(23px, 3vw, 30px); line-height: 1.15;
+    font-weight: 850; letter-spacing: -0.045em; color: #102a22;
+  }
+  .rp-header p { margin: 0; color: #647b72; font-size: 13px; }
+
+  /* ---------- Alert cards (warnings, banners) ---------- */
+  .rp-alert {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 16px 18px; border-radius: 18px; border: 1px solid;
+    box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
+  }
+  .rp-alert__icon {
+    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 13px;
+    display: grid; place-items: center; font-size: 19px; line-height: 1;
+  }
+  .rp-alert__body { flex: 1; min-width: 0; font-size: 13px; line-height: 1.6; }
+  .rp-alert__title { margin: 0 0 3px; font-size: 14px; font-weight: 800; }
+  .rp-alert__text { margin: 0; }
+  .rp-alert--amber  { background: #fffbeb; border-color: #fde7b0; color: #92400e; }
+  .rp-alert--amber  .rp-alert__icon { background: #fef3c7; }
+  .rp-alert--blue   { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .rp-alert--blue   .rp-alert__icon { background: #dbeafe; }
+  .rp-alert--purple { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
+  .rp-alert--purple .rp-alert__icon { background: #ede9fe; }
+  .rp-alert--green  { background: #f0fdf4; border-color: #bbf7d0; color: #065f46; }
+  .rp-alert--green  .rp-alert__icon { background: #dcfce7; }
+  .rp-alert--red    { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .rp-alert--red    .rp-alert__icon { background: #fee2e2; }
+
+  .rp-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border: 0; border-radius: 11px; padding: 10px 16px;
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .rp-btn:hover { transform: translateY(-2px); }
+  .rp-btn--amber  { background: #d97706; color: #ffffff; }
+  .rp-btn--amber:hover  { background: #b45309; }
+  .rp-btn--blue   { background: #2563eb; color: #ffffff; }
+  .rp-btn--blue:hover   { background: #1d4ed8; }
+  .rp-btn--purple { background: #7c3aed; color: #ffffff; }
+  .rp-btn--purple:hover { background: #6d28d9; }
+  .rp-btn--green  { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; box-shadow: 0 5px 14px rgba(5, 150, 105, 0.25); }
+  .rp-btn--green:hover  { box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35); }
+  .rp-alert .rp-btn { margin-top: 11px; }
+
+  /* ---------- Page messages (success / error / info) ---------- */
+  .mp-page-messages { display: flex; flex-direction: column; gap: 10px; }
   .mp-page-message {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: 12px;
-    border: 1px solid;
-    font-size: 13.5px;
-    line-height: 1.55;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 16px; border-radius: 16px; border: 1px solid;
+    font-size: 13.5px; line-height: 1.55;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
     animation: mpPageMessageIn 0.3s ease-out;
     position: relative;
   }
@@ -66,162 +129,139 @@
     to   { opacity: 1; transform: translateY(0); }
   }
   .mp-page-message.is-leaving {
-    opacity: 0;
-    transform: translateY(-6px);
+    opacity: 0; transform: translateY(-6px);
     transition: opacity 1.2s ease, transform 1.2s ease;
   }
   .mp-page-message--success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
   .mp-page-message--error   { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
   .mp-page-message--warning { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
   .mp-page-message--info    { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
-  .mp-page-message__icon {
-    flex-shrink: 0;
-    font-size: 18px;
-    line-height: 1;
-    margin-top: 1px;
-  }
+  .mp-page-message__icon { flex-shrink: 0; font-size: 18px; line-height: 1; margin-top: 1px; }
   .mp-page-message__body { flex: 1; min-width: 0; word-break: break-word; }
   .mp-page-message__body a { color: inherit; text-decoration: underline; font-weight: 600; }
   .mp-page-message__body strong { font-weight: 700; }
   .mp-page-message__close {
-    flex-shrink: 0;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-    font-size: 20px;
-    line-height: 1;
-    color: currentColor;
-    opacity: 0.45;
-    padding: 0 2px;
-    transition: opacity 0.15s;
-    font-family: inherit;
+    flex-shrink: 0; background: transparent; border: 0; cursor: pointer;
+    font-size: 20px; line-height: 1; color: currentColor; opacity: 0.45;
+    padding: 0 2px; transition: opacity 0.15s; font-family: inherit;
   }
   .mp-page-message__close:hover { opacity: 1; }
   .mp-page-message__progress {
-    position: absolute;
-    left: 0; bottom: 0;
-    height: 2px;
-    background: currentColor;
-    opacity: 0.25;
-    border-radius: 0 0 0 12px;
-    width: 100%;
-    transform-origin: left;
-    animation: mpPageMessageProgress 12s linear forwards;
+    position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+    background: currentColor; opacity: 0.25; border-radius: 0 0 0 16px;
+    transform-origin: left; animation: mpPageMessageProgress 12s linear forwards;
   }
-  @keyframes mpPageMessageProgress {
-    from { transform: scaleX(1); }
-    to   { transform: scaleX(0); }
-  }
+  @keyframes mpPageMessageProgress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-  /* ============================================================
-     "YOUR REPORT IS READY" CARD
-     ============================================================ */
+  /* ---------- AI status banner + retry ---------- */
+  .mp-ai-status {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 16px 18px; border-radius: 18px; border: 1px solid;
+    box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
+  }
+  .mp-ai-status--ok      { background: #f0fdf4; border-color: #bbf7d0; }
+  .mp-ai-status--partial { background: #fffbeb; border-color: #fde7b0; }
+  .mp-ai-status--local   { background: #fef2f2; border-color: #fecaca; }
+  .mp-ai-status__icon {
+    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 13px;
+    display: grid; place-items: center; font-size: 20px; line-height: 1; background: #ffffff;
+  }
+  .mp-ai-status__body { flex: 1; min-width: 0; }
+  .mp-ai-status__note { margin: 0 0 8px; font-size: 13.5px; line-height: 1.55; }
+  .mp-ai-status--ok      .mp-ai-status__note { color: #065f46; }
+  .mp-ai-status--partial .mp-ai-status__note { color: #92400e; }
+  .mp-ai-status--local   .mp-ai-status__note { color: #991b1b; }
+  .mp-ai-retry-btn {
+    border: 0; border-radius: 11px; padding: 9px 16px;
+    font-size: 12.5px; font-weight: 800; color: #ffffff; background: #059669;
+    cursor: wait; opacity: 0.65; font-family: inherit;
+    transition: opacity 0.15s, background-color 0.15s;
+  }
+  .mp-ai-retry-btn:not(:disabled) { cursor: pointer; opacity: 1; }
+  .mp-ai-retry-btn:not(:disabled):hover { background: #047857; }
+
+  /* ---------- "Your report is ready" hero ---------- */
+  .rp-ready {
+    position: relative; isolation: isolate; overflow: hidden;
+    padding: 24px 26px; color: #ffffff; border-radius: 22px;
+    background:
+      radial-gradient(circle at 90% 8%, rgba(110, 231, 183, 0.24), transparent 34%),
+      radial-gradient(circle at 10% 100%, rgba(16, 185, 129, 0.22), transparent 40%),
+      linear-gradient(130deg, #065f46 0%, #047857 56%, #059669 100%);
+    box-shadow: 0 14px 32px rgba(4, 120, 87, 0.2);
+  }
+  .rp-ready::before {
+    content: ""; position: absolute; z-index: -1; width: 260px; height: 260px;
+    right: -78px; top: -145px; border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    box-shadow: 0 0 0 24px rgba(255, 255, 255, 0.035), 0 0 0 52px rgba(255, 255, 255, 0.025);
+  }
+  .rp-ready__row { display: flex; flex-direction: column; gap: 16px; }
+  @media (min-width: 768px) {
+    .rp-ready__row { flex-direction: row; align-items: center; justify-content: space-between; }
+  }
+  .rp-ready h2 { margin: 6px 0 4px; font-size: 22px; font-weight: 850; letter-spacing: -0.03em; color: #ffffff; }
+  .rp-ready .rp-eyebrow { color: #a7f3d0; }
+  .rp-ready p { margin: 0; font-size: 12.5px; color: #d1fae5; line-height: 1.6; }
+  .rp-ready p strong { color: #ffffff; }
+  .rp-ready__note {
+    margin-top: 10px !important; padding: 10px 13px; border-radius: 12px;
+    background: rgba(4, 78, 59, 0.45); border: 1px solid rgba(167, 243, 208, 0.2);
+    color: #ecfdf5 !important;
+  }
+  .rp-ready__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; }
+  .rp-ready .rp-btn { padding: 11px 15px; }
+  .rp-btn--light { background: #ffffff; color: #065f46; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12); }
+  .rp-btn--light:hover { background: #ecfdf5; }
+  .rp-btn--dark { background: rgba(4, 78, 59, 0.55); color: #ffffff; border: 1px solid rgba(167, 243, 208, 0.32); }
+  .rp-btn--dark:hover { background: rgba(4, 78, 59, 0.8); }
+  .rp-btn--word { background: #2563eb; color: #ffffff; }
+  .rp-btn--word:hover { background: #1d4ed8; }
+
   .mp-report-ready-info {
-    overflow: hidden;
-    max-height: 1000px;
-    opacity: 1;
-    margin-top: 0.35rem;
+    overflow: hidden; max-height: 1000px; opacity: 1; margin-top: 0.35rem;
     transition: max-height 1.4s ease, opacity 1.4s ease, margin 1.4s ease;
   }
-  .mp-report-ready-info.is-dismissed {
-    max-height: 0;
-    opacity: 0;
-    margin: 0;
-  }
+  .mp-report-ready-info.is-dismissed { max-height: 0; opacity: 0; margin: 0; }
   .mp-report-ready-close {
-    background: transparent;
-    border: 0;
-    color: #ffffff;
-    font-size: 22px;
-    line-height: 1;
-    opacity: 0.55;
-    cursor: pointer;
-    padding: 0 6px;
-    transition: opacity 0.15s;
-    font-family: inherit;
+    background: transparent; border: 0; color: #ffffff; font-size: 22px; line-height: 1;
+    opacity: 0.55; cursor: pointer; padding: 0 6px; transition: opacity 0.15s; font-family: inherit;
   }
   .mp-report-ready-close:hover { opacity: 1; }
 
-  /* ============================================================
-     "NOT SATISFIED? REGENERATE" TIP (v12)
-     Shown whenever a generated report exists, i.e. after the first
-     generation and after every regeneration. Stays visible (no
-     auto-dismiss) so the user always sees it on return visits.
-     ============================================================ */
+  /* ---------- Regenerate tip ---------- */
   .mp-regen-tip {
-    display: flex;
-    gap: 14px;
-    align-items: flex-start;
-    padding: 16px 18px;
-    border-radius: 16px;
-    margin-bottom: 16px;
-    border: 2px solid #c7d2fe;
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 18px 20px; border-radius: 20px;
+    border: 1px solid #c7d2fe;
     background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
-    box-shadow: 0 2px 10px rgba(99, 102, 241, 0.10);
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.09);
     animation: mpPageMessageIn 0.4s ease-out;
   }
   .mp-regen-tip__icon {
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: #e0e7ff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    line-height: 1;
+    flex-shrink: 0; width: 42px; height: 42px; border-radius: 14px; background: #e0e7ff;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1;
   }
   .mp-regen-tip__body { flex: 1; min-width: 0; }
-  .mp-regen-tip__title {
-    margin: 0 0 4px;
-    font-size: 15px;
-    font-weight: 700;
-    color: #3730a3;
-  }
-  .mp-regen-tip__text {
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: #4338ca;
-  }
+  .mp-regen-tip__title { margin: 0 0 4px; font-size: 15px; font-weight: 800; color: #3730a3; }
+  .mp-regen-tip__text { margin: 0; font-size: 13px; line-height: 1.6; color: #4338ca; }
   .mp-regen-tip__text strong { color: #312e81; }
   .mp-regen-tip__list {
-    margin: 10px 0 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 6px;
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: #4f46e5;
+    margin: 12px 0 0; padding: 0; list-style: none;
+    display: grid; grid-template-columns: 1fr; gap: 6px;
+    font-size: 12.5px; line-height: 1.5; color: #4f46e5;
   }
-  @media (min-width: 768px) {
-    .mp-regen-tip__list { grid-template-columns: 1fr 1fr; }
-  }
+  @media (min-width: 768px) { .mp-regen-tip__list { grid-template-columns: 1fr 1fr; } }
   .mp-regen-tip__list li { display: flex; gap: 8px; align-items: flex-start; }
   .mp-regen-tip__list li span.dot { flex-shrink: 0; }
-  .mp-regen-tip__actions {
-    margin-top: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+  .mp-regen-tip__actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
   .mp-regen-tip__btn {
-    border: 0;
-    border-radius: 9px;
-    padding: 9px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: inherit;
-    transition: background-color 0.15s;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    border: 0; border-radius: 11px; padding: 10px 16px; font-size: 12.5px; font-weight: 800;
+    cursor: pointer; font-family: inherit; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background-color 0.15s, transform 0.18s;
   }
+  .mp-regen-tip__btn:hover { transform: translateY(-2px); }
   .mp-regen-tip__btn--primary { background: #4f46e5; color: #ffffff; }
   .mp-regen-tip__btn--primary:hover { background: #4338ca; }
   .mp-regen-tip__btn--ghost { background: #ffffff; color: #4338ca; border: 1px solid #c7d2fe; }
@@ -231,167 +271,225 @@
     .mp-regen-tip__icon { width: 34px; height: 34px; font-size: 17px; }
   }
 
-  /* ============================================================
-     Phase B3 — AI status banner + retry button
-     ============================================================ */
-  .mp-ai-status {
-    display: flex;
-    gap: 14px;
-    align-items: flex-start;
-    padding: 14px 16px;
-    border-radius: 14px;
-    margin-bottom: 16px;
-    border: 2px solid;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  /* ---------- Attachment switcher ---------- */
+  .rp-switch label {
+    display: block; margin-bottom: 8px; color: #82948c; font-size: 10px; font-weight: 800;
+    letter-spacing: 0.12em; text-transform: uppercase;
   }
-  .mp-ai-status--ok     { background: #f0fdf4; border-color: #86efac; }
-  .mp-ai-status--partial { background: #fffbeb; border-color: #fcd34d; }
-  .mp-ai-status--local  { background: #fef2f2; border-color: #fecaca; }
-  .mp-ai-status__icon {
-    flex-shrink: 0;
-    font-size: 22px;
-    line-height: 1;
-    margin-top: 1px;
+  .rp select,
+  .rp input[type="text"],
+  .rp input[type="number"] {
+    width: 100%; padding: 11px 13px; border: 1px solid #dce9e2; border-radius: 12px;
+    background: #f9fcfa; color: #1e293b; font: inherit; font-size: 13.5px; font-weight: 600;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
   }
-  .mp-ai-status__body { flex: 1; min-width: 0; }
-  .mp-ai-status__note {
-    margin: 0 0 8px;
-    font-size: 13.5px;
-    line-height: 1.55;
+  .rp select { cursor: pointer; }
+  .rp select:focus, .rp input[type="text"]:focus, .rp input[type="number"]:focus {
+    outline: none; background: #ffffff; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
   }
-  .mp-ai-status--ok     .mp-ai-status__note { color: #065f46; }
-  .mp-ai-status--partial .mp-ai-status__note { color: #92400e; }
-  .mp-ai-status--local  .mp-ai-status__note { color: #991b1b; }
-  .mp-ai-retry-btn {
-    border: 0;
-    border-radius: 9px;
-    padding: 9px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #ffffff;
-    background: #059669;
-    cursor: wait;
-    opacity: 0.65;
-    transition: opacity 0.15s, background-color 0.15s;
-    font-family: inherit;
-  }
-  .mp-ai-retry-btn:not(:disabled) {
-    cursor: pointer;
-    opacity: 1;
-  }
-  .mp-ai-retry-btn:not(:disabled):hover { background: #047857; }
 
-  /* ===== Generating overlay ===== */
+  /* ---------- Logo uploader ---------- */
+  .logo-upload-wrapper { display: flex; flex-direction: column; gap: 22px; }
+  .logo-form-side { width: 100%; min-width: 0; }
+  .logo-preview-side {
+    width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #f8fbf9, #f1f7f4); border: 1px solid var(--rp-line);
+    border-radius: 18px; padding: 16px;
+  }
+  @media (min-width: 768px) {
+    .logo-upload-wrapper { flex-direction: row; align-items: flex-start; }
+    .logo-form-side { flex: 1; }
+    .logo-preview-side { width: 240px; flex-shrink: 0; }
+  }
+  .rp-file {
+    display: block; width: 100%; font-size: 12.5px; color: #64748b;
+    padding: 10px; border: 1px dashed #bfe3d0; border-radius: 14px; background: #f9fcfa;
+  }
+  .rp-file::file-selector-button {
+    margin-right: 12px; padding: 8px 14px; border: 0; border-radius: 10px;
+    background: #d1fae5; color: #047857; font-weight: 800; font-size: 12px; cursor: pointer;
+  }
+  .rp-file::file-selector-button:hover { background: #a7f3d0; }
+  .rp-link-danger {
+    background: transparent; border: 0; cursor: pointer; font-family: inherit;
+    color: #dc2626; font-size: 12.5px; font-weight: 700; text-decoration: underline;
+  }
+  .rp-link-danger:hover { color: #991b1b; }
+  .rp-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* ---------- Action grid ---------- */
+  .mp-action-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 768px) { .mp-action-grid { grid-template-columns: 1fr 1fr; } }
+  .rp-gen {
+    position: relative; isolation: isolate; overflow: hidden;
+    padding: 24px; color: #ffffff; border-radius: 22px; margin: 0;
+    background:
+      radial-gradient(circle at 92% 0%, rgba(110, 231, 183, 0.22), transparent 36%),
+      linear-gradient(130deg, #065f46 0%, #047857 56%, #059669 100%);
+    box-shadow: 0 14px 30px rgba(4, 120, 87, 0.2);
+  }
+  .rp-gen h2 { margin: 0 0 5px; font-size: 18px; font-weight: 850; letter-spacing: -0.025em; color: #ffffff; }
+  .rp-gen p { margin: 0 0 16px; font-size: 12.5px; line-height: 1.6; color: #d1fae5; }
+  .rp-gen p strong { color: #ffffff; }
+  .rp-gen .rp-hint { margin: 10px 0 0; text-align: center; font-size: 11.5px; color: #a7f3d0; }
+  .rp-gen__btn {
+    display: block; width: 100%; text-align: center; border: 0; border-radius: 13px;
+    padding: 13px 16px; font-family: inherit; font-size: 13.5px; font-weight: 850;
+    cursor: pointer; transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .rp-gen__btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .rp-gen__btn--primary { background: #ffffff; color: #065f46; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14); }
+  .rp-gen__btn--primary:hover:not(:disabled) { background: #ecfdf5; }
+  .rp-gen__btn--primary:disabled { opacity: 0.7; cursor: wait; }
+  .rp-gen__btn--blue   { background: #dbeafe; color: #1e40af; cursor: not-allowed; }
+  .rp-gen__btn--purple { background: #ede9fe; color: #5b21b6; cursor: not-allowed; }
+  .rp-gen__btn--amber  { background: #fbbf24; color: #78350f; }
+  .rp-gen__btn--amber:hover { background: #fcd34d; }
+
+  .rp-edit { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+  .rp-edit .rp-btn { width: 100%; padding: 13px 16px; font-size: 13.5px; }
+  .rp-btn--disabled { background: #e5e7eb; color: #6b7280; cursor: not-allowed; }
+  .rp-btn--disabled:hover { transform: none; }
+
+  /* ---------- Official format box ---------- */
+  .rp-official {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 18px 20px; cursor: pointer;
+    background: linear-gradient(135deg, #ecfdf5 0%, #f6fffa 100%);
+    border: 1px solid #bfe9d2; border-radius: 20px;
+    box-shadow: 0 4px 16px rgba(5, 150, 105, 0.06);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .rp-official:hover { transform: translateY(-2px); border-color: #8fd9b4; box-shadow: 0 10px 24px rgba(5, 150, 105, 0.12); }
+  .rp-official .rp-eyebrow { color: #047857; }
+  .rp-official p { margin: 5px 0 0; font-size: 13px; color: #064e3b; line-height: 1.5; }
+  .rp-official .rp-btn { flex-shrink: 0; white-space: nowrap; }
+  @media (max-width: 560px) {
+    .rp-official { flex-direction: column; align-items: stretch; }
+  }
+
+  /* ---------- Custom settings form ---------- */
+  .rp-details { padding: 0; overflow: hidden; }
+  .rp-details > summary {
+    list-style: none; cursor: pointer; padding: 18px 22px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    font-size: 14.5px; font-weight: 800; color: #172b24;
+  }
+  .rp-details > summary::-webkit-details-marker { display: none; }
+  .rp-details > summary:hover { background: #f8fbf9; }
+  .rp-chevron {
+    display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px;
+    background: #ecfdf5; color: #059669; font-size: 11px; transition: transform 0.2s ease;
+  }
+  .rp-details[open] .rp-chevron { transform: rotate(180deg); }
+  .rp-details__body { padding: 0 22px 22px; border-top: 1px solid var(--rp-line); }
+  .rp-details__body > .rp-desc { margin: 16px 0; }
+  .rp-form-heading { margin: 20px 0 10px; font-size: 13px; font-weight: 850; color: #263d33; }
+  .rp-field { margin-bottom: 16px; }
+  .rp-field label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: #42534b; }
+  .rp-field .rp-help { margin-top: 5px; font-size: 11.5px; color: #8a9a92; }
+  .rp-field .rp-error { margin-top: 5px; font-size: 11.5px; color: #dc2626; }
+  .rp-check {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 10px 12px;
+    border: 1px solid #edf2ef; border-radius: 12px; background: #fbfdfc;
+    font-size: 13px; color: #42534b; font-weight: 600; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .rp-check:hover { background: #f0fbf5; border-color: #c9ead7; }
+  .rp-check input[type="checkbox"] { width: 16px; height: 16px; accent-color: #059669; flex-shrink: 0; }
+  .rp-note-warn {
+    margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #fffbeb;
+    border: 1px solid #fde7b0; color: #92400e; font-size: 12px;
+  }
+  .rp-form-errors {
+    margin-bottom: 16px; padding: 14px 16px; border-radius: 14px; background: #fef2f2;
+    border: 1px solid #fecaca; border-left: 4px solid #ef4444; color: #b91c1c;
+  }
+  .rp-form-errors p { margin: 0; }
+  .rp-form-errors .t { font-weight: 800; font-size: 13px; margin-bottom: 2px; }
+  .rp-form-errors .s { font-size: 12px; }
+  .rp-lock {
+    margin-top: 18px; padding: 14px; border-radius: 14px; background: #f8fafc;
+    border: 1px solid #e2e8f0; text-align: center; font-size: 13px; color: #475569;
+  }
+  .rp-lock a { color: #047857; font-weight: 800; text-decoration: underline; margin-left: 4px; }
+  .rp-submit {
+    width: 100%; margin-top: 18px; padding: 13px 16px; border: 0; border-radius: 13px;
+    background: linear-gradient(135deg, #059669, #10b981); color: #ffffff;
+    font-family: inherit; font-size: 13.5px; font-weight: 850; cursor: pointer;
+    box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .rp-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(5, 150, 105, 0.36); }
+  .rp-submit:disabled { opacity: 0.7; cursor: wait; }
+
+  .rp-footnote { margin: 0; text-align: center; font-size: 12px; color: #8a9a92; line-height: 1.6; }
+
+  /* ---------- Generating overlay ---------- */
   #gen-overlay {
     display: none; position: fixed; inset: 0; z-index: 999999;
-    background: rgba(17, 24, 39, 0.72); backdrop-filter: blur(2px);
+    background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(5px);
     align-items: center; justify-content: center; padding: 16px;
   }
   #gen-overlay.show { display: flex; }
   #gen-overlay .gen-card {
-    background: #ffffff; border-radius: 20px; padding: 32px 28px 28px;
-    max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    background: #ffffff; border-radius: 24px; padding: 32px 28px 28px;
+    max-width: 480px; width: 100%; box-shadow: 0 18px 50px rgba(15, 23, 42, 0.3);
     text-align: center; animation: gen-card-in 0.25s ease-out;
   }
   @keyframes gen-card-in {
     from { opacity: 0; transform: translateY(8px) scale(0.98); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
-  #gen-overlay h3 { margin: 0 0 12px; font-size: 18px; font-weight: 700; color: #065f46; }
-  #gen-overlay .gen-status { margin: 0 0 20px; font-size: 14px; color: #6b7280; line-height: 1.5; min-height: 42px; }
+  #gen-overlay h3 { margin: 0 0 12px; font-size: 19px; font-weight: 850; color: #065f46; letter-spacing: -0.02em; }
+  #gen-overlay .gen-status { margin: 0 0 20px; font-size: 14px; color: #64748b; line-height: 1.5; min-height: 42px; }
+  .progress-track { width: 100%; height: 12px; background: #e5f3ec; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #059669, #10b981); border-radius: 999px; transition: width 0.5s ease-out; }
+  #gen-overlay .gen-hint { font-size: 12px; color: #94a3b8; margin: 0; line-height: 1.5; }
 
-  .progress-track {
-    width: 100%; height: 12px; background: #e5e7eb; border-radius: 999px;
-    overflow: hidden; margin-bottom: 12px;
-  }
-  .progress-fill {
-    height: 100%; width: 0%; background: linear-gradient(90deg, #059669, #10b981);
-    border-radius: 999px; transition: width 0.5s ease-out;
-  }
-  #gen-overlay .gen-hint { font-size: 12px; color: #9ca3af; margin: 0; line-height: 1.4; }
-
-  /* ===== Switch Overlay ===== */
+  /* ---------- Switch overlay ---------- */
   #switch-overlay {
     display: none; position: fixed; inset: 0; z-index: 999999;
-    background: rgba(17, 24, 39, 0.8); backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(5px);
     align-items: center; justify-content: center; padding: 16px; flex-direction: column;
   }
   #switch-overlay.show { display: flex; }
   #switch-overlay .spinner {
-    width: 48px; height: 48px; border: 4px solid #a7f3d0;
-    border-top-color: #10b981; border-radius: 50%;
-    animation: spin 1s linear infinite; margin-bottom: 16px;
+    width: 48px; height: 48px; border: 4px solid #a7f3d0; border-top-color: #10b981;
+    border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 16px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  #switch-overlay p { color: #fff; font-size: 16px; font-weight: 500; text-align: center; }
+  #switch-overlay p { color: #ffffff; font-size: 16px; font-weight: 500; text-align: center; }
 
-  /* ============================================================
-     Download TOAST (v11)
-     Non-blocking confirmation shown after a download click.
-     No spinner, no backdrop, no page-blocking — the browser
-     handles the actual file download natively in the background
-     (the click does NOT navigate the user away from this page).
-     ============================================================ */
+  /* ---------- Download toast ---------- */
   #download-toast {
-    position: fixed;
-    bottom: 24px;
-    left: 50%;
-    z-index: 1000001;
-    background: #059669;
-    color: #ffffff;
-    border-radius: 999px;
-    padding: 12px 22px 12px 18px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    position: fixed; bottom: 24px; left: 50%; z-index: 1000001;
+    background: linear-gradient(135deg, #047857, #059669); color: #ffffff;
+    border-radius: 999px; padding: 12px 22px 12px 18px;
+    display: flex; align-items: center; gap: 10px;
     box-shadow: 0 12px 32px rgba(5, 150, 105, 0.35);
-    font-size: 14px;
-    font-weight: 600;
-    opacity: 0;
-    transform: translateX(-50%) translateY(24px);
+    font-size: 14px; font-weight: 600;
+    opacity: 0; transform: translateX(-50%) translateY(24px);
     transition: opacity 0.3s ease, transform 0.3s ease;
-    pointer-events: none;
-    max-width: calc(100vw - 32px);
+    pointer-events: none; max-width: calc(100vw - 32px);
   }
-  #download-toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-  #download-toast .toast-icon {
-    font-size: 18px;
-    line-height: 1;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  #download-toast .toast-msg {
-    line-height: 1.3;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  #download-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #download-toast .toast-icon { font-size: 18px; line-height: 1; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  #download-toast .toast-msg { line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 480px) {
-    #download-toast {
-      bottom: 16px;
-      padding: 11px 18px 11px 14px;
-      font-size: 13px;
-      gap: 8px;
-    }
+    #download-toast { bottom: 16px; padding: 11px 18px 11px 14px; font-size: 13px; gap: 8px; }
     #download-toast .toast-icon { font-size: 16px; }
   }
 
-  /* ============================================================
-     Sample report preview (6 pages, vertical auto-swipe)
-     ============================================================ */
+  /* ---------- Sample report preview (6 pages, vertical auto-swipe) ---------- */
   #report-preview-overlay {
     display: none; position: fixed; inset: 0; z-index: 1000000;
-    background: rgba(17, 24, 39, 0.94); backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(5px);
     align-items: center; justify-content: center; padding: 16px;
   }
   #report-preview-overlay.show { display: flex; }
   #report-preview-overlay .preview-shell {
-    background: #fff; border-radius: 16px; overflow: hidden; width: 100%;
+    background: #fff; border-radius: 22px; overflow: hidden; width: 100%;
     max-width: 1000px; display: flex; flex-direction: column;
     height: 92vh; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
     animation: rp-pop 0.25s ease-out;
@@ -402,399 +500,347 @@
   }
   #report-preview-overlay .preview-header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px; border-bottom: 1px solid #e5e7eb; background: #f9fafb;
+    padding: 14px 18px; border-bottom: 1px solid #e8efec; background: #f9fcfa;
     gap: 12px; flex-wrap: wrap; flex-shrink: 0;
   }
-  #report-preview-overlay .preview-header h3 { margin: 0; font-size: 15px; font-weight: 700; color: #065f46; }
+  #report-preview-overlay .preview-header h3 { margin: 0; font-size: 15px; font-weight: 800; color: #065f46; }
   #report-preview-overlay .preview-header p { margin: 2px 0 0; font-size: 12px; color: #6b7280; }
   #report-preview-overlay .preview-btn {
-    border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 0; border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
   }
-  #report-preview-overlay .preview-btn.close { background: #f3f4f6; color: #374151; }
-  #report-preview-overlay .preview-btn.close:hover { background: #e5e7eb; }
-
+  #report-preview-overlay .preview-btn.close { background: #ecfdf5; color: #047857; }
+  #report-preview-overlay .preview-btn.close:hover { background: #d1fae5; }
   #report-preview-overlay .preview-info-banner {
-    padding: 10px 16px; background: #ecfdf5; border-bottom: 1px solid #a7f3d0;
+    padding: 10px 18px; background: #ecfdf5; border-bottom: 1px solid #a7f3d0;
     color: #065f46; font-size: 12px; line-height: 1.5; flex-shrink: 0;
   }
   #report-preview-overlay .preview-info-banner strong { color: #047857; }
-
-  #report-preview-overlay .preview-body {
-    flex: 1; position: relative; overflow: hidden; background: #d1d5db; min-height: 0;
-  }
+  #report-preview-overlay .preview-body { flex: 1; position: relative; overflow: hidden; background: #d1d5db; min-height: 0; }
   #report-preview-overlay .report-page-track {
     display: flex; flex-direction: column; height: 100%; width: 100%;
-    transition: transform 0.55s cubic-bezier(0.4, 0.0, 0.2, 1);
-    will-change: transform;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); will-change: transform;
   }
   #report-preview-overlay .report-page {
-    flex: 0 0 100%; height: 100%; padding: 20px;
-    display: flex; justify-content: center; overflow-y: auto;
+    flex: 0 0 100%; height: 100%; padding: 20px; display: flex; justify-content: center; overflow-y: auto;
   }
-
-  /* Exact A4-ish sheet */
   #report-preview-overlay .report-sheet {
-    background: #fff; width: 100%; max-width: 640px;
-    padding: 50px 60px 60px;
+    background: #fff; width: 100%; max-width: 640px; padding: 50px 60px 60px;
     font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.5;
     color: #000; box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
     align-self: flex-start; position: relative;
   }
-  #report-preview-overlay .report-sheet p {
-    margin: 0 0 0.8em; text-align: justify; text-indent: 0;
-  }
+  #report-preview-overlay .report-sheet p { margin: 0 0 0.8em; text-align: justify; text-indent: 0; }
   #report-preview-overlay .report-sheet h2 {
     text-align: left; font-size: 12pt; text-transform: uppercase;
     font-weight: bold; letter-spacing: 0.05em; margin: 1.5em 0 0.8em;
   }
   #report-preview-overlay .report-sheet h2:first-child { margin-top: 0; }
-  #report-preview-overlay .report-sheet ul {
-    padding-left: 20px; margin: 0 0 0.8em;
-  }
-  #report-preview-overlay .report-sheet li {
-    margin-bottom: 6px; text-align: justify;
-  }
-
-  /* Cover sheet */
-  #report-preview-overlay .report-sheet--cover {
-    text-align: center; padding-top: 80px; display: flex; flex-direction: column; align-items: center;
-  }
+  #report-preview-overlay .report-sheet ul { padding-left: 20px; margin: 0 0 0.8em; }
+  #report-preview-overlay .report-sheet li { margin-bottom: 6px; text-align: justify; }
+  #report-preview-overlay .report-sheet--cover { text-align: center; padding-top: 80px; display: flex; flex-direction: column; align-items: center; }
   #report-preview-overlay .report-sheet--cover p { text-align: center; }
   #report-preview-overlay .cover-school { font-size: 14pt; font-weight: bold; letter-spacing: 0.05em; margin-bottom: 4px; }
   #report-preview-overlay .cover-dept { font-size: 12pt; font-weight: bold; margin-bottom: 40px; }
-  #report-preview-overlay .cover-logo-box {
-    width: 100px; height: 100px; margin: 0 auto 40px;
-    display: flex; align-items: center; justify-content: center;
-  }
+  #report-preview-overlay .cover-logo-box { width: 100px; height: 100px; margin: 0 auto 40px; display: flex; align-items: center; justify-content: center; }
   #report-preview-overlay .cover-title { font-size: 12pt; font-weight: bold; margin: 0 0 4px; letter-spacing: 0.05em; }
   #report-preview-overlay .cover-code { font-size: 12pt; font-weight: bold; margin: 0 0 4px; }
   #report-preview-overlay .cover-level { font-size: 12pt; font-weight: bold; margin-bottom: 60px; }
   #report-preview-overlay .cover-name { font-size: 12pt; font-weight: bold; margin-top: 40px; }
   #report-preview-overlay .cover-index { font-size: 12pt; font-weight: bold; }
-
-  /* TOC lines with dot leaders */
-  #report-preview-overlay .toc-heading {
-    text-align: center; font-size: 14pt; font-weight: bold;
-    text-transform: uppercase; letter-spacing: 0.1em; margin-top: 20px; margin-bottom: 50px;
-  }
-  #report-preview-overlay .toc-line {
-    display: flex; align-items: baseline; gap: 6px; margin-bottom: 10px; font-size: 12pt;
-  }
+  #report-preview-overlay .toc-heading { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 20px; margin-bottom: 50px; }
+  #report-preview-overlay .toc-line { display: flex; align-items: baseline; gap: 6px; margin-bottom: 10px; font-size: 12pt; }
   #report-preview-overlay .toc-line .toc-title { white-space: nowrap; }
-  #report-preview-overlay .toc-line .toc-dots {
-    flex: 1; border-bottom: 1px dotted #000; min-height: 1px;
-  }
-  #report-preview-overlay .toc-line .toc-page {
-    white-space: nowrap; font-variant-numeric: tabular-nums;
-  }
-
-  /* Footer page number */
-  #report-preview-overlay .page-num {
-    position: absolute; bottom: 30px; left: 0; right: 0; text-align: center;
-    font-size: 12pt; font-family: "Times New Roman", Times, serif;
-  }
-
-  /* Footer: dots + hint */
+  #report-preview-overlay .toc-line .toc-dots { flex: 1; border-bottom: 1px dotted #000; min-height: 1px; }
+  #report-preview-overlay .toc-line .toc-page { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #report-preview-overlay .page-num { position: absolute; bottom: 30px; left: 0; right: 0; text-align: center; font-size: 12pt; font-family: "Times New Roman", Times, serif; }
   #report-preview-overlay .preview-footer {
-    padding: 10px 16px; background: #f9fafb; border-top: 1px solid #e5e7eb;
+    padding: 10px 16px; background: #f9fcfa; border-top: 1px solid #e8efec;
     display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0;
   }
   #report-preview-overlay .preview-dots { display: flex; gap: 6px; }
-  #report-preview-overlay .preview-dots span {
-    width: 8px; height: 8px; border-radius: 50%; background: #d1d5db;
-    transition: background 0.2s, transform 0.2s; cursor: pointer;
-  }
-  #report-preview-overlay .preview-dots span.active {
-    background: #059669; transform: scale(1.25);
-  }
+  #report-preview-overlay .preview-dots span { width: 8px; height: 8px; border-radius: 50%; background: #d1d5db; transition: background 0.2s, transform 0.2s; cursor: pointer; }
+  #report-preview-overlay .preview-dots span.active { background: #059669; transform: scale(1.25); }
   #report-preview-overlay .preview-hint-text { font-size: 11px; color: #6b7280; text-align: center; margin: 0; }
-
   @media (max-width: 640px) {
     #report-preview-overlay { padding: 0; }
     #report-preview-overlay .preview-shell { border-radius: 0; height: 100vh; max-width: 100%; }
     #report-preview-overlay .report-sheet { padding: 30px 20px; font-size: 10.5pt; }
     #report-preview-overlay .report-page { padding: 12px; }
+    .rp-header { padding: 20px; border-radius: 18px; }
+    .rp-panel { padding: 17px; border-radius: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp *, .rp *::before, .rp *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   }
 </style>
 
-<h1 class="text-2xl font-bold mb-1">Report settings</h1>
-<p class="text-sm text-gray-600 mb-4">Review your cover, then generate.</p>
+<div class="rp">
 
-{% comment %}
-============================================================
-MISSING NAME WARNING (v10)
-Warns the user if their first_name and last_name are empty
-so they know the cover will fall back to their username.
-============================================================
-{% endcomment %}
-{% if not user.first_name and not user.last_name %}
-<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-4 shadow-sm">
-  <div class="flex items-start gap-3">
-    <div class="text-2xl flex-shrink-0">⚠️</div>
-    <div class="flex-1 min-w-0">
-      <p class="font-semibold text-amber-900 mb-1">Your full name is missing</p>
-      <p class="text-sm text-amber-800">
-        You haven't set your first or last name on your profile. The generated report cover will display your <strong>username</strong> instead of your real name. To fix this, please <a href="{% url 'profile' %}" class="underline font-bold">update your profile details</a> before generating.
+  <!-- ===== Header ===== -->
+  <header class="rp-header">
+    <span class="rp-eyebrow"><span aria-hidden="true">✦</span> Practicum report</span>
+    <h1>Report settings</h1>
+    <p>Review your cover, then generate.</p>
+  </header>
+
+  {% comment %}
+  ============================================================
+  MISSING NAME WARNING (v10)
+  Warns the user if their first_name and last_name are empty
+  so they know the cover will fall back to their username.
+  ============================================================
+  {% endcomment %}
+  {% if not user.first_name and not user.last_name %}
+  <div class="rp-alert rp-alert--amber">
+    <div class="rp-alert__icon" aria-hidden="true">⚠️</div>
+    <div class="rp-alert__body">
+      <p class="rp-alert__title">Your full name is missing</p>
+      <p class="rp-alert__text">
+        You haven't set your first or last name on your profile. The generated report cover will display your <strong>username</strong> instead of your real name. To fix this, please <a href="{% url 'profile' %}" style="text-decoration:underline;font-weight:800;color:inherit;">update your profile details</a> before generating.
       </p>
     </div>
   </div>
-</div>
-{% endif %}
-
-{% if messages %}
-<div class="mp-page-messages" aria-live="polite" aria-atomic="false">
-  {% for message in messages %}
-    {% if 'success' in message.tags %}
-      <div class="mp-page-message mp-page-message--success" data-mp-message data-mp-auto-dismiss="1">
-        <div class="mp-page-message__icon">✅</div>
-        <div class="mp-page-message__body">{{ message }}</div>
-        <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
-        <span class="mp-page-message__progress" aria-hidden="true"></span>
-      </div>
-    {% elif 'error' in message.tags or 'danger' in message.tags %}
-      <div class="mp-page-message mp-page-message--error" data-mp-message>
-        <div class="mp-page-message__icon">❌</div>
-        <div class="mp-page-message__body">{{ message }}</div>
-        <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
-      </div>
-    {% elif 'warning' in message.tags %}
-      <div class="mp-page-message mp-page-message--warning" data-mp-message>
-        <div class="mp-page-message__icon">⚠️</div>
-        <div class="mp-page-message__body">{{ message }}</div>
-        <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
-      </div>
-    {% else %}
-      <div class="mp-page-message mp-page-message--info" data-mp-message data-mp-auto-dismiss="1">
-        <div class="mp-page-message__icon">ℹ️</div>
-        <div class="mp-page-message__body">{{ message }}</div>
-        <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
-        <span class="mp-page-message__progress" aria-hidden="true"></span>
-      </div>
-    {% endif %}
-  {% endfor %}
-</div>
-{% endif %}
-
-{% if ai_note %}
-  {% if failed_keys %}
-    {% if failed_keys|length < section_status|length %}
-      <div class="mp-ai-status mp-ai-status--partial">
-    {% else %}
-      <div class="mp-ai-status mp-ai-status--local">
-    {% endif %}
-  {% else %}
-    <div class="mp-ai-status mp-ai-status--ok">
   {% endif %}
-    <div class="mp-ai-status__icon">🤖</div>
-    <div class="mp-ai-status__body">
-      <p class="mp-ai-status__note">{{ ai_note }}</p>
-      {% if failed_keys %}
-        <form method="post"
-              action="{% url 'retry_report_sections' %}?attachment_id={{ session.id }}"
-              style="margin:0;">
-          {% csrf_token %}
-          {% for k in failed_keys %}
-            <input type="hidden" name="keys" value="{{ k }}">
-          {% endfor %}
-          <button type="submit"
-                  class="mp-ai-retry-btn"
-                  data-retry-countdown="60"
-                  data-retry-idle="Retry {{ failed_keys|length }} section{{ failed_keys|length|pluralize }}"
-                  disabled>
-            Retry {{ failed_keys|length }} section{{ failed_keys|length|pluralize }} (wait 60s)
-          </button>
-        </form>
-      {% endif %}
-    </div>
-  </div>
-  <script>
-    (function () {
-      var btn = document.querySelector('.mp-ai-retry-btn[data-retry-countdown]');
-      if (!btn) return;
-      var idle = btn.getAttribute('data-retry-idle') || 'Retry';
-      var remaining = parseInt(btn.getAttribute('data-retry-countdown'), 10) || 60;
-      function tick() {
-        if (remaining <= 0) {
-          btn.disabled = false;
-          btn.textContent = idle;
-          return;
-        }
-        btn.textContent = idle + ' (wait ' + remaining + 's)';
-        remaining -= 1;
-        setTimeout(tick, 1000);
-      }
-      tick();
-    })();
-  </script>
-{% endif %}
 
-<!-- PHASE 3 GATE: subscription state banner -->
-{% if user_subscription_status == 'partial' %}
-<div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 mb-4 shadow-sm">
-  <div class="flex items-start gap-3">
-    <div class="text-2xl flex-shrink-0">🌱</div>
-    <div class="flex-1 min-w-0">
-      <p class="font-semibold text-blue-900 mb-1">Awaiting your next attachment</p>
-      <p class="text-sm text-blue-800">
+  {% if messages %}
+  <div class="mp-page-messages" aria-live="polite" aria-atomic="false">
+    {% for message in messages %}
+      {% if 'success' in message.tags %}
+        <div class="mp-page-message mp-page-message--success" data-mp-message data-mp-auto-dismiss="1">
+          <div class="mp-page-message__icon">✅</div>
+          <div class="mp-page-message__body">{{ message }}</div>
+          <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
+          <span class="mp-page-message__progress" aria-hidden="true"></span>
+        </div>
+      {% elif 'error' in message.tags or 'danger' in message.tags %}
+        <div class="mp-page-message mp-page-message--error" data-mp-message>
+          <div class="mp-page-message__icon">❌</div>
+          <div class="mp-page-message__body">{{ message }}</div>
+          <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
+        </div>
+      {% elif 'warning' in message.tags %}
+        <div class="mp-page-message mp-page-message--warning" data-mp-message>
+          <div class="mp-page-message__icon">⚠️</div>
+          <div class="mp-page-message__body">{{ message }}</div>
+          <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
+        </div>
+      {% else %}
+        <div class="mp-page-message mp-page-message--info" data-mp-message data-mp-auto-dismiss="1">
+          <div class="mp-page-message__icon">ℹ️</div>
+          <div class="mp-page-message__body">{{ message }}</div>
+          <button type="button" class="mp-page-message__close" onclick="mpDismissMessage(this)" aria-label="Dismiss">×</button>
+          <span class="mp-page-message__progress" aria-hidden="true"></span>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if ai_note %}
+    {% if failed_keys %}
+      {% if failed_keys|length < section_status|length %}
+        <div class="mp-ai-status mp-ai-status--partial">
+      {% else %}
+        <div class="mp-ai-status mp-ai-status--local">
+      {% endif %}
+    {% else %}
+      <div class="mp-ai-status mp-ai-status--ok">
+    {% endif %}
+      <div class="mp-ai-status__icon">🤖</div>
+      <div class="mp-ai-status__body">
+        <p class="mp-ai-status__note">{{ ai_note }}</p>
+        {% if failed_keys %}
+          <form method="post"
+                action="{% url 'retry_report_sections' %}?attachment_id={{ session.id }}"
+                style="margin:0;">
+            {% csrf_token %}
+            {% for k in failed_keys %}
+              <input type="hidden" name="keys" value="{{ k }}">
+            {% endfor %}
+            <button type="submit"
+                    class="mp-ai-retry-btn"
+                    data-retry-countdown="60"
+                    data-retry-idle="Retry {{ failed_keys|length }} section{{ failed_keys|length|pluralize }}"
+                    disabled>
+              Retry {{ failed_keys|length }} section{{ failed_keys|length|pluralize }} (wait 60s)
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    <script>
+      (function () {
+        var btn = document.querySelector('.mp-ai-retry-btn[data-retry-countdown]');
+        if (!btn) return;
+        var idle = btn.getAttribute('data-retry-idle') || 'Retry';
+        var remaining = parseInt(btn.getAttribute('data-retry-countdown'), 10) || 60;
+        function tick() {
+          if (remaining <= 0) {
+            btn.disabled = false;
+            btn.textContent = idle;
+            return;
+          }
+          btn.textContent = idle + ' (wait ' + remaining + 's)';
+          remaining -= 1;
+          setTimeout(tick, 1000);
+        }
+        tick();
+      })();
+    </script>
+  {% endif %}
+
+  <!-- PHASE 3 GATE: subscription state banner -->
+  {% if user_subscription_status == 'partial' %}
+  <div class="rp-alert rp-alert--blue">
+    <div class="rp-alert__icon" aria-hidden="true">🌱</div>
+    <div class="rp-alert__body">
+      <p class="rp-alert__title">Awaiting your next attachment</p>
+      <p class="rp-alert__text">
         Your first practicum period is complete and your second period is <strong>already paid for</strong>.
         Generation will resume automatically once you start your next attachment and the admin reactivates your access.
         <strong>No new payment is needed.</strong>
       </p>
-      <a href="{% url 'start_attachment' %}"
-         class="inline-flex items-center gap-2 mt-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-        Start your next attachment →
-      </a>
+      <a href="{% url 'start_attachment' %}" class="rp-btn rp-btn--blue">Start your next attachment →</a>
     </div>
   </div>
-</div>
-{% elif user_subscription_status == 'pending' %}
-<div class="bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 mb-4 shadow-sm">
-  <div class="flex items-start gap-3">
-    <div class="text-2xl flex-shrink-0">⏳</div>
-    <div class="flex-1 min-w-0">
-      <p class="font-semibold text-purple-900 mb-1">Payment pending verification</p>
-      <p class="text-sm text-purple-800">
+  {% elif user_subscription_status == 'pending' %}
+  <div class="rp-alert rp-alert--purple">
+    <div class="rp-alert__icon" aria-hidden="true">⏳</div>
+    <div class="rp-alert__body">
+      <p class="rp-alert__title">Payment pending verification</p>
+      <p class="rp-alert__text">
         Your payment reference has been received. Once an admin verifies it, you'll be able to generate reports and presentations.
       </p>
-      <a href="{% url 'subscribe' %}"
-         class="inline-flex items-center gap-2 mt-3 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-        View pending payment →
-      </a>
+      <a href="{% url 'subscribe' %}" class="rp-btn rp-btn--purple">View pending payment →</a>
     </div>
   </div>
-</div>
-{% elif user_subscription_status == 'unsubscribed' %}
-<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-4 shadow-sm">
-  <div class="flex items-start gap-3">
-    <div class="text-2xl flex-shrink-0">🔒</div>
-    <div class="flex-1 min-w-0">
-      <p class="font-semibold text-amber-900 mb-1">Generation locked</p>
-      <p class="text-sm text-amber-800">
+  {% elif user_subscription_status == 'unsubscribed' %}
+  <div class="rp-alert rp-alert--amber">
+    <div class="rp-alert__icon" aria-hidden="true">🔒</div>
+    <div class="rp-alert__body">
+      <p class="rp-alert__title">Generation locked</p>
+      <p class="rp-alert__text">
         You can browse this page, upload a cover logo, and preview the report layout — but generating requires an active subscription.
       </p>
-      <a href="{% url 'subscribe' %}"
-         class="inline-flex items-center gap-2 mt-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-        Subscribe to unlock →
-      </a>
+      <a href="{% url 'subscribe' %}" class="rp-btn rp-btn--amber">Subscribe to unlock →</a>
     </div>
   </div>
-</div>
-{% endif %}
-<!-- END PHASE 3 GATE -->
+  {% endif %}
+  <!-- END PHASE 3 GATE -->
 
-<!-- ===== EXISTING REPORT ACTIONS ===== -->
-{% if session.report.pdf_file %}
-<div class="bg-emerald-600 text-white rounded-2xl shadow-md p-5 mb-4">
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-    <div class="min-w-0 flex-1">
-      <h2 class="text-lg font-bold mb-1">Your report is ready!</h2>
+  <!-- ===== EXISTING REPORT ACTIONS ===== -->
+  {% if session.report.pdf_file %}
+  <section class="rp-ready">
+    <div class="rp-ready__row">
+      <div style="min-width:0;flex:1;">
+        <span class="rp-eyebrow"><span aria-hidden="true">●</span> Draft available</span>
+        <h2>Your report is ready!</h2>
 
-      <div class="mp-report-ready-info" id="mp-report-ready-info">
-        {% with gen=session.report.options.last_page_count tgt=session.report.options.target_pages %}
-        <p class="text-sm text-emerald-100">
-          Last generated: {{ session.report.generated_at|date:"j M Y, H:i" }}
-          · <strong>{{ gen|default:"?" }} pages</strong> generated
-          {% if tgt %}
-            · your target: <strong>{{ tgt }} pages</strong>
-          {% else %}
-            · COHY guideline: {{ min_pages|default:"25" }} pages
-          {% endif %}
-        </p>
-
-        {% if gen and tgt %}
-          {% if gen >= tgt %}
-            <p class="text-sm text-emerald-50 mt-2 bg-emerald-800 bg-opacity-30 rounded-lg px-3 py-2">
-              ✅ Successfully generated <strong>{{ gen }} pages</strong> based on your competency areas — meets your {{ tgt }}-page target.
-            </p>
-          {% else %}
-            <p class="text-sm text-emerald-50 mt-2 bg-emerald-800 bg-opacity-30 rounded-lg px-3 py-2">
-              ℹ️ Generated <strong>{{ gen }} pages</strong> against your {{ tgt }}-page target.
-              {% if gen < 5 %}
-                Add a few daily logs and record more competencies, then regenerate — the AI will extend the report to reach closer to {{ tgt }} pages.
-              {% else %}
-                Add a few more daily logs (or fill in more competencies) and regenerate to extend toward {{ tgt }} pages.
-              {% endif %}
-            </p>
-          {% endif %}
-        {% elif gen %}
-          <p class="text-sm text-emerald-50 mt-2 bg-emerald-800 bg-opacity-30 rounded-lg px-3 py-2">
-            Generated <strong>{{ gen }} pages</strong> from your competency areas.
-            Set a preferred page count under "Or customise your report format" below if you need a specific length.
+        <div class="mp-report-ready-info" id="mp-report-ready-info">
+          {% with gen=session.report.options.last_page_count tgt=session.report.options.target_pages %}
+          <p>
+            Last generated: {{ session.report.generated_at|date:"j M Y, H:i" }}
+            · <strong>{{ gen|default:"?" }} pages</strong> generated
+            {% if tgt %}
+              · your target: <strong>{{ tgt }} pages</strong>
+            {% else %}
+              · COHY guideline: {{ min_pages|default:"25" }} pages
+            {% endif %}
           </p>
-        {% endif %}
-        {% endwith %}
 
-        {% if session.report.options.last_page_note %}
-        <div class="mt-2 bg-emerald-800 bg-opacity-40 rounded-lg px-3 py-2 text-xs text-emerald-50 leading-relaxed">
-          ℹ️ {{ session.report.options.last_page_note }}
+          {% if gen and tgt %}
+            {% if gen >= tgt %}
+              <p class="rp-ready__note">
+                ✅ Successfully generated <strong>{{ gen }} pages</strong> based on your competency areas — meets your {{ tgt }}-page target.
+              </p>
+            {% else %}
+              <p class="rp-ready__note">
+                ℹ️ Generated <strong>{{ gen }} pages</strong> against your {{ tgt }}-page target.
+                {% if gen < 5 %}
+                  Add a few daily logs and record more competencies, then regenerate — the AI will extend the report to reach closer to {{ tgt }} pages.
+                {% else %}
+                  Add a few more daily logs (or fill in more competencies) and regenerate to extend toward {{ tgt }} pages.
+                {% endif %}
+              </p>
+            {% endif %}
+          {% elif gen %}
+            <p class="rp-ready__note">
+              Generated <strong>{{ gen }} pages</strong> from your competency areas.
+              Set a preferred page count under "Or customise your report format" below if you need a specific length.
+            </p>
+          {% endif %}
+          {% endwith %}
+
+          {% if session.report.options.last_page_note %}
+          <p class="rp-ready__note" style="font-size:12px;">
+            ℹ️ {{ session.report.options.last_page_note }}
+          </p>
+          {% endif %}
         </div>
+      </div>
+      <div class="rp-ready__actions">
+        <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank" data-no-loading class="mp-download-link rp-btn rp-btn--light">
+          View / Print PDF
+        </a>
+        <a href="{% url 'download_report' %}?attachment_id={{ session.id }}" data-no-loading class="mp-download-link rp-btn rp-btn--dark">
+          Download PDF
+        </a>
+        {% if session.report.docx_file %}
+        <a href="{% url 'download_docx' %}?attachment_id={{ session.id }}" data-no-loading class="mp-download-link rp-btn rp-btn--word">
+          Download Word
+        </a>
+        {% endif %}
+        <button type="button" class="mp-report-ready-close" onclick="mpDismissReportReady()" aria-label="Dismiss report details">×</button>
+      </div>
+    </div>
+  </section>
+
+  {% comment %}
+  NOT SATISFIED? REGENERATE TIP (v12)
+  Appears after the first generation and after every regeneration,
+  because it renders whenever a generated PDF exists.
+  {% endcomment %}
+  <div class="mp-regen-tip" id="mp-regen-tip" role="note">
+    <div class="mp-regen-tip__icon" aria-hidden="true">🔄</div>
+    <div class="mp-regen-tip__body">
+      <p class="mp-regen-tip__title">Not fully happy with this draft? Regenerate it!</p>
+      <p class="mp-regen-tip__text">
+        Every time you regenerate, the AI writes your report <strong>fresh from your logs and competencies</strong>,
+        so the wording and flow can come out differently. Feel free to <strong>regenerate as many times as you like
+        until the report says exactly what you want</strong>.
+      </p>
+      <ul class="mp-regen-tip__list">
+        <li><span class="dot">✨</span><span>Read the draft with <em>View / Print PDF</em> before deciding.</span></li>
+        <li><span class="dot">📝</span><span>Add more daily logs or competencies first for richer content.</span></li>
+        <li><span class="dot">📏</span><span>Set a personal page target under "Or customise your report format".</span></li>
+        <li><span class="dot">✏️</span><span>Just a few tweaks? Use "Edit Report Manually" instead.</span></li>
+      </ul>
+      <div class="mp-regen-tip__actions">
+        {% if user_subscription_status == 'subscribed' %}
+          <button type="button" class="mp-regen-tip__btn mp-regen-tip__btn--primary" onclick="mpRegenerateNow()">
+            🔄 Regenerate now
+          </button>
+        {% endif %}
+        {% if can_edit %}
+          <a href="{% url 'report_content' %}?attachment_id={{ session.id }}" class="mp-regen-tip__btn mp-regen-tip__btn--ghost">
+            ✏️ Edit manually
+          </a>
         {% endif %}
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-      <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank" data-no-loading class="mp-download-link bg-white text-emerald-800 font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-50 transition-colors shadow-sm">
-        View / Print PDF
-      </a>
-      <a href="{% url 'download_report' %}?attachment_id={{ session.id }}" data-no-loading class="mp-download-link bg-emerald-800 border border-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm hover:bg-emerald-900 transition-colors shadow-sm">
-        Download PDF
-      </a>
-      {% if session.report.docx_file %}
-      <a href="{% url 'download_docx' %}?attachment_id={{ session.id }}" data-no-loading class="mp-download-link bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-        Download Word
-      </a>
-      {% endif %}
-      <button type="button" class="mp-report-ready-close" onclick="mpDismissReportReady()" aria-label="Dismiss report details">×</button>
-    </div>
   </div>
-</div>
+  {% endif %}
 
-{# ===== NOT SATISFIED? REGENERATE TIP (v12) =====
-   Appears after the first generation and after every regeneration,
-   because it renders whenever a generated PDF exists. #}
-<div class="mp-regen-tip" id="mp-regen-tip" role="note">
-  <div class="mp-regen-tip__icon" aria-hidden="true">🔄</div>
-  <div class="mp-regen-tip__body">
-    <p class="mp-regen-tip__title">Not fully happy with this draft? Regenerate it!</p>
-    <p class="mp-regen-tip__text">
-      Every time you regenerate, the AI writes your report <strong>fresh from your logs and competencies</strong>,
-      so the wording and flow can come out differently. Feel free to <strong>regenerate as many times as you like
-      until the report says exactly what you want</strong>.
-    </p>
-    <ul class="mp-regen-tip__list">
-      <li><span class="dot">✨</span><span>Read the draft with <em>View / Print PDF</em> before deciding.</span></li>
-      <li><span class="dot">📝</span><span>Add more daily logs or competencies first for richer content.</span></li>
-      <li><span class="dot">📏</span><span>Set a personal page target under "Or customise your report format".</span></li>
-      <li><span class="dot">✏️</span><span>Just a few tweaks? Use "Edit Report Manually" instead.</span></li>
-    </ul>
-    <div class="mp-regen-tip__actions">
-      {% if user_subscription_status == 'subscribed' %}
-        <button type="button" class="mp-regen-tip__btn mp-regen-tip__btn--primary" onclick="mpRegenerateNow()">
-          🔄 Regenerate now
-        </button>
-      {% endif %}
-      {% if can_edit %}
-        <a href="{% url 'report_content' %}?attachment_id={{ session.id }}" class="mp-regen-tip__btn mp-regen-tip__btn--ghost">
-          ✏️ Edit manually
-        </a>
-      {% endif %}
-    </div>
-  </div>
-</div>
-{% endif %}
-
-{# Pre-flight readiness banner — shows BEFORE the user clicks Generate #}
-{% with log_count=session.daily_logs.count comp_count=session.competencies.count %}
-  {% if log_count > 0 %}
-  <div class="{% if log_count < 10 %}bg-amber-50 border-amber-300{% elif log_count < 20 %}bg-blue-50 border-blue-300{% else %}bg-emerald-50 border-emerald-300{% endif %} border-2 rounded-2xl p-4 mb-4 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-xl flex-shrink-0">
+  {# Pre-flight readiness banner: shows BEFORE the user clicks Generate #}
+  {% with log_count=session.daily_logs.count comp_count=session.competencies.count %}
+    {% if log_count > 0 %}
+    <div class="rp-alert {% if log_count < 10 %}rp-alert--amber{% elif log_count < 20 %}rp-alert--blue{% else %}rp-alert--green{% endif %}">
+      <div class="rp-alert__icon" aria-hidden="true">
         {% if log_count < 10 %}⚠️{% elif log_count < 20 %}ℹ️{% else %}✅{% endif %}
       </div>
-      <div class="flex-1 min-w-0 text-sm">
-        <p class="font-semibold mb-1 {% if log_count < 10 %}text-amber-900{% elif log_count < 20 %}text-blue-900{% else %}text-emerald-900{% endif %}">
-          AI readiness for this attachment
-        </p>
-        <p class="{% if log_count < 10 %}text-amber-800{% elif log_count < 20 %}text-blue-800{% else %}text-emerald-800{% endif %}">
+      <div class="rp-alert__body">
+        <p class="rp-alert__title">AI readiness for this attachment</p>
+        <p class="rp-alert__text">
           You have <strong>{{ log_count }} daily log{{ log_count|pluralize }}</strong>
           and <strong>{{ comp_count }} competenc{{ comp_count|pluralize:"y,ies" }}</strong> on file.
           {% if log_count < 10 %}
@@ -809,240 +855,224 @@ so they know the cover will fall back to their username.
         </p>
       </div>
     </div>
-  </div>
-  {% endif %}
-{% endwith %}
+    {% endif %}
+  {% endwith %}
 
-<!-- ===== ATTACHMENT SWITCHER ===== -->
-<div class="bg-white rounded-2xl shadow p-5 mb-4 border border-emerald-100">
-  <form method="get" action="{% url 'report_options' %}" id="switch-att-form">
-    <label for="attachment_id" class="block text-sm font-semibold text-emerald-800 mb-2">
-      Select which Attachment you are generating this report for:
-    </label>
-    <select name="attachment_id" id="attachment_id" onchange="showSwitchOverlay()"
-            class="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500 bg-gray-50 font-medium text-gray-800 cursor-pointer">
-      {% for att in all_attachments %}
-        <option value="{{ att.id }}" {% if att.id == session.id %}selected{% endif %}>
-          {{ att.facility.name }} ({{ att.start_date|date:"M Y" }} - {{ att.end_date|date:"M Y" }})
-        </option>
-      {% endfor %}
-    </select>
-    <noscript><button type="submit" class="mt-2 bg-gray-200 px-3 py-1 rounded">Switch</button></noscript>
-  </form>
-</div>
+  <!-- ===== ATTACHMENT SWITCHER ===== -->
+  <section class="rp-panel rp-switch">
+    <form method="get" action="{% url 'report_options' %}" id="switch-att-form">
+      <label for="attachment_id">Select which attachment you are generating this report for</label>
+      <select name="attachment_id" id="attachment_id" onchange="showSwitchOverlay()">
+        {% for att in all_attachments %}
+          <option value="{{ att.id }}" {% if att.id == session.id %}selected{% endif %}>
+            {{ att.facility.name }} ({{ att.start_date|date:"M Y" }} - {{ att.end_date|date:"M Y" }})
+          </option>
+        {% endfor %}
+      </select>
+      <noscript><button type="submit" class="rp-btn rp-btn--green" style="margin-top:8px;">Switch</button></noscript>
+    </form>
+  </section>
 
-<!-- ===== CUSTOM LOGO UPLOAD & PREVIEW ===== -->
-<div class="bg-white rounded-2xl shadow p-5 mb-4">
-  <div class="logo-upload-wrapper">
-    <div class="logo-form-side">
-      <h2 class="font-semibold text-gray-900 mb-1">Cover Page Logo</h2>
-      <p class="text-sm text-gray-600 mb-4">
-        By default, your report uses the official school logo. You can upload a specific facility logo to appear on your cover page instead.
-      </p>
-      <form method="post" enctype="multipart/form-data" action="{% url 'report_options' %}?attachment_id={{ session.id }}">
-        {% csrf_token %}
-        <div class="flex flex-col gap-2 mb-4">
-          <input type="file" name="custom_logo" accept="image/png, image/jpeg" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
-        </div>
-        <div class="flex items-center gap-3 flex-wrap">
-          <button type="submit" name="update_logo" value="1" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-            Upload Logo
-          </button>
-          {% if session.report.custom_logo %}
-            <button type="submit" name="remove_logo" value="1" class="text-red-600 hover:text-red-800 text-sm font-medium underline bg-transparent border-0 cursor-pointer">
-              Remove Custom Logo
-            </button>
-          {% endif %}
-        </div>
-      </form>
-    </div>
-
-    <div class="logo-preview-side">
-      <p style="font-size: 10px; font-weight: bold; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px;">Cover Preview</p>
-      <div style="background: white; border: 1px solid #d1d5db; box-shadow: 0 1px 3px rgba(0,0,0,0.1); width: 130px; display: flex; flex-direction: column; align-items: center; padding-top: 20px; padding-left: 12px; padding-right: 12px; aspect-ratio: 1/1.414;">
-        <span style="font-size: 6px; font-weight: bold; color: #1f2937; text-align: center; line-height: 1.2; margin-bottom: 4px;">YAMFO COLLEGE OF HEALTH</span>
-        <span style="font-size: 5px; color: #4b5563; text-align: center; margin-bottom: 16px;">DEPT OF {{ user.get_department_display|upper }}</span>
-        <div style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
-          {% if session.report.custom_logo %}
-            <img src="{{ session.report.custom_logo.url }}" alt="Custom Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='{{ fallback_logo }}';">
-          {% elif school_logo %}
-            <img src="{{ school_logo.url }}" alt="School Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='{{ fallback_logo }}';">
-          {% else %}
-            <img src="{{ fallback_logo }}" alt="School Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-          {% endif %}
-        </div>
-        <span style="font-size: 7px; font-weight: bold; text-align: center; margin-top: 4px; line-height: 1.2;">VACATION PRACTICUM REPORT</span>
-        <span style="font-size: 6px; text-align: center; margin-top: 4px;">LEVEL {{ user.level }}</span>
-      </div>
-      <p style="font-size: 10px; color: #6b7280; text-align: center; margin-top: 12px; line-height: 1.3;">Logo appears exactly as shown here on the cover page.</p>
-    </div>
-  </div>
-</div>
-
-<!-- ===== GENERATE / EDIT ACTION GRID ===== -->
-<div class="mp-action-grid mb-4">
-  <form method="post" id="gen-official-form" class="bg-emerald-600 rounded-2xl p-5 text-white shadow-lg">
-    {% csrf_token %}
-    <input type="hidden" name="attachment_id" value="{{ session.id }}">
-    <h2 class="text-lg font-bold mb-1">Generate Official Report</h2>
-    <p class="text-sm text-emerald-100 mb-4">
-      The AI drafts each section using the COHY standard
-      (Times New Roman, 12pt, 1.5 spacing, 1-inch margins), weaving in your
-      competency areas even when logs are few.
-      {% if session.report.options.target_pages %}
-        Your preferred target is <strong>{{ session.report.options.target_pages }} pages</strong>.
-      {% else %}
-        No personal target is set — the report will be <strong>natural length</strong> based on your logs.
-        COHY's guideline is at least {{ min_pages|default:"25" }} pages; open
-        "Or customise your report format" below to set a personal target.
-      {% endif %}
-    </p>
-
-    <!-- PHASE 3 GATE: official generate button -->
-    {% if user_subscription_status == 'subscribed' %}
-      <button type="submit" name="action" value="official" id="gen-official-btn"
-              class="w-full bg-white text-emerald-800 font-semibold rounded-lg py-2.5 hover:bg-emerald-50 transition disabled:opacity-70 disabled:cursor-wait">
-        {% if session.report.pdf_file %}Regenerate Official Report{% else %}Generate Official Report{% endif %}
-      </button>
-      {% if session.report.pdf_file %}
-        <p class="text-xs text-emerald-100 mt-2 text-center">
-          Not satisfied? Regenerate as many times as you need until it reads just right.
+  <!-- ===== CUSTOM LOGO UPLOAD & PREVIEW ===== -->
+  <section class="rp-panel">
+    <div class="logo-upload-wrapper">
+      <div class="logo-form-side">
+        <span class="rp-eyebrow">Cover page</span>
+        <h2 class="rp-title" style="margin-top:5px;">Cover Page Logo</h2>
+        <p class="rp-desc" style="margin-bottom:16px;">
+          By default, your report uses the official school logo. You can upload a specific facility logo to appear on your cover page instead.
         </p>
-      {% endif %}
-    {% elif user_subscription_status == 'partial' %}
-      <button type="button" disabled
-              class="w-full bg-blue-100 text-blue-800 border border-blue-300 font-semibold rounded-lg py-2.5 cursor-not-allowed">
-        🌱 Awaiting next attachment
-      </button>
-      <p class="text-xs text-blue-100 mt-2 text-center">
-        Generation resumes when your next attachment is activated.
-      </p>
-    {% elif user_subscription_status == 'pending' %}
-      <button type="button" disabled
-              class="w-full bg-purple-100 text-purple-800 border border-purple-300 font-semibold rounded-lg py-2.5 cursor-not-allowed">
-        ⏳ Payment pending verification
-      </button>
-      <p class="text-xs text-purple-100 mt-2 text-center">
-        You'll be able to generate as soon as your reference is confirmed.
-      </p>
-    {% else %}
-      <a href="{% url 'subscribe' %}"
-         class="block text-center w-full bg-amber-400 hover:bg-amber-300 text-amber-900 font-bold rounded-lg py-2.5 shadow-sm transition-colors">
-        🔒 Subscribe to generate
-      </a>
-      <p class="text-xs text-emerald-100 mt-2 text-center">
-        Paid feature — unlocks reports, presentations, and daily unlimited logs.
-      </p>
-    {% endif %}
-    <!-- END PHASE 3 GATE -->
-  </form>
+        <form method="post" enctype="multipart/form-data" action="{% url 'report_options' %}?attachment_id={{ session.id }}">
+          {% csrf_token %}
+          <div style="margin-bottom:14px;">
+            <input type="file" name="custom_logo" accept="image/png, image/jpeg" class="rp-file">
+          </div>
+          <div class="rp-row">
+            <button type="submit" name="update_logo" value="1" class="rp-btn rp-btn--green">Upload Logo</button>
+            {% if session.report.custom_logo %}
+              <button type="submit" name="remove_logo" value="1" class="rp-link-danger">Remove Custom Logo</button>
+            {% endif %}
+          </div>
+        </form>
+      </div>
 
-  <div class="bg-white rounded-2xl p-5 shadow border border-gray-100 flex flex-col justify-between">
-    <div>
-      <h2 class="text-lg font-bold mb-1 text-gray-900">Edit Report Manually</h2>
-      <p class="text-sm text-gray-600 mb-4">
-        Review the AI draft, tweak the wording, then rebuild the PDF with your changes.
-      </p>
+      <div class="logo-preview-side">
+        <p style="font-size: 10px; font-weight: 800; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.1em; margin: 0 0 12px;">Cover Preview</p>
+        <div style="background: white; border: 1px solid #d1d5db; box-shadow: 0 6px 16px rgba(15,23,42,0.12); width: 130px; display: flex; flex-direction: column; align-items: center; padding-top: 20px; padding-left: 12px; padding-right: 12px; aspect-ratio: 1/1.414; border-radius: 3px;">
+          <span style="font-size: 6px; font-weight: bold; color: #1f2937; text-align: center; line-height: 1.2; margin-bottom: 4px;">YAMFO COLLEGE OF HEALTH</span>
+          <span style="font-size: 5px; color: #4b5563; text-align: center; margin-bottom: 16px;">DEPT OF {{ user.get_department_display|upper }}</span>
+          <div style="width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+            {% if session.report.custom_logo %}
+              <img src="{{ session.report.custom_logo.url }}" alt="Custom Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='{{ fallback_logo }}';">
+            {% elif school_logo %}
+              <img src="{{ school_logo.url }}" alt="School Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;" onerror="this.onerror=null; this.src='{{ fallback_logo }}';">
+            {% else %}
+              <img src="{{ fallback_logo }}" alt="School Logo" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+            {% endif %}
+          </div>
+          <span style="font-size: 7px; font-weight: bold; text-align: center; margin-top: 4px; line-height: 1.2;">VACATION PRACTICUM REPORT</span>
+          <span style="font-size: 6px; text-align: center; margin-top: 4px;">LEVEL {{ user.level }}</span>
+        </div>
+        <p style="font-size: 10px; color: #6b7280; text-align: center; margin: 12px 0 0; line-height: 1.3;">Logo appears exactly as shown here on the cover page.</p>
+      </div>
     </div>
-    {% if can_edit %}
-      <a href="{% url 'report_content' %}?attachment_id={{ session.id }}" class="block text-center bg-emerald-600 text-white font-semibold rounded-lg py-2.5 hover:bg-emerald-700 transition">
-        Edit Report Manually
-      </a>
-    {% else %}
-      <button type="button" disabled class="w-full bg-gray-200 text-gray-500 font-semibold rounded-lg py-2.5 cursor-not-allowed">
-        Edit Report Manually
-      </button>
-      <p class="text-xs text-gray-500 mt-2 text-center">Generate a report first to unlock this.</p>
-    {% endif %}
-  </div>
-</div>
+  </section>
 
-<!-- ===== Official format box ===== -->
-<div id="official-box" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 mb-4 cursor-pointer hover:bg-emerald-100 transition-colors shadow-sm" onclick="applyOfficialDefaults()">
-  <div class="flex justify-between items-center">
+  <!-- ===== GENERATE / EDIT ACTION GRID ===== -->
+  <div class="mp-action-grid">
+    <form method="post" id="gen-official-form" class="rp-gen">
+      {% csrf_token %}
+      <input type="hidden" name="attachment_id" value="{{ session.id }}">
+      <h2>Generate Official Report</h2>
+      <p>
+        The AI drafts each section using the COHY standard
+        (Times New Roman, 12pt, 1.5 spacing, 1-inch margins), weaving in your
+        competency areas even when logs are few.
+        {% if session.report.options.target_pages %}
+          Your preferred target is <strong>{{ session.report.options.target_pages }} pages</strong>.
+        {% else %}
+          No personal target is set — the report will be <strong>natural length</strong> based on your logs.
+          COHY's guideline is at least {{ min_pages|default:"25" }} pages; open
+          "Or customise your report format" below to set a personal target.
+        {% endif %}
+      </p>
+
+      <!-- PHASE 3 GATE: official generate button -->
+      {% if user_subscription_status == 'subscribed' %}
+        <button type="submit" name="action" value="official" id="gen-official-btn"
+                class="rp-gen__btn rp-gen__btn--primary">
+          {% if session.report.pdf_file %}Regenerate Official Report{% else %}Generate Official Report{% endif %}
+        </button>
+        {% if session.report.pdf_file %}
+          <p class="rp-hint">
+            Not satisfied? Regenerate as many times as you need until it reads just right.
+          </p>
+        {% endif %}
+      {% elif user_subscription_status == 'partial' %}
+        <button type="button" disabled class="rp-gen__btn rp-gen__btn--blue">
+          🌱 Awaiting next attachment
+        </button>
+        <p class="rp-hint">Generation resumes when your next attachment is activated.</p>
+      {% elif user_subscription_status == 'pending' %}
+        <button type="button" disabled class="rp-gen__btn rp-gen__btn--purple">
+          ⏳ Payment pending verification
+        </button>
+        <p class="rp-hint">You'll be able to generate as soon as your reference is confirmed.</p>
+      {% else %}
+        <a href="{% url 'subscribe' %}" class="rp-gen__btn rp-gen__btn--amber">
+          🔒 Subscribe to generate
+        </a>
+        <p class="rp-hint">Paid feature — unlocks reports, presentations, and daily unlimited logs.</p>
+      {% endif %}
+      <!-- END PHASE 3 GATE -->
+    </form>
+
+    <section class="rp-panel rp-edit">
+      <div>
+        <h2 class="rp-title">Edit Report Manually</h2>
+        <p class="rp-desc">
+          Review the AI draft, tweak the wording, then rebuild the PDF with your changes.
+        </p>
+      </div>
+      <div>
+        {% if can_edit %}
+          <a href="{% url 'report_content' %}?attachment_id={{ session.id }}" class="rp-btn rp-btn--green">
+            Edit Report Manually
+          </a>
+        {% else %}
+          <button type="button" disabled class="rp-btn rp-btn--disabled">Edit Report Manually</button>
+          <p class="rp-desc" style="margin-top:8px;text-align:center;">Generate a report first to unlock this.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== Official format box ===== -->
+  <div id="official-box" class="rp-official" onclick="applyOfficialDefaults()">
     <div>
-      <p class="text-xs uppercase tracking-wide text-emerald-700 font-semibold">Official COHY format (recommended)</p>
-      <p class="text-sm mt-1 text-emerald-900">
+      <span class="rp-eyebrow">Official COHY format (recommended)</span>
+      <p>
         {{ standard.font_family }} · {{ standard.font_size }} pt · {{ standard.line_spacing|floatformat:"-1" }} line spacing ·
         {{ standard.margin|floatformat:"-1" }}-inch margins · COHY guideline: at least {{ min_pages }} pages
       </p>
     </div>
-    <button type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm whitespace-nowrap ml-4">
-      Auto-fill Settings ↓
-    </button>
+    <button type="button" class="rp-btn rp-btn--green">Auto-fill Settings ↓</button>
   </div>
+
+  <!-- ===== Custom settings form ===== -->
+  {% if allow_custom and form %}
+  <details class="rp-panel rp-details" {% if form.errors %}open{% endif %}>
+    <summary>
+      <span>Or customise your report format (Optional)</span>
+      <span class="rp-chevron" aria-hidden="true">▼</span>
+    </summary>
+
+    <div class="rp-details__body">
+      <p class="rp-desc">If your department or supervisor requires a specific format different from the official standard, change it here. This is also where you set a <strong>personal page target</strong>.</p>
+
+      <form method="post" id="gen-custom-form">
+        {% csrf_token %}
+        <input type="hidden" name="attachment_id" value="{{ session.id }}">
+
+        {% if form.errors %}
+          <div class="rp-form-errors">
+            <p class="t">Please correct the errors below:</p>
+            <p class="s">Your custom settings could not be saved. Check the fields marked in red.</p>
+          </div>
+        {% endif %}
+        {% if form.non_field_errors %}
+          <div class="rp-form-errors">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <h3 class="rp-form-heading">Text and layout</h3>
+        {% for field in layout_fields %}
+          <div class="rp-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="rp-help">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}<p class="rp-error">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+
+        <h3 class="rp-form-heading">Sections and extras to include</h3>
+        {% if not has_logo %}
+          <p class="rp-note-warn">
+            No school logo has been uploaded yet. An administrator can add one under "School profile" in the admin.
+          </p>
+        {% endif %}
+        {% for field in section_fields %}
+          <label class="rp-check">
+            {{ field }}
+            <span>{{ field.label }}</span>
+          </label>
+        {% endfor %}
+
+        <!-- PHASE 3 GATE: custom generate button -->
+        {% if user_subscription_status == 'subscribed' %}
+          <button type="submit" name="action" value="generate" id="gen-custom-btn" class="rp-submit">
+            Save custom settings and generate
+          </button>
+        {% else %}
+          <div class="rp-lock">
+            🔒 Custom generation is disabled until your subscription is active.
+            <a href="{% url 'subscribe' %}">
+              {% if user_subscription_status == 'partial' %}View status →{% elif user_subscription_status == 'pending' %}View pending payment →{% else %}Subscribe →{% endif %}
+            </a>
+          </div>
+        {% endif %}
+        <!-- END PHASE 3 GATE -->
+      </form>
+    </div>
+  </details>
+  {% endif %}
+
+  <p class="rp-footnote">
+    Building a report can take up to a few minutes. The AI reads your logs, analyzes your competencies, and writes the text from scratch. Keep this page open.
+  </p>
+
 </div>
-
-<!-- ===== Custom settings form ===== -->
-{% if allow_custom and form %}
-<details class="bg-white rounded-2xl shadow p-5 mb-4 border border-gray-200 group" {% if form.errors %}open{% endif %}>
-  <summary class="font-semibold text-gray-900 cursor-pointer list-none flex justify-between items-center">
-    <span>Or customise your report format (Optional)</span>
-    <span class="text-gray-400 group-open:rotate-180 transition-transform">▼</span>
-  </summary>
-  <p class="text-sm text-gray-600 mt-2 mb-4">If your department or supervisor requires a specific format different from the official standard, change it here. This is also where you set a <strong>personal page target</strong>.</p>
-
-  <form method="post" id="gen-custom-form">
-    {% csrf_token %}
-    <input type="hidden" name="attachment_id" value="{{ session.id }}">
-
-    {% if form.errors %}
-      <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-4 text-red-700">
-        <p class="font-bold text-sm mb-1">Please correct the errors below:</p>
-        <p class="text-xs">Your custom settings could not be saved. Check the fields marked in red.</p>
-      </div>
-    {% endif %}
-    {% if form.non_field_errors %}
-      <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-4 text-red-700">
-        {{ form.non_field_errors }}
-      </div>
-    {% endif %}
-
-    <h3 class="text-sm font-semibold mb-2 mt-4">Text and layout</h3>
-    {% for field in layout_fields %}
-      <div class="mb-4">
-        <label for="{{ field.id_for_label }}" class="block text-sm font-medium mb-1">{{ field.label }}</label>
-        {{ field }}
-        {% if field.help_text %}<div class="text-xs text-gray-500 mt-1">{{ field.help_text }}</div>{% endif %}
-        {% for error in field.errors %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>{% endfor %}
-      </div>
-    {% endfor %}
-
-    <h3 class="text-sm font-semibold mb-2 mt-6">Sections and extras to include</h3>
-    {% if not has_logo %}
-      <p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-3">
-        No school logo has been uploaded yet. An administrator can add one under "School profile" in the admin.
-      </p>
-    {% endif %}
-    {% for field in section_fields %}
-      <label class="flex items-center gap-2 text-sm mb-2">
-        {{ field }}
-        <span>{{ field.label }}</span>
-      </label>
-    {% endfor %}
-
-    <!-- PHASE 3 GATE: custom generate button -->
-    {% if user_subscription_status == 'subscribed' %}
-      <button type="submit" name="action" value="generate" id="gen-custom-btn"
-              class="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5 transition-colors disabled:opacity-70 disabled:cursor-wait">
-        Save custom settings and generate
-      </button>
-    {% else %}
-      <div class="mt-4 bg-gray-50 border border-gray-200 rounded-lg p-3 text-center text-sm text-gray-700">
-        🔒 Custom generation is disabled until your subscription is active.
-        <a href="{% url 'subscribe' %}" class="text-emerald-700 font-semibold underline ml-1">
-          {% if user_subscription_status == 'partial' %}View status →{% elif user_subscription_status == 'pending' %}View pending payment →{% else %}Subscribe →{% endif %}
-        </a>
-      </div>
-    {% endif %}
-    <!-- END PHASE 3 GATE -->
-  </form>
-</details>
-{% endif %}
-
-<p class="text-xs text-gray-500">
-  Building a report can take up to a few minutes. The AI reads your logs, analyzes your competencies, and writes the text from scratch. Keep this page open.
-</p>
 
 <!-- ===== Generating overlay ===== -->
 <div id="gen-overlay" aria-hidden="true" role="status" aria-live="polite">
@@ -1060,13 +1090,13 @@ so they know the cover will fall back to their username.
   <p>Setting report engine to read all data from this attachment...</p>
 </div>
 
-{# Download toast — brief non-blocking "your download has started" message. #}
+{# Download toast: brief non-blocking "your download has started" message #}
 <div id="download-toast" role="status" aria-live="polite" aria-hidden="true">
   <span class="toast-icon" aria-hidden="true">✅</span>
   <span class="toast-msg">Your download has started</span>
 </div>
 
-{# Sample report preview: 6 pages, vertical auto-swipe. #}
+{# Sample report preview: 6 pages, vertical auto-swipe #}
 {% if not generated %}
 <div id="report-preview-overlay" data-auto-open="1" aria-hidden="true" role="dialog">
   <div class="preview-shell">
@@ -1086,7 +1116,7 @@ so they know the cover will fall back to their username.
     <div class="preview-body" id="report-preview-scroller">
       <div class="report-page-track" id="report-page-track">
 
-        <!-- Page 1 — Cover -->
+        <!-- Page 1: Cover -->
         <div class="report-page" data-page="1">
           <div class="report-sheet report-sheet--cover">
             <p class="cover-school">COLLEGE OF HEALTH, YAMFO</p>
@@ -1108,7 +1138,7 @@ so they know the cover will fall back to their username.
           </div>
         </div>
 
-        <!-- Page 2 — TOC -->
+        <!-- Page 2: TOC -->
         <div class="report-page" data-page="2">
           <div class="report-sheet">
             <div class="toc-heading">TABLE OF CONTENTS</div>
@@ -1247,7 +1277,7 @@ so they know the cover will fall back to their username.
     });
   })();
 
-  // 0b) "Your report is ready" — slow auto-dismiss of the info block.
+  // 0b) "Your report is ready": slow auto-dismiss of the info block.
   window.mpDismissReportReady = function () {
     var el = document.getElementById('mp-report-ready-info');
     if (!el) return;
@@ -1506,13 +1536,10 @@ so they know the cover will fall back to their username.
     ov.addEventListener('mouseleave', function () { paused = false; });
   })();
 
-  // ============================================================
   // 5) Download TOAST (v11)
-  // The download is handled natively by the browser — the page
-  // does NOT navigate away. So we just show a friendly, non-
-  // blocking confirmation at the bottom of the screen and
-  // auto-hide it after ~3.5s. No spinner, no full-screen overlay.
-  // ============================================================
+  // The download is handled natively by the browser, so the page does NOT
+  // navigate away. We just show a friendly, non-blocking confirmation at the
+  // bottom of the screen and auto-hide it after ~3.5s.
   (function () {
     var toast = document.getElementById('download-toast');
     if (!toast) return;
@@ -1520,11 +1547,9 @@ so they know the cover will fall back to their username.
 
     document.querySelectorAll('.mp-download-link').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        // Show the toast
         toast.classList.add('show');
         toast.setAttribute('aria-hidden', 'false');
 
-        // Rapid clicks reset the auto-hide timer
         if (hideTimer) clearTimeout(hideTimer);
         hideTimer = setTimeout(function () {
           toast.classList.remove('show');
