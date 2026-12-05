@@ -100,6 +100,12 @@ CHAPTERS = [
         ]
     },
     {
+        "id": "settings", "title": "App nhyehyɛe", "summary": "Kɔla, font ne app version",
+        "scenes": [
+            {"id": "open", "do": "settings_page", "say": "Bue Settings fi sidebar so na sesa app no sɛnea wopɛ. Wobɛtumi asesa hann ne sum ntɛm, na woahunu sɛnea font ne font size bɛyɛ. Ɛha nso na wobɛhunu app version a woreyɛ no ne cache nsɛm."}
+        ]
+    },
+    {
         "id": "help", "title": "Ahoɔden", "summary": "Yɛwɔ ha ma wo",
         "scenes": [
             {"id": "contact", "do": "help_contact", "say": "Sɛ woanya ɔhaw bi a, ka phone icon no so. Yɛwɔ ha ma wo. Nyame nhyira wo wɔ practicum no mu."}

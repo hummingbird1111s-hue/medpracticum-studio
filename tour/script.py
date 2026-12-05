@@ -364,6 +364,21 @@ CHAPTERS = [
     },
     # ------------------------------------------------------------------ 14
     {
+        "id": "settings",
+        "title": "App settings",
+        "summary": "Theme, fonts, app version and storage",
+        "scenes": [
+            {
+                "id": "open",
+                "do": "settings_page",
+                "say": "Open Settings from the sidebar to personalise the app. You can switch "
+                       "between light and dark themes, change the font, and check the version of "
+                       "the app you are running.",
+            },
+        ],
+    },
+    # ------------------------------------------------------------------ 15
+    {
         "id": "help",
         "title": "Getting help",
         "summary": "We are one tap away",

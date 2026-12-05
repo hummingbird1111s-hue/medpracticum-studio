@@ -9,6 +9,8 @@ version.
   English : free voice from edge-tts, narration from tour/script.py
   en-NG   : free voice from edge-tts (en-NG-EzinneNeural),
             same script and pipeline as English   (use --lang en-NG)
+  twi     : pre-generated WAVs in OUT/twi/audio/, narration from tour/script_twi.py
+            (use --lang twi)
 
 SETUP (once)
     pip install playwright edge-tts
@@ -20,6 +22,7 @@ RUN  (from the project root)
     python tour/record_tour.py --base-url http://127.0.0.1:8000 --devices phone
     python tour/record_tour.py --base-url ... --chapters welcome,register   (re-record a few)
     python tour/record_tour.py --base-url ... --lang en-NG
+    python tour/record_tour.py --base-url ... --lang twi
 
 WHAT IT DOES
   * A run that includes the "register" chapter (or any full run) creates a FRESH demo
@@ -47,7 +50,8 @@ import sys
 import time
 from datetime import date, timedelta
 from pathlib import Path
-
+import faulthandler
+faulthandler.dump_traceback_later(90, repeat=True)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 DEVICES = {
@@ -561,14 +565,14 @@ async def dash_overview(r, page):
     await r.goto_dashboard(page)
     await r.close_popups_visibly(page)            # welcome tour / install popup
     await r.scroll_top(page)
-    
+
     # Highlight and CLICK the notification bell so the dropdown opens
     await r.flash(page, "#mp-notif-btn", 2000)
     await r.click(page, page.locator("#mp-notif-btn").first)
     await page.wait_for_timeout(2500)             # let the viewer see the notifications
     await r.click(page, page.locator("#mp-notif-btn").first) # close it
     await page.wait_for_timeout(500)
-    
+
     await r.flash(page, "h1", 1800)
     await r.scroll_to(page, r".grid.grid-cols-1.md\:grid-cols-3", "center")
 
@@ -813,6 +817,43 @@ async def archive_view(r, page):
     await r.settle(page, 1.0)
 
 
+async def settings_page(r, page):
+    """Show the new Settings page: theme toggle, fonts, app version, storage."""
+    await r.goto_dashboard(page)
+    await r.close_popups_visibly(page)
+    try:
+        await r.nav(page, "Settings")
+    except Exception:
+        await page.goto(r.base + "/settings/", wait_until="load")
+        await r.settle(page, 1.0)
+
+    # Header
+    await r.flash(page, ".mp-settings-head h1", 2000)
+
+    # Appearance section — theme toggle demo
+    await r.scroll_to(page, '[data-setting="theme"]', "center")
+    await r.flash(page, '[data-setting="theme"]', 2200)
+
+    dark  = page.locator('[data-setting="theme"] [data-value="dark"]').first
+    light = page.locator('[data-setting="theme"] [data-value="light"]').first
+    if await dark.count() and await light.count():
+        await r.click(page, dark)
+        await page.wait_for_timeout(1600)              # let viewer see dark theme
+        await r.click(page, light)
+        await page.wait_for_timeout(1200)
+
+    # Font size row (same section) — flash once, no toggle to keep it gentle
+    await r.flash(page, '[data-setting="fontSize"]', 1600)
+
+    # App version / service worker card
+    await r.scroll_to(page, "#mp-kv-version", "center")
+    await page.wait_for_timeout(1800)
+
+    # Storage card
+    await r.scroll_to(page, "#mp-kv-storage-used", "center")
+    await page.wait_for_timeout(1400)
+
+
 async def _needs_admin(r, page):
     raise NotImplementedError(
         "The ambassador chapter needs the admin ambassadors template (File 5). "
@@ -848,6 +889,7 @@ ACTIONS = {
     "pptx_templates": pptx_templates, "pptx_build": pptx_build,
     "ai_open": ai_open, "ai_attach": ai_attach,
     "sub_plans": sub_plans, "sub_pay": sub_pay,
+    "settings_page": settings_page,
     "all_attachments": all_attachments, "archive_view": archive_view,
     "amb_request": _needs_admin, "amb_refresh": _needs_admin, "amb_page": _needs_admin,
     "help_contact": help_contact,
@@ -862,7 +904,7 @@ async def main():
     ap.add_argument("--devices", default="phone,desktop")
     ap.add_argument("--chapters", default="", help="comma list of chapter ids (default: all)")
     ap.add_argument("--out", default="tour_out")
-    ap.add_argument("--lang", default="en", choices=["en", "en-NG"],
+    ap.add_argument("--lang", default="en", choices=["en", "en-NG", "twi"],
                     help="Language of the script and voice")
     ap.add_argument("--voice", default=os.environ.get("TOUR_VOICE", ""))
     ap.add_argument("--rate", default="-4%", help="speech speed, e.g. -10%% slower, +5%% faster")
