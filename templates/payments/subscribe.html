@@ -13,35 +13,169 @@
      Step 3       → amber     (waiting)
      Success      → emerald   (achievement)
      Policy       → slate     (muted)
+
+   Every colour comes from the --sp-* tokens below, which are built from the
+   shared --mp-* tokens in base.html. The page therefore follows
+   Light / Dark / Auto (clock), High contrast, font family, size and
+   boldness from the Settings page, like the rest of the app.
+
    Recorder-critical hooks preserved:
      .mp-plan-grid, .mp-plan-card, [data-plan-card],
      .mp-momo-card, .mp-copy-btn, #mp-reference-input
    ============================================================ */
 #subscribe-page {
+  /* brand accents (same in both themes) */
   --sp-green:       #059669;
-  --sp-green-dark:  #065f46;
-  --sp-green-soft:  #ecfdf5;
-  --sp-green-line:  #a7f3d0;
   --sp-violet:      #7c3aed;
-  --sp-violet-dark: #5b21b6;
-  --sp-violet-soft: #f5f3ff;
-  --sp-violet-line: #ddd6fe;
   --sp-amber:       #f59e0b;
-  --sp-amber-dark:  #b45309;
-  --sp-amber-soft:  #fffbeb;
-  --sp-amber-line:  #fcd34d;
   --sp-telecel:     #e60000;
   --sp-mtn:         #ffcc00;
+
+  /* surfaces + text */
+  --sp-surface:     var(--mp-surface, #ffffff);
+  --sp-soft:        #f8faf9;
+  --sp-hover:       #f6faf7;
   --sp-ink:         var(--mp-ink, #0f172a);
-  --sp-text:        #1e293b;
-  --sp-muted:       #64748b;
-  --sp-line:        #e2e8f0;
+  --sp-text:        var(--mp-text, #1e293b);
+  --sp-muted:       var(--mp-muted, #64748b);
+  --sp-faint:       #94a3b8;
+  --sp-sub:         #475569;
+  --sp-line:        var(--mp-line, #e2e8f0);
+  --sp-shadow:      0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px -4px rgba(15, 23, 42, .05);
+
+  /* green family */
+  --sp-green-dark:  #065f46;
+  --sp-green-soft:  var(--mp-primary-50, #ecfdf5);
+  --sp-green-line:  #a7f3d0;
+  --sp-green-tint:  var(--mp-primary-100, #d1fae5);
+
+  /* violet family */
+  --sp-violet-dark: #5b21b6;
+  --sp-violet-text: #6d28d9;
+  --sp-violet-soft: #f5f3ff;
+  --sp-violet-line: #ddd6fe;
+  --sp-form-bg:     linear-gradient(180deg, #faf5ff 0%, #ffffff 40%);
+  --sp-amount-bg:   linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+
+  /* amber family */
+  --sp-amber-dark:  #b45309;
+  --sp-amber-line:  #fcd34d;
+  --sp-await-bg:    linear-gradient(180deg, #fffbeb 0%, #ffffff 45%);
+  --sp-await-line2: #fde68a;
+  --sp-await-copy:  #65736b;
+
+  /* status banners */
+  --sp-ok-bg:   linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);  --sp-ok-line:   #6ee7b7;
+  --sp-warn-bg: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);  --sp-warn-line: #fcd34d;
+  --sp-info-bg: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);  --sp-info-line: #93c5fd;
+  --sp-pill-bg: rgba(255, 255, 255, .85);
+  --sp-icon-bg: rgba(255, 255, 255, .9);
+  --sp-status-text: #475569;
+
+  /* referral discount (gold) */
+  --sp-gold-bg:   linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  --sp-gold-line: #fbbf24;
+  --sp-gold-ink:  #78350f;
+  --sp-gold-val:  #92400e;
+  --sp-gold-icon: rgba(255, 255, 255, .7);
+
+  /* plans */
+  --sp-plan-sel:   linear-gradient(180deg, #f7fffb 0%, #ffffff 55%);
+  --sp-plan-hover: #86d9b4;
+  --sp-radio-line: #cbd5e1;
+  --sp-save-bg:    #fef3c7;
+  --sp-save-fg:    #92400e;
+  --sp-check-bg:   #dcfce7;
+  --sp-continue-bg: linear-gradient(90deg, #f8fbf9, #f0fdf4);
+
+  /* momo / copy / instructions */
+  --sp-momo-bg:    #fcfdfc;
+  --sp-copy-bg:    #eff9f3;  --sp-copy-line: #cfe7da;  --sp-copy-hover: #dff3e7;
+  --sp-instr-bg:   #f8faf9;
+  --sp-instr-text: #586a60;
+
+  /* inputs + tiles + policy */
+  --sp-input-bg:   #ffffff;
+  --sp-input-line: #d5d9e2;
+  --sp-tile-bg:    #fbfdfc;
+  --sp-tile-hover: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+  --sp-policy-bg:  #f8fafc;
 
   max-width: 1120px;
   margin: 0 auto;
   padding: 4px 0 56px;
   color: var(--sp-text);
 }
+
+/* ---------- Dark ---------- */
+:root[data-theme="dark"] #subscribe-page {
+  --sp-soft:        #0e1a2b;
+  --sp-hover:       #0f2a26;
+  --sp-faint:       #64748b;
+  --sp-sub:         #cbd5e1;
+  --sp-shadow:      0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px -4px rgba(0, 0, 0, .45);
+
+  --sp-green-dark:  #6ee7b7;
+  --sp-green-line:  #065f46;
+
+  --sp-violet-dark: #c4b5fd;
+  --sp-violet-text: #c4b5fd;
+  --sp-violet-soft: #1c1738;
+  --sp-violet-line: #4c1d95;
+  --sp-form-bg:     linear-gradient(180deg, #1e1638 0%, #111c2e 40%);
+  --sp-amount-bg:   linear-gradient(135deg, #1c1738 0%, #2a2150 100%);
+
+  --sp-amber-dark:  #fcd34d;
+  --sp-amber-line:  #78350f;
+  --sp-await-bg:    linear-gradient(180deg, #2a1e08 0%, #111c2e 45%);
+  --sp-await-line2: #5c3d0f;
+  --sp-await-copy:  #94a3b8;
+
+  --sp-ok-bg:   linear-gradient(135deg, #06281d, #064e3b);  --sp-ok-line:   #047857;
+  --sp-warn-bg: linear-gradient(135deg, #3f2a0a, #1e1409);  --sp-warn-line: #92400e;
+  --sp-info-bg: linear-gradient(135deg, #0c2547, #0b1a33);  --sp-info-line: #1e40af;
+  --sp-pill-bg: rgba(255, 255, 255, .08);
+  --sp-icon-bg: rgba(255, 255, 255, .12);
+  --sp-status-text: #cbd5e1;
+
+  --sp-gold-bg:   linear-gradient(135deg, #3f2a0a 0%, #5c3d0f 100%);
+  --sp-gold-line: #92400e;
+  --sp-gold-ink:  #fde68a;
+  --sp-gold-val:  #fcd34d;
+  --sp-gold-icon: rgba(255, 255, 255, .12);
+
+  --sp-plan-sel:   linear-gradient(180deg, #06281d 0%, #111c2e 55%);
+  --sp-plan-hover: #047857;
+  --sp-radio-line: #475569;
+  --sp-save-bg:    #3f2a0a;
+  --sp-save-fg:    #fcd34d;
+  --sp-check-bg:   #064e3b;
+  --sp-continue-bg: linear-gradient(90deg, #0e1a2b, #06281d);
+
+  --sp-momo-bg:    #0e1a2b;
+  --sp-copy-bg:    #06281d;  --sp-copy-line: #064e3b;  --sp-copy-hover: #064e3b;
+  --sp-instr-bg:   #0e1a2b;
+  --sp-instr-text: #94a3b8;
+
+  --sp-input-bg:   #0b1220;
+  --sp-input-line: #334155;
+  --sp-tile-bg:    #0e1a2b;
+  --sp-tile-hover: linear-gradient(135deg, #0f2a26, #06281d);
+  --sp-policy-bg:  #0e1a2b;
+}
+
+/* ---------- High contrast ---------- */
+:root[data-high-contrast] #subscribe-page {
+  --sp-line: var(--mp-line);
+  --sp-muted: var(--mp-muted);
+  --sp-faint: var(--mp-muted);
+  --sp-input-line: var(--mp-line);
+}
+:root[data-high-contrast] #subscribe-page .sp-card,
+:root[data-high-contrast] #subscribe-page [data-plan-card],
+:root[data-high-contrast] #subscribe-page .mp-momo-option,
+:root[data-high-contrast] #subscribe-page .sp-policy { border-width: 2px; }
+
 #subscribe-page * { box-sizing: border-box; }
 #subscribe-page h1,
 #subscribe-page h2,
@@ -49,8 +183,9 @@
 #subscribe-page p { margin: 0; }
 #subscribe-page a { text-decoration: none; }
 #subscribe-page .sp-hidden { display: none !important; }
+#subscribe-page :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
 
-/* ---------- Hero ---------- */
+/* ---------- Hero (stays green in both themes) ---------- */
 #subscribe-page .sp-hero {
   position: relative;
   overflow: hidden;
@@ -63,6 +198,13 @@
     radial-gradient(420px 280px at -5% 130%, rgba(16, 185, 129, .30), transparent 65%),
     linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%);
   box-shadow: 0 22px 60px -12px rgba(4, 120, 87, .35);
+}
+:root[data-theme="dark"] #subscribe-page .sp-hero {
+  background:
+    radial-gradient(520px 320px at 100% -20%, rgba(110, 231, 183, .22), transparent 60%),
+    radial-gradient(420px 280px at -5% 130%, rgba(16, 185, 129, .18), transparent 65%),
+    linear-gradient(135deg, #022c22 0%, #064e3b 55%, #047857 100%);
+  box-shadow: 0 22px 60px -12px rgba(0, 0, 0, .55);
 }
 #subscribe-page .sp-hero::before,
 #subscribe-page .sp-hero::after {
@@ -109,6 +251,7 @@
   letter-spacing: -.04em;
   line-height: 1.1;
   margin-bottom: 12px;
+  color: #fff;
 }
 #subscribe-page .sp-hero p {
   position: relative;
@@ -145,7 +288,7 @@
   width: 24px; height: 24px;
   border-radius: 50%;
   background: #fff;
-  color: var(--sp-green-dark);
+  color: #065f46;
   font-size: 12px;
   font-weight: 900;
 }
@@ -160,11 +303,11 @@
   flex-direction: column;
   gap: 4px;
   border-left: 5px solid var(--sp-green);
-  background: linear-gradient(90deg, rgba(5, 150, 105, .06) 0%, rgba(5, 150, 105, .01) 60%);
+  background: linear-gradient(90deg, rgba(5, 150, 105, .08) 0%, rgba(5, 150, 105, .01) 60%);
 }
 #subscribe-page .sp-section-title[data-accent="violet"] {
   border-left-color: var(--sp-violet);
-  background: linear-gradient(90deg, rgba(124, 58, 237, .07) 0%, rgba(124, 58, 237, .01) 60%);
+  background: linear-gradient(90deg, rgba(124, 58, 237, .09) 0%, rgba(124, 58, 237, .01) 60%);
 }
 #subscribe-page .sp-section-title h2 {
   display: flex;
@@ -197,11 +340,11 @@
 
 /* ---------- Generic card ---------- */
 #subscribe-page .sp-card {
-  background: #fff;
+  background: var(--sp-surface);
   border: 1px solid var(--sp-line);
   border-radius: 20px;
   padding: 26px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 4px 16px -4px rgba(15, 23, 42, .05);
+  box-shadow: var(--sp-shadow);
   min-width: 0;
 }
 #subscribe-page .sp-card-heading {
@@ -241,25 +384,17 @@
   margin-bottom: 22px;
   border: 1px solid transparent;
 }
-#subscribe-page .sp-status.success {
-  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-  border-color: #6ee7b7;
-}
-#subscribe-page .sp-status.warning {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-  border-color: var(--sp-amber-line);
-}
-#subscribe-page .sp-status.info {
-  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-  border-color: #93c5fd;
-}
+#subscribe-page .sp-status.success { background: var(--sp-ok-bg);   border-color: var(--sp-ok-line); }
+#subscribe-page .sp-status.warning { background: var(--sp-warn-bg); border-color: var(--sp-warn-line); }
+#subscribe-page .sp-status.info    { background: var(--sp-info-bg); border-color: var(--sp-info-line); }
 #subscribe-page .sp-status-icon {
   width: 44px; height: 44px;
   flex: 0 0 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .9);
+  background: var(--sp-icon-bg);
+  color: var(--sp-ink);
   font-size: 20px;
   font-weight: 800;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
@@ -273,7 +408,7 @@
 #subscribe-page .sp-status p {
   font-size: 13px;
   line-height: 1.65;
-  color: #475569;
+  color: var(--sp-status-text);
 }
 #subscribe-page .sp-status-meta {
   display: flex;
@@ -286,8 +421,9 @@
   align-items: center;
   padding: 7px 12px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, .85);
+  background: var(--sp-pill-bg);
   border: 1px solid rgba(0, 0, 0, .06);
+  color: var(--sp-ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -300,8 +436,8 @@
   padding: 20px 22px;
   margin-bottom: 18px;
   border-radius: 18px;
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  border: 1px solid #fbbf24;
+  background: var(--sp-gold-bg);
+  border: 1px solid var(--sp-gold-line);
   box-shadow: 0 8px 24px -8px rgba(245, 158, 11, .35);
   position: relative;
   overflow: hidden;
@@ -315,23 +451,24 @@
   border-radius: 50%;
   pointer-events: none;
 }
+:root[data-theme="dark"] #subscribe-page .sp-discount::after { background: radial-gradient(circle, rgba(255, 255, 255, .12), transparent 70%); }
 #subscribe-page .sp-discount-icon {
   width: 48px; height: 48px;
   flex: 0 0 48px;
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: rgba(255, 255, 255, .7);
+  background: var(--sp-gold-icon);
   font-size: 24px;
 }
 #subscribe-page .sp-discount h3 {
   font-size: 16px;
   font-weight: 850;
-  color: var(--sp-amber-dark);
+  color: var(--sp-gold-val);
   margin-bottom: 3px;
 }
 #subscribe-page .sp-discount p {
-  color: #78350f;
+  color: var(--sp-gold-ink);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -339,7 +476,7 @@
   margin-left: auto;
   font-size: 24px;
   font-weight: 900;
-  color: #92400e;
+  color: var(--sp-gold-val);
   white-space: nowrap;
   position: relative;
   z-index: 1;
@@ -358,13 +495,13 @@
   padding: 26px;
   border: 2px solid var(--sp-line);
   border-radius: 22px;
-  background: #fff;
+  background: var(--sp-surface);
   cursor: pointer;
   min-width: 0;
   transition: border-color .22s, box-shadow .22s, transform .22s, background .22s;
 }
 #subscribe-page [data-plan-card]:hover {
-  border-color: #86d9b4;
+  border-color: var(--sp-plan-hover);
   transform: translateY(-3px);
   box-shadow: 0 12px 32px -8px rgba(5, 150, 105, .18);
 }
@@ -374,7 +511,7 @@
 }
 #subscribe-page [data-plan-card].is-selected {
   border-color: var(--sp-green);
-  background: linear-gradient(180deg, #f7fffb 0%, #fff 55%);
+  background: var(--sp-plan-sel);
   box-shadow: 0 0 0 4px rgba(5, 150, 105, .10), 0 16px 36px -10px rgba(5, 150, 105, .28);
 }
 #subscribe-page .sp-plan-top {
@@ -401,8 +538,8 @@
   text-transform: uppercase;
 }
 #subscribe-page .sp-plan-tag--save {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--sp-save-bg);
+  color: var(--sp-save-fg);
 }
 #subscribe-page .sp-plan-name {
   font-size: 21px;
@@ -425,8 +562,8 @@
   flex-shrink: 0;
   margin: 0;
   border-radius: 50%;
-  border: 2px solid #cbd5e1;
-  background: #fff;
+  border: 2px solid var(--sp-radio-line);
+  background: var(--sp-surface);
   cursor: pointer;
   position: relative;
   transition: border-color .18s, background .18s, transform .18s;
@@ -464,7 +601,7 @@
 }
 #subscribe-page .sp-plan-price del {
   font-size: 15px;
-  color: #94a3b8;
+  color: var(--sp-faint);
 }
 #subscribe-page .sp-plan-price span {
   font-size: 12.5px;
@@ -484,7 +621,7 @@
   gap: 10px;
   font-size: 13px;
   line-height: 1.45;
-  color: #475569;
+  color: var(--sp-sub);
 }
 #subscribe-page .sp-plan-features li span {
   display: grid;
@@ -492,11 +629,12 @@
   width: 20px; height: 20px;
   flex: 0 0 20px;
   border-radius: 7px;
-  background: #dcfce7;
+  background: var(--sp-check-bg);
   color: var(--sp-green);
   font-size: 11px;
   font-weight: 900;
 }
+:root[data-theme="dark"] #subscribe-page .sp-plan-features li span { color: #6ee7b7; }
 
 /* ---------- Continue strip ---------- */
 #subscribe-page .sp-continue {
@@ -507,7 +645,7 @@
   margin-top: 22px;
   padding: 18px 20px;
   border-radius: 18px;
-  background: linear-gradient(90deg, #f8fbf9, #f0fdf4);
+  background: var(--sp-continue-bg);
   border: 1px solid var(--sp-green-line);
 }
 #subscribe-page .sp-continue small {
@@ -563,7 +701,7 @@
   padding: 13px 18px;
   border: 1px solid var(--sp-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--sp-surface);
   color: var(--sp-text);
   font-family: inherit;
   font-size: 13px;
@@ -572,8 +710,8 @@
   transition: background .15s, border-color .15s, color .15s;
 }
 #subscribe-page .sp-secondary-btn:hover {
-  background: #f6faf7;
-  border-color: #bfe5cf;
+  background: var(--sp-hover);
+  border-color: var(--sp-green-line);
   color: var(--sp-green-dark);
 }
 #subscribe-page .sp-secondary-btn--block {
@@ -599,7 +737,7 @@
   margin-bottom: 14px;
   border: 1px solid var(--sp-line);
   border-radius: 16px;
-  background: #fcfdfc;
+  background: var(--sp-momo-bg);
   position: relative;
   overflow: hidden;
   transition: box-shadow .18s, border-color .18s;
@@ -609,11 +747,11 @@
 }
 #subscribe-page .mp-momo-option[data-network="telecel"] {
   border-left: 4px solid var(--sp-telecel);
-  background: linear-gradient(90deg, rgba(230, 0, 0, .035), #fcfdfc 40%);
+  background: linear-gradient(90deg, rgba(230, 0, 0, .06), var(--sp-momo-bg) 40%);
 }
 #subscribe-page .mp-momo-option[data-network="mtn"] {
   border-left: 4px solid var(--sp-mtn);
-  background: linear-gradient(90deg, rgba(255, 204, 0, .09), #fcfdfc 40%);
+  background: linear-gradient(90deg, rgba(255, 204, 0, .12), var(--sp-momo-bg) 40%);
 }
 #subscribe-page .sp-momo-network {
   display: flex;
@@ -633,7 +771,8 @@
   box-shadow: 0 0 0 3px rgba(0, 0, 0, .06);
 }
 #subscribe-page .mp-momo-option[data-network="telecel"] .sp-momo-network { color: var(--sp-telecel); }
-#subscribe-page .mp-momo-option[data-network="mtn"]     .sp-momo-network { color: #b45309; }
+#subscribe-page .mp-momo-option[data-network="mtn"]     .sp-momo-network { color: var(--sp-amber-dark); }
+:root[data-theme="dark"] #subscribe-page .mp-momo-option[data-network="telecel"] .sp-momo-network { color: #f87171; }
 #subscribe-page .sp-momo-number-row {
   display: flex;
   align-items: center;
@@ -655,9 +794,9 @@
 #subscribe-page .mp-copy-btn {
   flex-shrink: 0;
   padding: 10px 14px;
-  border: 1px solid #cfe7da;
+  border: 1px solid var(--sp-copy-line);
   border-radius: 10px;
-  background: #eff9f3;
+  background: var(--sp-copy-bg);
   color: var(--sp-green-dark);
   font-family: inherit;
   font-size: 12px;
@@ -666,7 +805,7 @@
   white-space: nowrap;
   transition: background .15s, transform .15s;
 }
-#subscribe-page .mp-copy-btn:hover { background: #dff3e7; }
+#subscribe-page .mp-copy-btn:hover { background: var(--sp-copy-hover); }
 #subscribe-page .mp-copy-btn:active { transform: scale(.96); }
 
 /* Instructions */
@@ -675,7 +814,7 @@
   padding: 18px;
   border: 1px dashed var(--sp-line);
   border-radius: 16px;
-  background: #f8faf9;
+  background: var(--sp-instr-bg);
 }
 #subscribe-page .sp-instructions h3 {
   margin-bottom: 14px;
@@ -696,7 +835,7 @@
   counter-increment: sp;
   display: flex;
   gap: 11px;
-  color: #586a60;
+  color: var(--sp-instr-text);
   font-size: 12.5px;
   line-height: 1.5;
 }
@@ -707,7 +846,7 @@
   width: 22px; height: 22px;
   flex: 0 0 22px;
   border-radius: 50%;
-  background: #d1fae5;
+  background: var(--sp-green-tint);
   color: var(--sp-green-dark);
   font-size: 11px;
   font-weight: 900;
@@ -716,7 +855,7 @@
 /* ---------- Reference form (violet accent) ---------- */
 #subscribe-page #payment-form-section {
   border-color: var(--sp-violet-line);
-  background: linear-gradient(180deg, #faf5ff 0%, #fff 40%);
+  background: var(--sp-form-bg);
 }
 #subscribe-page #payment-form-section .sp-icon {
   background: var(--sp-violet-soft);
@@ -725,7 +864,7 @@
   margin-bottom: 6px;
   padding: 18px 20px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  background: var(--sp-amount-bg);
   border: 1px solid var(--sp-violet-line);
 }
 #subscribe-page .sp-amount-box small {
@@ -749,7 +888,7 @@
   margin-top: 4px;
   font-size: 12.5px;
   font-weight: 700;
-  color: #6d28d9;
+  color: var(--sp-violet-text);
 }
 
 #subscribe-page .sp-field {
@@ -766,9 +905,9 @@
   display: block;
   width: 100%;
   padding: 15px 16px 15px 44px;
-  border: 1.5px solid #d5d9e2;
+  border: 1.5px solid var(--sp-input-line);
   border-radius: 13px;
-  background: #fff;
+  background-color: var(--sp-input-bg);
   color: var(--sp-text);
   font-family: inherit;
   font-size: 15px;
@@ -783,13 +922,20 @@
   border-color: var(--sp-violet);
   box-shadow: 0 0 0 4px rgba(124, 58, 237, .18);
 }
-#subscribe-page .sp-field input::placeholder { color: #94a3b8; }
+#subscribe-page .sp-field input::placeholder { color: var(--sp-faint); }
+/* Base forces dark input colours in dark mode; keep the violet key icon */
+:root[data-theme="dark"] #subscribe-page .sp-field input {
+  background-color: var(--sp-input-bg);
+  color: var(--sp-text);
+  border-color: var(--sp-input-line);
+}
 #subscribe-page .sp-hint {
   margin-top: 9px;
   color: var(--sp-muted);
   font-size: 11.5px;
   line-height: 1.6;
 }
+#subscribe-page .sp-hint--top { margin-top: 16px; }
 #subscribe-page .sp-notify { margin-top: 20px; }
 
 /* ---------- Awaiting verification (amber, pulsing) ---------- */
@@ -798,7 +944,7 @@
   padding: 26px;
   border: 1px solid var(--sp-amber-line);
   border-radius: 22px;
-  background: linear-gradient(180deg, #fffbeb 0%, #fff 45%);
+  background: var(--sp-await-bg);
   box-shadow: 0 6px 20px -10px rgba(245, 158, 11, .35);
 }
 #subscribe-page .sp-awaiting-heading {
@@ -837,7 +983,7 @@
 #subscribe-page .sp-awaiting-copy {
   font-size: 13px;
   line-height: 1.7;
-  color: #65736b;
+  color: var(--sp-await-copy);
 }
 #subscribe-page .sp-awaiting-details {
   display: grid;
@@ -848,9 +994,9 @@
 #subscribe-page .sp-awaiting-detail {
   min-width: 0;
   padding: 14px;
-  border: 1px solid #fde68a;
+  border: 1px solid var(--sp-await-line2);
   border-radius: 13px;
-  background: #fff;
+  background: var(--sp-surface);
 }
 #subscribe-page .sp-awaiting-detail small {
   display: block;
@@ -893,15 +1039,15 @@
   padding: 16px 18px;
   border: 1px solid var(--sp-line);
   border-radius: 14px;
-  background: #fbfdfc;
+  background: var(--sp-tile-bg);
   color: var(--sp-green-dark);
   font-size: 13px;
   font-weight: 800;
   transition: background .18s, border-color .18s, transform .18s;
 }
 #subscribe-page .sp-link-tile:hover {
-  background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
-  border-color: #6ee7b7;
+  background: var(--sp-tile-hover);
+  border-color: var(--sp-ok-line);
   transform: translateX(4px);
 }
 
@@ -912,7 +1058,7 @@
   border: 1px solid var(--sp-line);
   border-left: 4px solid #94a3b8;
   border-radius: 16px;
-  background: #f8fafc;
+  background: var(--sp-policy-bg);
 }
 #subscribe-page .sp-policy h3 {
   margin-bottom: 8px;
@@ -980,52 +1126,6 @@
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
   }
-}
-
-/* ---------- Dark mode passthrough ---------- */
-:root[data-theme="dark"] #subscribe-page {
-  --sp-text: #cbd5e1;
-  --sp-muted: #94a3b8;
-  --sp-line: #1e293b;
-  --sp-ink: #f1f5f9;
-}
-:root[data-theme="dark"] #subscribe-page .sp-card,
-:root[data-theme="dark"] #subscribe-page [data-plan-card],
-:root[data-theme="dark"] #subscribe-page .sp-awaiting-detail,
-:root[data-theme="dark"] #subscribe-page .mp-momo-option,
-:root[data-theme="dark"] #subscribe-page .sp-link-tile,
-:root[data-theme="dark"] #subscribe-page .sp-field input {
-  background: #111c2e;
-  color: #cbd5e1;
-  border-color: #334155;
-}
-:root[data-theme="dark"] #subscribe-page .sp-field input:focus { border-color: #8b5cf6; }
-:root[data-theme="dark"] #subscribe-page .sp-instructions,
-:root[data-theme="dark"] #subscribe-page .sp-policy,
-:root[data-theme="dark"] #subscribe-page .sp-continue {
-  background: #0f1a2b;
-  border-color: #1e293b;
-}
-:root[data-theme="dark"] #subscribe-page .sp-plan-features li { color: #cbd5e1; }
-:root[data-theme="dark"] #subscribe-page .sp-plan-features li span {
-  background: #064e3b;
-  color: #6ee7b7;
-}
-:root[data-theme="dark"] #subscribe-page .sp-status.success {
-  background: linear-gradient(135deg, #06281d, #064e3b);
-  border-color: #047857;
-}
-:root[data-theme="dark"] #subscribe-page .sp-status.warning {
-  background: linear-gradient(135deg, #3f2a0a, #1e1409);
-  border-color: #92400e;
-}
-:root[data-theme="dark"] #subscribe-page .sp-status.info {
-  background: linear-gradient(135deg, #0c2547, #0b1a33);
-  border-color: #1e40af;
-}
-:root[data-theme="dark"] #subscribe-page #payment-form-section {
-  background: linear-gradient(180deg, #1e1638 0%, #111c2e 40%);
-  border-color: #4c1d95;
 }
 </style>
 
@@ -1340,7 +1440,7 @@
                     </button>
                 </div>
 
-                <p class="sp-hint" style="margin-top:16px;">
+                <p class="sp-hint sp-hint--top">
                     Your subscription will only become active after payment
                     verification by the administrator.
                 </p>

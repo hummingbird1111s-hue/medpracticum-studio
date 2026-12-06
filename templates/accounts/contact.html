@@ -3,7 +3,204 @@
 
 {% block content %}
 <style>
-  /* WhatsApp brand green — class survives any Tailwind build */
+  /* ============================================================
+     CONTACT PROVIDERS — scoped to .ct. Every colour comes from
+     --ct-* tokens (light defaults, then dark and high-contrast).
+     ============================================================ */
+  .ct {
+    --ct-surface: #ffffff;
+    --ct-border: #e5e7eb;
+    --ct-shadow: 0 1px 3px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .06);
+    --ct-title: #111827;
+    --ct-text: #374151;
+    --ct-muted: #4b5563;
+    --ct-accent: #047857;
+    --ct-accent-hover: #064e3b;
+    --ct-avatar-bg: #ecfdf5;
+    --ct-avatar-text: #047857;
+    --ct-avatar-border: #a7f3d0;
+    --ct-note-bg: #f9fafb;
+    --ct-note-border: #e5e7eb;
+    --ct-focus: #10b981;
+  }
+
+  html[data-theme="dark"] .ct {
+    --ct-surface: #161d27;
+    --ct-border: #2b3645;
+    --ct-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+    --ct-title: #f3f4f6;
+    --ct-text: #d1d5db;
+    --ct-muted: #9ca3af;
+    --ct-accent: #34d399;
+    --ct-accent-hover: #6ee7b7;
+    --ct-avatar-bg: #10291f;
+    --ct-avatar-text: #6ee7b7;
+    --ct-avatar-border: #1f4a39;
+    --ct-note-bg: #1b2430;
+    --ct-note-border: #2b3645;
+    --ct-focus: #34d399;
+  }
+
+  html[data-contrast="high"] .ct {
+    --ct-border: #000000;
+    --ct-title: #000000;
+    --ct-text: #000000;
+    --ct-muted: #1f2937;
+    --ct-accent: #004d36;
+    --ct-accent-hover: #00331f;
+    --ct-avatar-text: #004d36;
+    --ct-avatar-border: #004d36;
+    --ct-note-border: #000000;
+  }
+  html[data-theme="dark"][data-contrast="high"] .ct {
+    --ct-surface: #000000;
+    --ct-border: #ffffff;
+    --ct-title: #ffffff;
+    --ct-text: #ffffff;
+    --ct-muted: #e5e7eb;
+    --ct-accent: #6ee7b7;
+    --ct-accent-hover: #bbf7d0;
+    --ct-avatar-bg: #000000;
+    --ct-avatar-text: #6ee7b7;
+    --ct-avatar-border: #6ee7b7;
+    --ct-note-bg: #000000;
+    --ct-note-border: #ffffff;
+  }
+
+  .ct {
+    max-width: 42rem;
+    margin: 0 auto;
+    color: var(--ct-text);
+  }
+
+  .ct-back-wrap { margin-bottom: 16px; }
+
+  .ct-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ct-accent);
+    cursor: pointer;
+    transition: color .15s;
+  }
+  .ct-back:hover { color: var(--ct-accent-hover); }
+  .ct-back:focus-visible {
+    outline: 2px solid var(--ct-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .ct-back svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ct-head {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .ct-head h1 {
+    margin: 0 0 4px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ct-title);
+  }
+  .ct-head p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ct-muted);
+  }
+
+  .ct-card {
+    background: var(--ct-surface);
+    border: 1px solid var(--ct-border);
+    border-radius: 1rem;
+    box-shadow: var(--ct-shadow);
+    padding: 1.5rem;
+    margin-bottom: 16px;
+  }
+
+  .ct-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .ct-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--ct-avatar-bg);
+    color: var(--ct-avatar-text);
+    border: 1px solid var(--ct-avatar-border);
+    font-weight: 700;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .ct-body { flex: 1; min-width: 0; }
+
+  .ct-name {
+    font-weight: 700;
+    color: var(--ct-title);
+  }
+
+  .ct-role {
+    margin-bottom: 4px;
+    font-size: 14px;
+    color: var(--ct-muted);
+  }
+
+  /* .mono keeps the number monospace under any Settings font */
+  .ct-phone {
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: var(--ct-title);
+  }
+
+  .ct-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ct-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .15s;
+  }
+  .ct-btn:focus-visible {
+    outline: 2px solid var(--ct-focus);
+    outline-offset: 2px;
+  }
+
+  /* Call stays fixed green in every theme */
+  .ct-call { background: #059669; color: #fff; }
+  .ct-call:hover { background: #047857; }
+
+  /* WhatsApp brand green — fixed in every theme */
   .mp-wa-btn {
     background-color: #25D366 !important;
     color: #ffffff !important;
@@ -11,46 +208,69 @@
   }
   .mp-wa-btn:hover { background-color: #1ebe5d !important; }
   .mp-wa-btn:active { background-color: #189f4f !important; }
+
+  .ct-hours {
+    margin-top: 24px;
+    padding: 20px;
+    background: var(--ct-note-bg);
+    border: 1px solid var(--ct-note-border);
+    border-radius: 1rem;
+    font-size: 14px;
+    color: var(--ct-text);
+  }
+  .ct-hours-title {
+    margin: 0 0 8px;
+    font-weight: 600;
+    color: var(--ct-title);
+  }
+  .ct-hours-text {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ct-muted);
+  }
+
+  @media (min-width: 640px) {
+    .ct-actions { flex-direction: row; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ct-back, .ct-btn { transition: none; }
+  }
 </style>
 
-<div class="max-w-2xl mx-auto">
+<div class="ct">
 
-  <div class="mb-4">
-    <button type="button" id="mp-contact-back"
-            class="inline-flex items-center gap-2 text-sm text-emerald-700 hover:text-emerald-900 font-medium transition-colors">
-      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;">
+  <div class="ct-back-wrap">
+    <button type="button" id="mp-contact-back" class="ct-back">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M19 12H5M12 19l-7-7 7-7"/>
       </svg>
       Go back
     </button>
   </div>
 
-  <div class="text-center mb-8">
-    <h1 class="text-2xl font-bold mb-1">Contact a provider</h1>
-    <p class="text-sm text-gray-600">
+  <div class="ct-head">
+    <h1>Contact a provider</h1>
+    <p>
       Reach out to one of our support consultants for help with your account,
       password reset, or technical issues.
     </p>
   </div>
 
-  <div class="bg-white rounded-2xl shadow p-6 mb-4">
-    <div class="flex items-start gap-4">
-      <div style="width:56px;height:56px;border-radius:50%;background:#ecfdf5;
-                  color:#047857;font-weight:700;font-size:20px;display:flex;
-                  align-items:center;justify-content:center;flex-shrink:0;
-                  border:1px solid #a7f3d0;">C1</div>
-      <div class="min-w-0 flex-1">
-        <div class="font-bold text-gray-900">Support Consultant 1</div>
-        <div class="text-sm text-gray-600 mb-1">MedPracticum Studio · Provider</div>
-        <div class="text-sm font-mono text-gray-800 mb-4">+233 533 052 562</div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <a href="tel:+233533052562"
-             class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm transition-colors">
+  <div class="ct-card">
+    <div class="ct-row">
+      <div class="ct-avatar">C1</div>
+      <div class="ct-body">
+        <div class="ct-name">Support Consultant 1</div>
+        <div class="ct-role">MedPracticum Studio · Provider</div>
+        <div class="ct-phone mono">+233 533 052 562</div>
+        <div class="ct-actions">
+          <a href="tel:+233533052562" class="ct-btn ct-call">
             📞 Call
           </a>
           <a href="https://wa.me/233533052562?text=Hi%2C%20I%20need%20help%20with%20my%20MedPracticum%20account."
              target="_blank" rel="noopener"
-             class="mp-wa-btn flex items-center justify-center gap-2 font-semibold rounded-lg px-4 py-2 text-sm transition-colors">
+             class="mp-wa-btn ct-btn">
             💬 WhatsApp
           </a>
         </div>
@@ -58,24 +278,20 @@
     </div>
   </div>
 
-  <div class="bg-white rounded-2xl shadow p-6 mb-4">
-    <div class="flex items-start gap-4">
-      <div style="width:56px;height:56px;border-radius:50%;background:#ecfdf5;
-                  color:#047857;font-weight:700;font-size:20px;display:flex;
-                  align-items:center;justify-content:center;flex-shrink:0;
-                  border:1px solid #a7f3d0;">C2</div>
-      <div class="min-w-0 flex-1">
-        <div class="font-bold text-gray-900">Support Consultant 2</div>
-        <div class="text-sm text-gray-600 mb-1">MedPracticum Studio · Provider</div>
-        <div class="text-sm font-mono text-gray-800 mb-4">+233 55 602 5786</div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <a href="tel:+233556025786"
-             class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg px-4 py-2 text-sm transition-colors">
+  <div class="ct-card">
+    <div class="ct-row">
+      <div class="ct-avatar">C2</div>
+      <div class="ct-body">
+        <div class="ct-name">Support Consultant 2</div>
+        <div class="ct-role">MedPracticum Studio · Provider</div>
+        <div class="ct-phone mono">+233 55 602 5786</div>
+        <div class="ct-actions">
+          <a href="tel:+233556025786" class="ct-btn ct-call">
             📞 Call
           </a>
           <a href="https://wa.me/233556025786?text=Hi%2C%20I%20need%20help%20with%20my%20MedPracticum%20account."
              target="_blank" rel="noopener"
-             class="mp-wa-btn flex items-center justify-center gap-2 font-semibold rounded-lg px-4 py-2 text-sm transition-colors">
+             class="mp-wa-btn ct-btn">
             💬 WhatsApp
           </a>
         </div>
@@ -83,9 +299,9 @@
     </div>
   </div>
 
-  <div class="bg-gray-50 rounded-2xl border border-gray-200 p-5 mt-6 text-sm text-gray-700">
-    <p class="mb-2 font-semibold">Hours of availability</p>
-    <p class="text-xs text-gray-600">
+  <div class="ct-hours">
+    <p class="ct-hours-title">Hours of availability</p>
+    <p class="ct-hours-text">
       Monday–Friday, 9:00 AM – 5:00 PM (GMT). WhatsApp messages answered
       outside these hours when possible.
     </p>

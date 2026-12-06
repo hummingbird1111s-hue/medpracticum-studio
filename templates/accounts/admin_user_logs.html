@@ -4,88 +4,290 @@
 
 {% block content %}
 <style>
-  .admin-wrap    { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+  /* ============================================================
+     USER ACTIVITY LOGS — scoped to .admin-wrap. Every colour comes
+     from --ul-* tokens (light defaults, then dark and high-contrast
+     sets). Blue action buttons stay fixed in every theme.
+     ============================================================ */
+  .admin-wrap {
+    --ul-text: #1f2937;
+    --ul-heading: #111827;
+    --ul-muted: #6b7280;
+    --ul-faint: #9ca3af;
+    --ul-surface: #ffffff;
+    --ul-surface-alt: #f8f9fa;
+    --ul-head-bg: #f5f7fa;
+    --ul-head-text: #4a5568;
+    --ul-row-hover: #fafbfc;
+    --ul-border: #e5e7eb;
+    --ul-border-soft: #eef0f3;
+    --ul-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+
+    --ul-back-bg: #eef2ff;
+    --ul-back-bg-hover: #e0e7ff;
+    --ul-back-text: #3730a3;
+
+    --ul-input-bg: #ffffff;
+    --ul-input-text: #111827;
+    --ul-input-border: #d1d5db;
+    --ul-focus: #2563eb;
+    --ul-focus-ring: rgba(37, 99, 235, .15);
+
+    --ul-mono: #6b7280;
+
+    --ul-scroll-thumb: #d1d5db;
+    --ul-scroll-thumb-hover: #9ca3af;
+    --ul-scroll-track: #f3f4f6;
+
+    --ul-login-bg: #dcfce7;   --ul-login-text: #166534;
+    --ul-logout-bg: #e0e7ff;  --ul-logout-text: #3730a3;
+    --ul-failed-bg: #fee2e2;  --ul-failed-text: #991b1b;
+    --ul-badge-bg: #f3f4f6;   --ul-badge-text: #374151;
+
+    --ul-page-bg: #ffffff;
+    --ul-page-hover: #f3f4f6;
+    --ul-page-text: #374151;
+    --ul-page-border: #d1d5db;
+  }
+
+  html[data-theme="dark"] .admin-wrap {
+    --ul-text: #e5e7eb;
+    --ul-heading: #f3f4f6;
+    --ul-muted: #9ca3af;
+    --ul-faint: #8b95a5;
+    --ul-surface: #161d27;
+    --ul-surface-alt: #1b2430;
+    --ul-head-bg: #1b2430;
+    --ul-head-text: #94a3b8;
+    --ul-row-hover: #19262a;
+    --ul-border: #2b3645;
+    --ul-border-soft: #232d3a;
+    --ul-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+
+    --ul-back-bg: #232a4d;
+    --ul-back-bg-hover: #2c3563;
+    --ul-back-text: #c7d2fe;
+
+    --ul-input-bg: #0f151d;
+    --ul-input-text: #f3f4f6;
+    --ul-input-border: #3a4657;
+    --ul-focus: #60a5fa;
+    --ul-focus-ring: rgba(96, 165, 250, .25);
+
+    --ul-mono: #94a3b8;
+
+    --ul-scroll-thumb: #3a4657;
+    --ul-scroll-thumb-hover: #4b5a6e;
+    --ul-scroll-track: #1b2430;
+
+    --ul-login-bg: #12351f;   --ul-login-text: #86efac;
+    --ul-logout-bg: #232a4d;  --ul-logout-text: #c7d2fe;
+    --ul-failed-bg: #3b1518;  --ul-failed-text: #fecaca;
+    --ul-badge-bg: #252d39;   --ul-badge-text: #d1d5db;
+
+    --ul-page-bg: #1b2430;
+    --ul-page-hover: #232e3d;
+    --ul-page-text: #e5e7eb;
+    --ul-page-border: #3a4657;
+  }
+
+  html[data-contrast="high"] .admin-wrap {
+    --ul-text: #000000;
+    --ul-heading: #000000;
+    --ul-muted: #1f2937;
+    --ul-faint: #374151;
+    --ul-head-text: #000000;
+    --ul-border: #000000;
+    --ul-border-soft: #4b5563;
+    --ul-back-text: #1e1b6b;
+    --ul-input-border: #000000;
+    --ul-mono: #111827;
+    --ul-login-text: #003d17;
+    --ul-logout-text: #1e1b6b;
+    --ul-failed-text: #7f0000;
+    --ul-badge-text: #000000;
+    --ul-page-text: #000000;
+    --ul-page-border: #000000;
+  }
+  html[data-theme="dark"][data-contrast="high"] .admin-wrap {
+    --ul-text: #ffffff;
+    --ul-heading: #ffffff;
+    --ul-muted: #e5e7eb;
+    --ul-faint: #d1d5db;
+    --ul-surface: #000000;
+    --ul-surface-alt: #000000;
+    --ul-head-bg: #000000;
+    --ul-head-text: #ffffff;
+    --ul-row-hover: #0f1a14;
+    --ul-border: #ffffff;
+    --ul-border-soft: #6b7280;
+    --ul-back-bg: #000000;
+    --ul-back-text: #c7d2fe;
+    --ul-input-bg: #000000;
+    --ul-input-text: #ffffff;
+    --ul-input-border: #ffffff;
+    --ul-mono: #e5e7eb;
+    --ul-scroll-thumb: #ffffff;
+    --ul-scroll-track: #000000;
+    --ul-login-bg: #000000;   --ul-login-text: #bbf7d0;
+    --ul-logout-bg: #000000;  --ul-logout-text: #c7d2fe;
+    --ul-failed-bg: #000000;  --ul-failed-text: #ff8a8a;
+    --ul-badge-bg: #000000;   --ul-badge-text: #ffffff;
+    --ul-page-bg: #000000;
+    --ul-page-text: #ffffff;
+    --ul-page-border: #ffffff;
+  }
+
+  .admin-wrap    { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; color: var(--ul-text); }
   .admin-header  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
-  .admin-header h1 { margin: 0; font-size: 1.5rem; color: #111827; }
-  .admin-back    { display: inline-block; padding: 0.5rem 1rem; border-radius: 6px; background: #eef2ff; color: #3730a3; text-decoration: none; font-size: 0.88rem; font-weight: 600; }
-  .admin-back:hover { background: #e0e7ff; }
-  .filter-bar    { background: #f8f9fa; border: 1px solid #e5e7eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
-  .filter-bar input, .filter-bar select { padding: 0.5rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; background: #fff; }
+  .admin-header h1 { margin: 0; font-size: 1.5rem; color: var(--ul-heading); }
+
+  .admin-back {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background: var(--ul-back-bg);
+    color: var(--ul-back-text);
+    border: 1px solid transparent;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .admin-back:hover { background: var(--ul-back-bg-hover); }
+
+  /* ---------- Filter bar ---------- */
+  .filter-bar {
+    background: var(--ul-surface-alt);
+    border: 1px solid var(--ul-border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* Higher specificity + !important so base.html's forced dark
+     input colours don't fight the page tokens. */
+  .admin-wrap .filter-bar input,
+  .admin-wrap .filter-bar select {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--ul-input-border) !important;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    background: var(--ul-input-bg) !important;
+    color: var(--ul-input-text) !important;
+  }
+  .admin-wrap .filter-bar input::placeholder {
+    color: var(--ul-faint) !important;
+    opacity: 1;
+  }
+  .admin-wrap .filter-bar input:focus,
+  .admin-wrap .filter-bar select:focus {
+    outline: none;
+    border-color: var(--ul-focus) !important;
+    box-shadow: 0 0 0 3px var(--ul-focus-ring);
+  }
   .filter-bar input[type=text] { min-width: 240px; flex: 1; max-width: 380px; }
-  .filter-bar button { padding: 0.5rem 1.25rem; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; }
+
+  /* Fixed colours in every theme */
+  .filter-bar button {
+    padding: 0.5rem 1.25rem;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
   .filter-bar button:hover { background: #1e40af; }
-  .filter-bar .clear { background: #6b7280; color: #fff; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-size: 0.85rem; }
+  .filter-bar .clear {
+    background: #6b7280;
+    color: #fff;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.85rem;
+  }
   .filter-bar .clear:hover { background: #4b5563; }
-  .count-note    { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.75rem; }
+
+  .admin-back:focus-visible,
+  .filter-bar button:focus-visible,
+  .filter-bar .clear:focus-visible,
+  .pagination a:focus-visible {
+    outline: 2px solid var(--ul-focus);
+    outline-offset: 2px;
+  }
+
+  .count-note { color: var(--ul-muted); font-size: 0.85rem; margin-bottom: 0.75rem; }
 
   /* ============================================================
      TABLE SCROLL CONTAINER
-     ------------------------------------------------------------
-     Same wrapper pattern as admin_all_users.html so the two admin
-     pages feel consistent. The table is wider than the viewport on
-     mobile (min-width: 900px, driven by the 60-char user-agent
-     column) and taller than 65vh on long pages. This wrapper gives
-     it its own two-axis scroll.
-
-     The header row sticks to the top of this box, so scrolling a
-     hundred log entries down still shows the "When / User / Action /
-     IP address / User agent" labels.
-
-     There is no checkbox column here, so no sticky-left cell.
+     Same wrapper pattern as admin_all_users.html. The table is
+     wider than the viewport on mobile (min-width: 900px, driven by
+     the 60-char user-agent column) and taller than 65vh on long
+     pages, so this wrapper gives it its own two-axis scroll. The
+     header row sticks to the top of this box.
      ============================================================ */
   .table-wrapper {
     overflow: auto;
     max-height: 65vh;
     min-height: 200px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--ul-border);
     border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    background: var(--ul-surface);
+    box-shadow: var(--ul-shadow);
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
-    scrollbar-color: #d1d5db #f3f4f6;
+    scrollbar-color: var(--ul-scroll-thumb) var(--ul-scroll-track);
     position: relative;
     isolation: isolate;
   }
   .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
-  .table-wrapper::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
-  .table-wrapper::-webkit-scrollbar-track { background: #f3f4f6; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: var(--ul-scroll-thumb); border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: var(--ul-scroll-thumb-hover); }
+  .table-wrapper::-webkit-scrollbar-track { background: var(--ul-scroll-track); }
 
   .admin-table {
     width: 100%;
     min-width: 900px;
     border-collapse: separate;     /* required for reliable sticky headers */
     border-spacing: 0;
-    background: #fff;
+    background: var(--ul-surface);
   }
   .admin-table th,
   .admin-table td {
     padding: 0.75rem 1rem;
     text-align: left;
-    border-bottom: 1px solid #eef0f3;
+    border-bottom: 1px solid var(--ul-border-soft);
     font-size: 0.9rem;
     vertical-align: top;
+    color: var(--ul-text);
   }
   .admin-table tbody tr:last-child td { border-bottom: none; }
+  .admin-table td strong { color: var(--ul-heading); }
 
   /* ---- Sticky header row ---- */
   .admin-table thead th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #f5f7fa;
+    background: var(--ul-head-bg);
     font-weight: 600;
-    color: #4a5568;
+    color: var(--ul-head-text);
     font-size: 0.78rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--ul-border);
     white-space: nowrap;
   }
 
   /* ---- Hover state must repaint over the sticky header background ---- */
-  .admin-table tr:hover td { background: #fafbfc; }
+  .admin-table tr:hover td { background: var(--ul-row-hover); }
 
   /* ---- User-agent cell: UA strings have no spaces, so without
          break-word the column would stretch to 300+px just for one row. ---- */
@@ -95,15 +297,49 @@
     overflow-wrap: anywhere;
   }
 
-  .badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
-  .badge-login   { background: #dcfce7; color: #166534; }
-  .badge-logout  { background: #e0e7ff; color: #3730a3; }
-  .badge-failed  { background: #fee2e2; color: #991b1b; }
-  .mono { font-family: ui-monospace, 'Courier New', monospace; font-size: 0.82rem; color: #6b7280; }
-  .empty { padding: 3rem 1rem; text-align: center; color: #9ca3af; background: #fff; border-radius: 8px; border: 1px dashed #d1d5db; }
+  .admin-table td.nowrap { white-space: nowrap; }
+
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--ul-badge-bg);
+    color: var(--ul-badge-text);
+  }
+  .badge-login   { background: var(--ul-login-bg);  color: var(--ul-login-text); }
+  .badge-logout  { background: var(--ul-logout-bg); color: var(--ul-logout-text); }
+  .badge-failed  { background: var(--ul-failed-bg); color: var(--ul-failed-text); }
+
+  /* base.html forces the Settings font on everything except .mono */
+  .mono {
+    font-family: ui-monospace, 'Courier New', monospace;
+    font-size: 0.82rem;
+    color: var(--ul-mono);
+  }
+
+  .empty {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--ul-faint);
+    background: var(--ul-surface);
+    border-radius: 8px;
+    border: 1px dashed var(--ul-input-border);
+  }
+
   .pagination { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 1.5rem; font-size: 0.9rem; }
-  .pagination a, .pagination span { padding: 0.4rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; color: #374151; background: #fff; }
-  .pagination a:hover { background: #f3f4f6; }
+  .pagination a,
+  .pagination span {
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--ul-page-border);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--ul-page-text);
+    background: var(--ul-page-bg);
+  }
+  .pagination a:hover { background: var(--ul-page-hover); }
   .pagination .current { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
 
   @media (max-width: 767px) {
@@ -151,7 +387,7 @@
         <tbody>
           {% for log in logs %}
             <tr>
-              <td class="mono" style="white-space: nowrap;">{{ log.created_at|date:"d M Y, H:i" }}</td>
+              <td class="mono nowrap">{{ log.created_at|date:"d M Y, H:i" }}</td>
               <td>
                 {% if log.user %}
                   <strong>{{ log.user.username }}</strong>
@@ -166,7 +402,7 @@
                 {% elif log.action == 'failed_login' %}<span class="badge badge-failed">Failed login</span>
                 {% else %}<span class="badge">{{ log.action }}</span>{% endif %}
               </td>
-              <td class="mono" style="white-space: nowrap;">{{ log.ip_address|default:"—" }}</td>
+              <td class="mono nowrap">{{ log.ip_address|default:"—" }}</td>
               <td class="mono ua-cell">{{ log.user_agent|truncatechars:60|default:"—" }}</td>
             </tr>
           {% endfor %}

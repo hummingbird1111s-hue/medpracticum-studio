@@ -1,13 +1,192 @@
-
 {% extends 'base.html' %}
 {% block title %}Admin Ambassadors · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
+  /* ============================================================
+     ADMIN AMBASSADORS — scoped to .adm-wrap and the payout modal.
+     Every colour comes from --am-* tokens (light defaults here,
+     dark and high-contrast sets below). The modal sits outside
+     .adm-wrap, so the tokens are defined on both.
+     ============================================================ */
+  .adm-wrap,
+  .modal-backdrop {
+    --am-text: #1f2937;
+    --am-heading: #111827;
+    --am-muted: #6b7280;
+    --am-faint: #9ca3af;
+    --am-label: #374151;
+    --am-surface: #ffffff;
+    --am-surface-alt: #f8fafc;
+    --am-expand-bg: #fafcfb;
+    --am-expand-open: #f0fdf4;
+    --am-row-hover: #f8fffb;
+    --am-border: #e5e7eb;
+    --am-border-soft: #f1f5f9;
+    --am-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+    --am-th-text: #64748b;
+    --am-mono-text: #64748b;
+
+    --am-accent: #047857;
+    --am-accent-soft: #ecfdf5;
+    --am-accent-soft-hover: #d1fae5;
+    --am-accent-border: #d1fae5;
+    --am-focus-ring: rgba(5, 150, 105, .12);
+
+    --am-dept-bg: #eef2ff;
+    --am-dept-text: #4338ca;
+    --am-lvl-bg: #fef3c7;
+    --am-lvl-text: #92400e;
+
+    --am-warn: #b45309;
+    --am-danger: #dc2626;
+
+    --am-badge-sub-bg: #dcfce7;
+    --am-badge-sub-text: #166534;
+    --am-badge-no-bg: #f3f4f6;
+    --am-badge-no-text: #6b7280;
+    --am-badge-paid-bg: #dbeafe;
+    --am-badge-paid-text: #1e40af;
+
+    --am-input-bg: #ffffff;
+    --am-input-text: #111827;
+    --am-input-border: #d1d5db;
+
+    --am-momo-bg: #ecfdf5;
+    --am-momo-border: #a7f3d0;
+    --am-momo-text: #065f46;
+    --am-momo-strong: #064e3b;
+
+    --am-sec-bg: #f3f4f6;
+    --am-sec-bg-hover: #e5e7eb;
+    --am-sec-text: #374151;
+
+    --am-overlay: rgba(15, 23, 42, .65);
+    --am-modal-shadow: 0 25px 80px rgba(0, 0, 0, .3);
+  }
+
+  /* ---------- Dark ---------- */
+  html[data-theme="dark"] .adm-wrap,
+  html[data-theme="dark"] .modal-backdrop {
+    --am-text: #e5e7eb;
+    --am-heading: #f3f4f6;
+    --am-muted: #9ca3af;
+    --am-faint: #8b95a5;
+    --am-label: #d1d5db;
+    --am-surface: #161d27;
+    --am-surface-alt: #1b2430;
+    --am-expand-bg: #121922;
+    --am-expand-open: #14241d;
+    --am-row-hover: #19262a;
+    --am-border: #2b3645;
+    --am-border-soft: #232d3a;
+    --am-shadow: 0 3px 12px rgba(0, 0, 0, .35);
+    --am-th-text: #94a3b8;
+    --am-mono-text: #94a3b8;
+
+    --am-accent: #34d399;
+    --am-accent-soft: #10291f;
+    --am-accent-soft-hover: #163a2c;
+    --am-accent-border: #1f4a39;
+    --am-focus-ring: rgba(52, 211, 153, .22);
+
+    --am-dept-bg: #262a4d;
+    --am-dept-text: #a5b4fc;
+    --am-lvl-bg: #3a2e10;
+    --am-lvl-text: #fcd34d;
+
+    --am-warn: #fbbf24;
+    --am-danger: #f87171;
+
+    --am-badge-sub-bg: #12351f;
+    --am-badge-sub-text: #86efac;
+    --am-badge-no-bg: #252d39;
+    --am-badge-no-text: #9ca3af;
+    --am-badge-paid-bg: #172a4d;
+    --am-badge-paid-text: #93c5fd;
+
+    --am-input-bg: #0f151d;
+    --am-input-text: #f3f4f6;
+    --am-input-border: #3a4657;
+
+    --am-momo-bg: #10291f;
+    --am-momo-border: #1f4a39;
+    --am-momo-text: #6ee7b7;
+    --am-momo-strong: #a7f3d0;
+
+    --am-sec-bg: #252d39;
+    --am-sec-bg-hover: #2f3a49;
+    --am-sec-text: #e5e7eb;
+
+    --am-overlay: rgba(0, 0, 0, .75);
+    --am-modal-shadow: 0 25px 80px rgba(0, 0, 0, .6);
+  }
+
+  /* ---------- High contrast (applies on top of light or dark) ---------- */
+  html[data-contrast="high"] .adm-wrap,
+  html[data-contrast="high"] .modal-backdrop {
+    --am-text: #000000;
+    --am-heading: #000000;
+    --am-muted: #1f2937;
+    --am-faint: #374151;
+    --am-label: #000000;
+    --am-border: #000000;
+    --am-border-soft: #4b5563;
+    --am-th-text: #000000;
+    --am-mono-text: #111827;
+    --am-accent: #004d36;
+    --am-accent-border: #004d36;
+    --am-warn: #7c2d00;
+    --am-danger: #9b0000;
+    --am-input-border: #000000;
+    --am-momo-border: #004d36;
+    --am-momo-text: #00331f;
+    --am-momo-strong: #00331f;
+    --am-badge-sub-text: #003d17;
+    --am-badge-no-text: #111827;
+    --am-badge-paid-text: #0a2a6b;
+    --am-dept-text: #1e1b6b;
+    --am-lvl-text: #5a2a00;
+  }
+  html[data-theme="dark"][data-contrast="high"] .adm-wrap,
+  html[data-theme="dark"][data-contrast="high"] .modal-backdrop {
+    --am-text: #ffffff;
+    --am-heading: #ffffff;
+    --am-muted: #e5e7eb;
+    --am-faint: #d1d5db;
+    --am-label: #ffffff;
+    --am-surface: #000000;
+    --am-surface-alt: #0a0a0a;
+    --am-expand-bg: #000000;
+    --am-expand-open: #0a1a12;
+    --am-row-hover: #0f1a14;
+    --am-border: #ffffff;
+    --am-border-soft: #6b7280;
+    --am-th-text: #ffffff;
+    --am-mono-text: #e5e7eb;
+    --am-accent: #6ee7b7;
+    --am-accent-border: #6ee7b7;
+    --am-warn: #ffd166;
+    --am-danger: #ff8a8a;
+    --am-input-bg: #000000;
+    --am-input-text: #ffffff;
+    --am-input-border: #ffffff;
+    --am-momo-bg: #000000;
+    --am-momo-border: #6ee7b7;
+    --am-momo-text: #bbf7d0;
+    --am-momo-strong: #ffffff;
+    --am-badge-sub-text: #bbf7d0;
+    --am-badge-no-text: #f3f4f6;
+    --am-badge-paid-text: #bfdbfe;
+    --am-dept-text: #c7d2fe;
+    --am-lvl-text: #fde68a;
+  }
+
+  /* ---------- Layout ---------- */
   .adm-wrap {
     max-width: 1400px;
     margin: 0 auto;
-    color: #1f2937;
+    color: var(--am-text);
   }
 
   .adm-head {
@@ -31,8 +210,8 @@
     display: grid;
     place-items: center;
     border-radius: 13px;
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--am-accent-soft);
+    color: var(--am-accent);
     font-size: 22px;
   }
 
@@ -40,14 +219,14 @@
     margin: 0;
     font-size: 1.55rem;
     font-weight: 800;
-    color: #111827;
+    color: var(--am-heading);
     letter-spacing: -0.03em;
   }
 
   .adm-subtitle {
     margin-top: 4px;
     font-size: 13px;
-    color: #6b7280;
+    color: var(--am-muted);
   }
 
   .adm-back {
@@ -56,8 +235,9 @@
     gap: 8px;
     padding: 10px 15px;
     border-radius: 9px;
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--am-accent-soft);
+    color: var(--am-accent);
+    border: 1px solid transparent;
     text-decoration: none;
     font-size: 13px;
     font-weight: 700;
@@ -65,7 +245,7 @@
   }
 
   .adm-back:hover {
-    background: #d1fae5;
+    background: var(--am-accent-soft-hover);
     transform: translateY(-1px);
   }
 
@@ -74,21 +254,21 @@
     align-items: center;
     gap: 10px;
     margin-bottom: 16px;
-    color: #6b7280;
+    color: var(--am-muted);
     font-size: 13px;
   }
 
   .adm-summary strong {
-    color: #047857;
+    color: var(--am-accent);
     font-size: 15px;
   }
 
   .adm-panel {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--am-surface);
+    border: 1px solid var(--am-border);
     border-radius: 15px;
     overflow: hidden;
-    box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+    box-shadow: var(--am-shadow);
   }
 
   .adm-panel-head {
@@ -98,27 +278,27 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--am-border);
   }
 
   .adm-panel-head h2 {
     margin: 0;
     font-size: 15px;
     font-weight: 800;
-    color: #111827;
+    color: var(--am-heading);
   }
 
   .adm-panel-head p {
     margin: 4px 0 0;
     font-size: 12px;
-    color: #6b7280;
+    color: var(--am-muted);
   }
 
   .adm-count {
     padding: 5px 10px;
     border-radius: 999px;
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--am-accent-soft);
+    color: var(--am-accent);
     font-size: 11px;
     font-weight: 800;
   }
@@ -126,7 +306,7 @@
   .tbl-wrap {
     width: 100%;
     overflow-x: auto;
-    background: #fff;
+    background: var(--am-surface);
   }
 
   .adm-table {
@@ -140,7 +320,7 @@
   .adm-table td {
     padding: 15px 14px;
     text-align: left;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--am-border-soft);
     font-size: 13px;
     vertical-align: top;
   }
@@ -149,14 +329,14 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #f8fafc;
-    color: #64748b;
+    background: var(--am-surface-alt);
+    color: var(--am-th-text);
     font-size: 10px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .07em;
     white-space: nowrap;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--am-border);
   }
 
   .adm-table tbody tr.main-row {
@@ -164,11 +344,18 @@
   }
 
   .adm-table tbody tr.main-row:hover {
-    background: #f8fffb;
+    background: var(--am-row-hover);
   }
 
   .adm-table tbody tr:last-child td {
     border-bottom: none;
+  }
+
+  /* The row that holds the two expandable sections */
+  .adm-table td.adm-expand-cell {
+    padding: 0;
+    background: var(--am-expand-bg);
+    border-bottom: 1px solid var(--am-border);
   }
 
   .profile-cell {
@@ -178,26 +365,27 @@
 
   .profile-cell .p-name {
     font-weight: 800;
-    color: #111827;
+    color: var(--am-heading);
     font-size: 13px;
   }
 
   .profile-cell .p-sub {
-    color: #6b7280;
+    color: var(--am-muted);
     font-size: 11px;
     overflow-wrap: anywhere;
   }
 
   .profile-cell .p-meta {
-    color: #6b7280;
+    color: var(--am-muted);
     font-size: 11px;
     margin-top: 4px;
   }
 
+  .p-dept,
   .profile-cell .p-dept {
     display: inline-block;
-    background: #eef2ff;
-    color: #4338ca;
+    background: var(--am-dept-bg);
+    color: var(--am-dept-text);
     padding: 3px 7px;
     border-radius: 5px;
     font-size: 10px;
@@ -205,10 +393,11 @@
     margin: 3px 3px 0 0;
   }
 
+  .p-lvl,
   .profile-cell .p-lvl {
     display: inline-block;
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--am-lvl-bg);
+    color: var(--am-lvl-text);
     padding: 3px 7px;
     border-radius: 5px;
     font-size: 10px;
@@ -216,13 +405,14 @@
     margin-top: 3px;
   }
 
+  /* base.html forces the Settings font on everything except .mono,
+     so the code chip and MoMo number carry the mono class. */
   .code {
     display: inline-block;
-    font-family: ui-monospace, monospace;
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--am-accent-soft);
+    color: var(--am-accent);
     padding: 6px 9px;
-    border: 1px solid #d1fae5;
+    border: 1px solid var(--am-accent-border);
     border-radius: 7px;
     font-weight: 800;
     font-size: 12px;
@@ -232,19 +422,34 @@
   .mono {
     font-family: ui-monospace, monospace;
     font-size: 11px;
-    color: #64748b;
+    color: var(--am-mono-text);
     overflow-wrap: anywhere;
+  }
+
+  .code.mono {
+    font-size: 12px;
+    color: var(--am-accent);
+    overflow-wrap: normal;
   }
 
   .stat {
     font-weight: 800;
-    color: #111827;
+    color: var(--am-heading);
     white-space: nowrap;
   }
 
-  .stat-warn { color: #b45309; }
-  .stat-ok { color: #047857; }
+  .stat-warn { color: var(--am-warn); }
+  .stat-ok { color: var(--am-accent); }
 
+  .momo-name { color: var(--am-heading); }
+
+  .amb-notset {
+    color: var(--am-danger);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Stays fixed green in every theme */
   .btn-pay {
     display: inline-flex;
     align-items: center;
@@ -257,6 +462,7 @@
     border-radius: 7px;
     font-size: 11px;
     font-weight: 800;
+    font-family: inherit;
     cursor: pointer;
     transition: .2s;
   }
@@ -267,14 +473,18 @@
   }
 
   .adm-expand {
-    background: #fafcfb;
+    background: var(--am-expand-bg);
+  }
+
+  .adm-expand + .adm-expand {
+    border-top: 1px solid var(--am-border);
   }
 
   .adm-expand summary {
     cursor: pointer;
     padding: 14px 18px;
     font-size: 12px;
-    color: #047857;
+    color: var(--am-accent);
     font-weight: 800;
     list-style: none;
     user-select: none;
@@ -282,7 +492,7 @@
   }
 
   .adm-expand summary:hover {
-    background: #f0fdf4;
+    background: var(--am-expand-open);
   }
 
   .adm-expand summary::-webkit-details-marker {
@@ -301,14 +511,14 @@
   }
 
   .adm-expand[open] summary {
-    border-bottom: 1px solid #e5e7eb;
-    background: #f0fdf4;
+    border-bottom: 1px solid var(--am-border);
+    background: var(--am-expand-open);
   }
 
   .ref-sublist {
     width: 100%;
     border-collapse: collapse;
-    background: #fff;
+    background: var(--am-surface);
   }
 
   .ref-sublist th,
@@ -316,13 +526,14 @@
     padding: 11px 14px;
     text-align: left;
     font-size: 12px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--am-border-soft);
     vertical-align: top;
+    color: var(--am-text);
   }
 
   .ref-sublist th {
-    background: #f8fafc;
-    color: #64748b;
+    background: var(--am-surface-alt);
+    color: var(--am-th-text);
     font-weight: 800;
     font-size: 10px;
     text-transform: uppercase;
@@ -331,11 +542,15 @@
   }
 
   .ref-sublist tbody tr:hover td {
-    background: #f8fffb;
+    background: var(--am-row-hover);
   }
 
   .ref-sublist tbody tr:last-child td {
     border-bottom: none;
+  }
+
+  .ref-sublist td.mono {
+    color: var(--am-mono-text);
   }
 
   .badge-sub,
@@ -350,31 +565,31 @@
   }
 
   .badge-sub {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--am-badge-sub-bg);
+    color: var(--am-badge-sub-text);
   }
 
   .badge-nosub {
-    background: #f3f4f6;
-    color: #6b7280;
+    background: var(--am-badge-no-bg);
+    color: var(--am-badge-no-text);
   }
 
   .badge-paid {
-    background: #dbeafe;
-    color: #1e40af;
+    background: var(--am-badge-paid-bg);
+    color: var(--am-badge-paid-text);
   }
 
   .ref-empty {
     padding: 25px 15px;
     text-align: center;
-    color: #9ca3af;
+    color: var(--am-faint);
     font-size: 12px;
   }
 
   .empty {
     padding: 55px 20px;
     text-align: center;
-    color: #6b7280;
+    color: var(--am-muted);
   }
 
   .empty-icon {
@@ -384,29 +599,34 @@
     display: grid;
     place-items: center;
     border-radius: 18px;
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--am-accent-soft);
+    color: var(--am-accent);
     font-size: 26px;
   }
 
   .empty strong {
     display: block;
-    color: #374151;
+    color: var(--am-label);
     font-size: 15px;
     margin-bottom: 6px;
   }
 
+  .empty p {
+    font-size: 13px;
+    margin: 0 0 12px;
+  }
+
   .empty a {
-    color: #047857;
+    color: var(--am-accent);
     font-weight: 700;
     text-decoration: underline;
   }
 
-  /* Payout modal */
+  /* ---------- Payout modal ---------- */
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, .65);
+    background: var(--am-overlay);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     display: none;
@@ -421,13 +641,15 @@
     display: flex;
   }
 
-  .modal {
-    background: #fff;
+  .modal-backdrop .modal {
+    background: var(--am-surface);
+    color: var(--am-text);
+    border: 1px solid var(--am-border);
     border-radius: 17px;
     padding: 24px;
     width: 100%;
     max-width: 500px;
-    box-shadow: 0 25px 80px rgba(0, 0, 0, .3);
+    box-shadow: var(--am-modal-shadow);
     animation: modalIn .2s ease-out;
     max-height: calc(100vh - 32px);
     overflow-y: auto;
@@ -451,8 +673,8 @@
     display: grid;
     place-items: center;
     border-radius: 12px;
-    background: #ecfdf5;
-    color: #047857;
+    background: var(--am-accent-soft);
+    color: var(--am-accent);
     font-size: 20px;
     flex-shrink: 0;
   }
@@ -461,30 +683,40 @@
     margin: 0 0 5px;
     font-size: 18px;
     font-weight: 800;
-    color: #111827;
+    color: var(--am-heading);
   }
 
   .modal .modal-sub {
-    color: #6b7280;
+    color: var(--am-muted);
     font-size: 12px;
     line-height: 1.5;
   }
 
   .modal .momo-box {
-    background: #ecfdf5;
-    border: 1px solid #a7f3d0;
+    background: var(--am-momo-bg);
+    border: 1px solid var(--am-momo-border);
     border-radius: 11px;
     padding: 14px;
     font-size: 12px;
-    color: #065f46;
+    color: var(--am-momo-text);
     margin-bottom: 18px;
   }
 
   .modal .momo-box strong {
     display: block;
-    color: #064e3b;
-    font-family: ui-monospace, monospace;
+    color: var(--am-momo-strong);
+    margin-top: 5px;
+  }
+
+  .modal .momo-box strong.mono {
     font-size: 17px;
+    font-weight: 800;
+    color: var(--am-momo-strong);
+    overflow-wrap: normal;
+  }
+
+  .modal .momo-box .momo-box-name {
+    font-size: 12px;
     margin-top: 5px;
   }
 
@@ -492,34 +724,42 @@
     display: block;
     font-size: 12px;
     font-weight: 800;
-    color: #374151;
+    color: var(--am-label);
     margin: 14px 0 6px;
   }
 
-  .modal input,
-  .modal textarea {
+  /* Higher specificity + !important so base.html's forced
+     dark input colours don't fight the page tokens. */
+  .modal-backdrop .modal input,
+  .modal-backdrop .modal textarea {
     width: 100%;
     padding: 11px 12px;
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--am-input-border) !important;
     border-radius: 9px;
     font-size: 13px;
     font-family: inherit;
     box-sizing: border-box;
-    background: #fff;
-    color: #111827;
+    background: var(--am-input-bg) !important;
+    color: var(--am-input-text) !important;
     transition: .2s;
   }
 
-  .modal input:focus,
-  .modal textarea:focus {
+  .modal-backdrop .modal input::placeholder,
+  .modal-backdrop .modal textarea::placeholder {
+    color: var(--am-faint) !important;
+    opacity: 1;
+  }
+
+  .modal-backdrop .modal input:focus,
+  .modal-backdrop .modal textarea:focus {
     outline: none;
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, .12);
+    border-color: #059669 !important;
+    box-shadow: 0 0 0 3px var(--am-focus-ring);
   }
 
   .modal .hint {
     font-size: 11px;
-    color: #9ca3af;
+    color: var(--am-faint);
     margin-top: 5px;
     line-height: 1.5;
   }
@@ -539,9 +779,11 @@
     cursor: pointer;
     font-weight: 800;
     font-size: 12px;
+    font-family: inherit;
     transition: .2s;
   }
 
+  /* Primary stays fixed green in every theme */
   .btn-primary {
     background: #059669;
     color: #fff;
@@ -553,23 +795,50 @@
   }
 
   .btn-secondary {
-    background: #f3f4f6;
-    color: #374151;
-    border: 1px solid #e5e7eb;
+    background: var(--am-sec-bg);
+    color: var(--am-sec-text);
+    border: 1px solid var(--am-border);
   }
 
   .btn-secondary:hover {
-    background: #e5e7eb;
+    background: var(--am-sec-bg-hover);
   }
+
+  .adm-back:focus-visible,
+  .btn-pay:focus-visible,
+  .btn-primary:focus-visible,
+  .btn-secondary:focus-visible,
+  .adm-expand summary:focus-visible {
+    outline: 2px solid var(--am-accent);
+    outline-offset: 2px;
+  }
+
+  .hidden-form { display: none; }
 
   @media (max-width: 640px) {
     .adm-head h1 { font-size: 1.3rem; }
     .adm-head { align-items: flex-start; }
     .adm-back { width: 100%; justify-content: center; }
     .adm-panel-head { padding: 14px; }
-    .modal { padding: 19px; }
+    .modal-backdrop .modal { padding: 19px; }
     .modal-actions { flex-direction: column-reverse; }
     .modal-actions button { width: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .adm-back,
+    .btn-pay,
+    .btn-primary,
+    .btn-secondary,
+    .adm-table tbody tr.main-row,
+    .adm-expand summary,
+    .modal-backdrop .modal input,
+    .modal-backdrop .modal textarea {
+      transition: none;
+    }
+    .modal-backdrop .modal { animation: none; }
+    .adm-back:hover,
+    .btn-pay:hover { transform: none; }
   }
 </style>
 
@@ -653,18 +922,16 @@
                 </td>
 
                 <td>
-                  <span class="code">{{ a.referral_code }}</span>
+                  <span class="code mono">{{ a.referral_code }}</span>
                 </td>
 
                 <td>
                   {% if a.has_momo_details %}
-                    <strong>{{ a.momo_name }}</strong><br>
+                    <strong class="momo-name">{{ a.momo_name }}</strong><br>
                     <span class="mono">{{ a.momo_number }}</span><br>
                     <span class="mono">{{ a.get_momo_provider_display|default:"—" }}</span>
                   {% else %}
-                    <span style="color:#dc2626;font-size:12px;font-weight:700;">
-                      Not set
-                    </span>
+                    <span class="amb-notset">Not set</span>
                   {% endif %}
                 </td>
 
@@ -704,7 +971,7 @@
               </tr>
 
               <tr>
-                <td colspan="9" style="padding:0;background:#fafcfb;border-bottom:1px solid #e5e7eb;">
+                <td colspan="9" class="adm-expand-cell">
 
                   <details class="adm-expand">
                     <summary>
@@ -792,7 +1059,7 @@
                     {% endif %}
                   </details>
 
-                  <details class="adm-expand" style="border-top:1px solid #e5e7eb;">
+                  <details class="adm-expand">
                     <summary>
                       💸 Payout history — {{ row.payout_count }} payout{{ row.payout_count|pluralize }}
                       · ₵{{ a.total_paid_out|floatformat:2 }} paid out total
@@ -862,9 +1129,7 @@
       <div class="empty">
         <div class="empty-icon">👥</div>
         <strong>No ambassadors yet</strong>
-        <p style="font-size:13px;margin:0 0 12px;">
-          There are currently no users registered as ambassadors.
-        </p>
+        <p>There are currently no users registered as ambassadors.</p>
         <a href="{% url 'admin_all_users' %}">Go to All Users</a>
         to mark users as ambassadors.
       </div>
@@ -874,7 +1139,7 @@
 </div>
 
 <!-- Payout modal -->
-<form method="post" action="" id="pay-form" style="display:none;">
+<form method="post" action="" id="pay-form" class="hidden-form">
   {% csrf_token %}
 </form>
 
@@ -893,8 +1158,8 @@
 
     <div class="momo-box">
       <div>Send via Mobile Money to:</div>
-      <strong id="pay-momo-num">—</strong>
-      <div id="pay-momo-name" style="font-size:12px;margin-top:5px;"></div>
+      <strong class="mono" id="pay-momo-num">—</strong>
+      <div class="momo-box-name" id="pay-momo-name"></div>
     </div>
 
     <label for="pay-amount">Amount (₵)</label>

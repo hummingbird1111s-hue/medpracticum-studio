@@ -2,40 +2,9 @@
 """
 MedPracticum Studio: tour recorder (FILE 2 of the tour system)
 
-Records the REAL site with a real browser, speaks the narration from the script file,
-and joins both into one short MP4 per chapter, for a phone-size and a desktop-size
-version.
-
-  English : free voice from edge-tts, narration from tour/script.py
-  en-NG   : free voice from edge-tts (en-NG-EzinneNeural),
-            same script and pipeline as English   (use --lang en-NG)
-  twi     : pre-generated WAVs in OUT/twi/audio/, narration from tour/script_twi.py
-            (use --lang twi)
-
-SETUP (once)
-    pip install playwright edge-tts
-    python -m playwright install chromium
-    # ffmpeg and ffprobe must be on your PATH  (Windows: winget install ffmpeg)
-
-RUN  (from the project root)
-    python tour/record_tour.py --base-url http://127.0.0.1:8000 --headed
-    python tour/record_tour.py --base-url http://127.0.0.1:8000 --devices phone
-    python tour/record_tour.py --base-url ... --chapters welcome,register   (re-record a few)
-    python tour/record_tour.py --base-url ... --lang en-NG
-    python tour/record_tour.py --base-url ... --lang twi
-
-WHAT IT DOES
-  * A run that includes the "register" chapter (or any full run) creates a FRESH demo
-    student with random details and starts from a clean session. The username starts
-    with "tour" and is saved in OUT/account_<device>.json so you can delete it later.
-  * A partial run without "register" (for example --chapters logs) reuses the account
-    and session saved by the last full run.
-  * Walks the whole system in order, clicking and typing like a person, with a visible
-    cursor, and holds each screen for exactly as long as the voice needs.
-  * Never presses any "Notify admin", "Generate", "Build" or payment button, so it spends
-    no AI credits on reports and sends no WhatsApp messages. (The AI chat scene sends ONE
-    short message; use --skip-ai to avoid even that.)
-  * Output:  OUT/<lang>/<device>/<chapter>.mp4 + .vtt captions, and OUT/<lang>/manifest.json
+RUN
+    python tour/record_tour.py --base-url http://127.0.0.1:8000 --headed \
+        --lang en --voice en-NG-EzinneNeural --devices phone
 """
 import argparse
 import asyncio
@@ -51,7 +20,8 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 import faulthandler
-faulthandler.dump_traceback_later(90, repeat=True)
+
+faulthandler.dump_traceback_later(600, repeat=True)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 DEVICES = {
@@ -59,11 +29,16 @@ DEVICES = {
     "desktop": {"mobile": False, "viewport": {"width": 1280, "height": 720}},
 }
 
-# Injected into every page: visible cursor + click ripple, and hides things that would
-# cover the screen during recording (payment popup, update banner, AI tooltip).
 INIT_JS = r"""
 (function () {
-  try { sessionStorage.setItem('mp_ai_tooltip_seen', '1'); } catch (e) {}
+  /* Suppress all popups from ever appearing in the recording:
+     - welcome card (base.html #mp-welcome-overlay)
+     - AI floating tooltip
+     - update / pay banners */
+  try {
+    localStorage.setItem('mp_welcome_seen', 'true');
+    sessionStorage.setItem('mp_ai_tooltip_seen', '1');
+  } catch (e) {}
   function boot() {
     var st = document.createElement('style');
     st.textContent =
@@ -122,7 +97,6 @@ def vtt_time(sec):
 
 
 def write_vtt(path, events):
-    """One cue per sentence, time split by sentence length across the scene's audio."""
     lines = ["WEBVTT", ""]
     for ev in events:
         sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", ev["text"]) if s.strip()]
@@ -135,10 +109,8 @@ def write_vtt(path, events):
     Path(path).write_text("\n".join(lines), encoding="utf-8")
 
 
-
 _SILENCE_CACHE = {}
 def _get_silence(dur):
-    """Cached mono 24kHz silent WAV of `dur` seconds. Bounded — no lavfi-at-runtime."""
     import subprocess, pathlib
     key = str(dur)
     if key in _SILENCE_CACHE:
@@ -155,9 +127,8 @@ def _get_silence(dur):
     _SILENCE_CACHE[key] = out
     return out
 
+
 def assemble(video, events, out_mp4):
-    """Join the screen recording with the narration, each line starting exactly when
-    its scene started, silence in between."""
     inputs = ["-i", str(video)]
     filters, labels = [], []
     idx, cursor = 1, 0.0
@@ -179,10 +150,9 @@ def assemble(video, events, out_mp4):
            "-filter_complex", ";".join(filters),
            "-map", "0:v", "-map", "[aout]",
            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
-           "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-pix_fmt", "yuv420p",
+           "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(out_mp4)]
     try:
-        # --- replace lavfi anullsrc with bounded WAV files ---
         _fixed = []
         _i = 0
         while _i < len(cmd):
@@ -197,10 +167,8 @@ def assemble(video, events, out_mp4):
             _fixed.append(cmd[_i])
             _i += 1
         cmd = _fixed
-        # --- end transform ---
         subprocess.check_call(cmd)
     except subprocess.CalledProcessError:
-        # Re-run once with stderr visible so we can see WHY ffmpeg failed
         print("\n=== ffmpeg failed, showing stderr ===")
         try:
             r = subprocess.run(cmd, capture_output=True, text=True)
@@ -239,16 +207,12 @@ class Recorder:
             "password": "TourDemo#" + stamp,
         }
         if fresh:
-            # A run that registers always starts clean, with brand-new random details.
             if self.state_file.exists():
                 self.state_file.unlink()
         elif self.account_file.exists():
-            # A partial run without registration reuses the last demo account.
             self.account = json.loads(self.account_file.read_text())
 
-    # ------------------------------------------------------------ voice
     async def tts(self, text, chapter_id=None, scene_id=None):
-        # Twi: use the pre-generated WAV for this scene
         if getattr(self.args, "lang", "en") == "twi" and chapter_id and scene_id:
             twi_wav = self.out / "audio" / f"{chapter_id}_{scene_id}.wav"
             if twi_wav.exists() and twi_wav.stat().st_size > 1000:
@@ -262,7 +226,6 @@ class Recorder:
             await edge_tts.Communicate(text, self.args.voice, rate=self.args.rate).save(str(path))
         return path, probe_duration(path)
 
-    # ------------------------------------------------------------ human-like helpers
     async def settle(self, page, extra=0.5):
         try:
             await page.wait_for_load_state("load", timeout=20000)
@@ -271,33 +234,76 @@ class Recorder:
         await page.wait_for_timeout(int(extra * 1000))
 
     async def move_to(self, page, loc):
-        await loc.scroll_into_view_if_needed(timeout=6000)
-        box = await loc.bounding_box()
+        try:
+            await loc.scroll_into_view_if_needed(timeout=4000)
+        except Exception:
+            pass
+        try:
+            box = await loc.bounding_box()
+        except Exception:
+            box = None
         if box:
-            await page.mouse.move(box["x"] + box["width"] / 2,
-                                  box["y"] + box["height"] / 2, steps=18)
-            await page.wait_for_timeout(220)
+            try:
+                await page.mouse.move(box["x"] + box["width"] / 2,
+                                      box["y"] + box["height"] / 2, steps=18)
+                await page.wait_for_timeout(220)
+            except Exception:
+                pass
 
     async def click(self, page, loc):
         await self.move_to(page, loc)
-        await loc.click(timeout=8000)
+        try:
+            await loc.click(timeout=6000)
+        except Exception:
+            try:
+                await loc.evaluate("e => e.click()")
+            except Exception:
+                raise
         await page.wait_for_timeout(350)
 
     async def type_into(self, page, loc, text, delay=35):
+        try:
+            if not await loc.count():
+                return False
+        except Exception:
+            return False
         await self.move_to(page, loc)
-        await loc.click(timeout=8000)
-        await loc.fill("")
-        await loc.press_sequentially(text, delay=delay)
+        try:
+            await loc.click(timeout=6000)
+        except Exception:
+            try:
+                await loc.evaluate("e => e.focus()")
+            except Exception:
+                pass
+        try:
+            await loc.fill("")
+        except Exception:
+            pass
+        try:
+            await loc.press_sequentially(text, delay=delay)
+        except Exception:
+            pass
         await page.wait_for_timeout(250)
+        return True
 
     async def set_field(self, page, name, value):
-        """Fill an input, or pick from a select, by its name attribute."""
         loc = page.locator(f'[name="{name}"]').first
-        tag = await loc.evaluate("e => e.tagName.toLowerCase()")
+        try:
+            if not await loc.count():
+                return False
+        except Exception:
+            return False
+        try:
+            tag = await loc.evaluate("e => e.tagName.toLowerCase()")
+        except Exception:
+            return False
         if tag == "select":
             await self.move_to(page, loc)
-            options = await loc.evaluate(
-                "e => Array.from(e.options).map(o => [o.value, o.text])")
+            try:
+                options = await loc.evaluate(
+                    "e => Array.from(e.options).map(o => [o.value, o.text])")
+            except Exception:
+                options = []
             pick = None
             for val, txt in options:
                 if val and value and (value.lower() in txt.lower() or value == val):
@@ -306,106 +312,235 @@ class Recorder:
             if pick is None:
                 pick = next((v for v, _ in options if v), None)
             if pick is not None:
-                await loc.select_option(pick)
-            await page.wait_for_timeout(300)
-        elif (await loc.get_attribute("type")) == "date":
-            await self.move_to(page, loc)
-            await loc.fill(value)
+                try:
+                    await loc.select_option(pick)
+                except Exception:
+                    pass
             await page.wait_for_timeout(300)
         else:
-            await self.type_into(page, loc, value)
+            try:
+                is_date = (await loc.get_attribute("type")) == "date"
+            except Exception:
+                is_date = False
+            if is_date:
+                await self.move_to(page, loc)
+                try:
+                    await loc.fill(value)
+                except Exception:
+                    pass
+                await page.wait_for_timeout(300)
+            else:
+                await self.type_into(page, loc, value)
+        return True
 
-    async def flash(self, page, selector, ms=1800):
-        """Pulse an amber outline around something so viewers know where to look."""
+    async def flash(self, page, selector, ms=1800, pulse=False, color="#f59e0b"):
         try:
             loc = page.locator(selector).first
-            await loc.scroll_into_view_if_needed(timeout=5000)
-            await loc.evaluate("""(e, ms) => {
-                const o = [e.style.outline, e.style.outlineOffset, e.style.transition];
-                e.style.transition = 'outline-color .2s';
-                e.style.outline = '4px solid #f59e0b';
-                e.style.outlineOffset = '4px';
-                setTimeout(() => { e.style.outline = o[0]; e.style.outlineOffset = o[1];
-                                   e.style.transition = o[2]; }, ms);
-            }""", ms)
+            if not await loc.count():
+                await page.wait_for_timeout(400)
+                if not await loc.count():
+                    return False
+            try:
+                await loc.scroll_into_view_if_needed(timeout=5000)
+                await page.wait_for_timeout(500)
+            except Exception:
+                pass
+            box = await loc.bounding_box()
+            if not box or box["width"] < 2 or box["height"] < 2:
+                return False
+            await page.evaluate("""(info) => {
+                const prev = document.getElementById('__mp_spot');
+                if (prev) prev.remove();
+                if (!document.getElementById('__mp_spot_kf')) {
+                    const kf = document.createElement('style');
+                    kf.id = '__mp_spot_kf';
+                    kf.textContent = `
+                        @keyframes __mp_spot_pulse {
+                            0%,100% {
+                                box-shadow:
+                                    0 0 0 9999px rgba(15,23,42,0.72),
+                                    0 0 0 4px ${info.color},
+                                    0 0 30px 8px rgba(245,158,11,0.55);
+                            }
+                            50% {
+                                box-shadow:
+                                    0 0 0 9999px rgba(15,23,42,0.62),
+                                    0 0 0 6px ${info.color},
+                                    0 0 60px 16px rgba(245,158,11,0.35);
+                            }
+                        }
+                    `;
+                    document.head.appendChild(kf);
+                }
+                const pad = 6;
+                const hole = document.createElement('div');
+                hole.id = '__mp_spot';
+                hole.style.cssText = `
+                    position: fixed;
+                    left: ${info.left - pad}px;
+                    top: ${info.top - pad}px;
+                    width: ${info.width + pad * 2}px;
+                    height: ${info.height + pad * 2}px;
+                    border-radius: 12px;
+                    pointer-events: none;
+                    z-index: 2147483647;
+                    box-shadow:
+                        0 0 0 9999px rgba(15,23,42,0.72),
+                        0 0 0 4px ${info.color},
+                        0 0 30px 8px rgba(245,158,11,0.55);
+                    transition: box-shadow .25s ease;
+                    ${info.pulse ? 'animation: __mp_spot_pulse 1.2s ease-in-out infinite;' : ''}
+                `;
+                document.body.appendChild(hole);
+            }""", {
+                "left": box["x"], "top": box["y"],
+                "width": box["width"], "height": box["height"],
+                "color": color, "pulse": pulse,
+            })
             await page.wait_for_timeout(ms)
+            try:
+                await page.evaluate("""() => {
+                    const el = document.getElementById('__mp_spot');
+                    if (el) {
+                        el.style.transition = 'opacity .25s ease';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 300);
+                    }
+                }""")
+            except Exception:
+                pass
+            return True
         except Exception:
-            pass
+            return False
 
     async def scroll_to(self, page, selector, block="center"):
         try:
             loc = page.locator(selector).first
+            if not await loc.count():
+                return False
             await loc.evaluate(f"e => e.scrollIntoView({{behavior:'smooth', block:'{block}'}})")
             await page.wait_for_timeout(900)
+            return True
+        except Exception:
+            return False
+
+    async def scroll_top(self, page):
+        try:
+            await page.evaluate("""() => { const m = document.querySelector('.mp-main');
+                if (m) m.scrollTo({top: 0, behavior: 'smooth'}); }""")
+            await page.wait_for_timeout(700)
         except Exception:
             pass
 
-    async def scroll_top(self, page):
-        await page.evaluate("""() => { const m = document.querySelector('.mp-main');
-            if (m) m.scrollTo({top: 0, behavior: 'smooth'}); }""")
-        await page.wait_for_timeout(700)
-
     async def dismiss_overlays(self, page):
-        """Close the install popup and the welcome tour, with a visible pause after each
-        so viewers see the cursor close it."""
-        for sel in ("#mp-install-later", "#mp-install-close", ".mp-welcome-card-skip"):
-            try:
-                loc = page.locator(sel).first
-                if await loc.is_visible():
-                    await loc.evaluate("e => e.click()")
-                    await page.wait_for_timeout(1200)
-            except Exception:
-                pass
+        """Close tour/install/welcome overlays in order. Loops to catch chains."""
+        for _round in range(4):
+            acted = False
+            for sel in ("#mp-tour-close", "#mp-tour-skip"):
+                try:
+                    loc = page.locator(sel).first
+                    if await loc.count() and await loc.is_visible():
+                        await loc.evaluate("e => e.click()")
+                        acted = True
+                        await page.wait_for_timeout(700)
+                except Exception:
+                    pass
+            for sel in ("#mp-install-later", "#mp-install-close"):
+                try:
+                    loc = page.locator(sel).first
+                    if await loc.count() and await loc.is_visible():
+                        await loc.evaluate("e => e.click()")
+                        acted = True
+                        await page.wait_for_timeout(700)
+                except Exception:
+                    pass
+            for sel in (".mp-welcome-card-skip", "#mp-welcome-close",
+                        ".mp-welcome-card-cta"):
+                try:
+                    loc = page.locator(sel).first
+                    if await loc.count() and await loc.is_visible():
+                        await loc.evaluate("e => e.click()")
+                        acted = True
+                        await page.wait_for_timeout(700)
+                except Exception:
+                    pass
+            if not acted:
+                break
+            await page.wait_for_timeout(400)
+
+    async def force_dismiss_overlays(self, page):
+        """Forcefully remove any overlay from the DOM and set welcome_seen."""
+        try:
+            await page.evaluate("""() => {
+                try { localStorage.setItem('mp_welcome_seen', 'true'); } catch (e) {}
+                ['mp-tour-overlay', 'mp-install-overlay', 'mp-welcome-overlay'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.remove('show');
+                });
+                document.body.style.overflow = '';
+            }""")
+            await page.wait_for_timeout(200)
+        except Exception:
+            pass
 
     async def close_popups_visibly(self, page):
-        """Dashboard popups (welcome tour, install popup), closed with the real cursor."""
-        await page.wait_for_timeout(2300)             # the welcome popup appears after ~1 s
-        for sel in (".mp-welcome-card-skip", "#mp-install-close", "#mp-install-later"):
-            loc = page.locator(sel).first
-            try:
-                if await loc.is_visible():
-                    await loc.evaluate("e => e.click()")
-                    await page.wait_for_timeout(1200)
-            except Exception:
-                pass
-
+        await page.wait_for_timeout(2300)
+        await self.dismiss_overlays(page)
+        await page.wait_for_timeout(300)
 
     async def nav(self, page, label):
-        """Open a page through the sidebar menu (hamburger first on a phone)."""
         await self.dismiss_overlays(page)
+        await self.force_dismiss_overlays(page)
+        await page.wait_for_timeout(200)
         if self.mobile:
             ham = page.locator(".mp-hamburger").first
-            if await ham.is_visible():
-                await self.click(page, ham)
-                await page.wait_for_timeout(500)
+            try:
+                if await ham.count() and await ham.is_visible():
+                    await self.click(page, ham)
+                    await page.wait_for_timeout(500)
+            except Exception:
+                pass
         link = page.locator("#mp-sidebar a").filter(
             has_text=re.compile(rf"^\s*{re.escape(label)}\s*$")).first
+        if not await link.count():
+            raise RuntimeError(f"sidebar link '{label}' not found")
         await self.click(page, link)
         await self.settle(page)
         await self.dismiss_overlays(page)
 
     async def nav_selector(self, page, selector):
         await self.dismiss_overlays(page)
+        await self.force_dismiss_overlays(page)
+        await page.wait_for_timeout(200)
         if self.mobile:
             ham = page.locator(".mp-hamburger").first
-            if await ham.is_visible():
-                await self.click(page, ham)
-                await page.wait_for_timeout(500)
-        await self.click(page, page.locator(selector).first)
+            try:
+                if await ham.count() and await ham.is_visible():
+                    await self.click(page, ham)
+                    await page.wait_for_timeout(500)
+            except Exception:
+                pass
+        link = page.locator(selector).first
+        if not await link.count():
+            raise RuntimeError(f"nav selector '{selector}' not found")
+        await self.click(page, link)
         await self.settle(page)
         await self.dismiss_overlays(page)
 
     async def goto_home(self, page):
         await page.goto(self.base + "/", wait_until="load")
         await self.settle(page, 0.8)
+        await self.dismiss_overlays(page)
 
     async def goto_dashboard(self, page):
         await page.goto(self.base + "/dashboard/", wait_until="load")
         await self.settle(page)
+        # Give late-showing popups (tour / install / welcome) a chance, then kill
+        await page.wait_for_timeout(1200)
+        await self.dismiss_overlays(page)
+        await self.force_dismiss_overlays(page)
 
-    # ------------------------------------------------------------ one chapter
     async def run_chapter(self, chapter, scenes_audio):
-        # Twi pre-flight: every scene needs its WAV before we start recording
         if getattr(self.args, "lang", "en") == "twi":
             missing = [s["id"] for s in chapter["scenes"]
                        if not (self.out / "audio" / f"{chapter['id']}_{s['id']}.wav").exists()]
@@ -438,7 +573,7 @@ class Recorder:
                 if fn is None:
                     raise RuntimeError(f"no action named '{sc['do']}'")
                 await fn(self, page)
-            except Exception as e:  # keep going so the voice and the video stay in step
+            except Exception as e:
                 msg = f"{chapter['id']}/{sc['id']} ({sc['do']}): {str(e).splitlines()[0]}"
                 self.failures.append(msg)
                 print(f"   ! {msg}")
@@ -454,7 +589,9 @@ class Recorder:
 
         mp4 = self.dir / f"{chapter['id']}.mp4"
         vtt = self.dir / f"{chapter['id']}.vtt"
+        print(f"   encoding {chapter['id']}.mp4 …", end="", flush=True)
         assemble(video, events, mp4)
+        print(" ✓", flush=True)
         write_vtt(vtt, events)
         return {"video": f"{self.device}/{mp4.name}",
                 "captions": f"{self.device}/{vtt.name}",
@@ -462,37 +599,53 @@ class Recorder:
 
 
 # ---------------------------------------------------------------- scene actions
-# Every function is named in the script file's "do" field. They only drive the screen;
-# the voice is handled by the recorder above.
+
 async def landing_hero(r, page):
     await r.goto_home(page)
-    await page.wait_for_timeout(1300)            # install popup opens at 0.8 s
+    await page.wait_for_timeout(1500)
     await r.dismiss_overlays(page)
     await r.scroll_top(page)
-    await r.flash(page, ".mp-landing-hero__title", 2500)
+    await r.flash(page, ".mp-landing-hero__title", 2500, pulse=True)
+    await r.flash(page, ".mp-landing-hero__ctas", 1800)
 
 
 async def landing_steps(r, page):
     await r.scroll_to(page, "#how-it-works", "start")
-    await r.flash(page, ".mp-landing-steps", 3500)
+    await r.flash(page, ".mp-landing-steps", 3000, pulse=True)
 
 
 async def landing_install(r, page):
     await r.scroll_top(page)
-    await r.flash(page, "#install-btn", 2200)
-    await page.evaluate("document.getElementById('mp-install-overlay')"
-                        ".classList.add('show')")
-    await page.wait_for_timeout(2800)
+    await r.flash(page, "#install-btn", 2000, pulse=True)
+    try:
+        await page.evaluate("document.getElementById('mp-install-overlay')"
+                            ".classList.add('show')")
+    except Exception:
+        pass
+    await page.wait_for_timeout(2400)
     await r.dismiss_overlays(page)
 
 
 async def go_register(r, page):
     await r.goto_home(page)
     await r.dismiss_overlays(page)
-    await r.click(page, page.locator(".mp-landing-hero__ctas a").first)   # Get Started
-    await r.settle(page)
-    await r.click(page, page.locator('a[href*="register"]').first)        # Create an account
-    await r.settle(page)
+    await r.force_dismiss_overlays(page)
+    await page.wait_for_timeout(400)
+    await r.flash(page, ".mp-landing-hero__ctas a", 1200)
+    try:
+        await r.click(page, page.locator(".mp-landing-hero__ctas a").first)
+        await r.settle(page)
+    except Exception:
+        await page.goto(r.base + "/accounts/login/", wait_until="load")
+        await r.settle(page)
+    try:
+        reg_link = page.locator('a[href*="register"]').first
+        if await reg_link.count():
+            await r.click(page, reg_link)
+            await r.settle(page)
+    except Exception:
+        await page.goto(r.base + "/accounts/register/", wait_until="load")
+        await r.settle(page)
 
 
 async def fill_register_identity(r, page):
@@ -511,347 +664,637 @@ async def fill_register_security(r, page):
     await r.set_field(page, "phone_number", a["phone_number"])
     await r.set_field(page, "password1", a["password"])
     await r.set_field(page, "password2", a["password"])
-    toggle = page.locator(".password-wrapper:has(input[name='password1']) .password-toggle").first
-    await r.click(page, toggle)
-    await page.wait_for_timeout(1500)
-    await r.click(page, toggle)
-    await r.flash(page, "#pw-strength", 1500)
+    try:
+        toggle = page.locator(".password-wrapper:has(input[name='password1']) .password-toggle").first
+        if await toggle.count():
+            await r.click(page, toggle)
+            await page.wait_for_timeout(1500)
+            await r.click(page, toggle)
+    except Exception:
+        pass
+    await r.flash(page, "#pw-strength", 1500, pulse=True)
 
 
 async def show_referral(r, page):
     await r.scroll_to(page, "input[name='referral_code']")
-    await r.flash(page, "input[name='referral_code']", 2500)
+    await r.flash(page, "input[name='referral_code']", 2200, pulse=True)
 
 
 async def submit_register(r, page):
     old = page.url
-    await r.click(page, page.get_by_role("button", name=re.compile("^Register$", re.I)).first)
+    try:
+        btn = page.get_by_role("button", name=re.compile("^Register$", re.I)).first
+        if not await btn.count():
+            btn = page.locator("button[type='submit']").first
+        await r.click(page, btn)
+    except Exception as e:
+        raise RuntimeError(f"register button not clickable: {e}")
     try:
         await page.wait_for_url(lambda u: u != old, timeout=20000)
     except Exception:
-        errs = await page.locator(".text-red-600, .bg-red-50").all_inner_texts()
+        errs = []
+        try:
+            errs = await page.locator(".text-red-600, .bg-red-50").all_inner_texts()
+        except Exception:
+            pass
         raise RuntimeError("registration did not go through: " + " | ".join(e.strip() for e in errs))
     await r.settle(page)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
     r.account_file.write_text(json.dumps(r.account, indent=2))
     print(f"   demo account created: {r.account['username']}  (delete it later)")
 
 
 async def show_login(r, page):
-    await page.context.clear_cookies()            # make sure we are logged out
+    await page.context.clear_cookies()
     await r.goto_home(page)
+    await page.wait_for_timeout(1500)
     await r.dismiss_overlays(page)
-    await r.click(page, page.locator(".mp-login-pill").first)
-    await r.settle(page)
-    user = page.locator("input[name='username'], input[name='identifier'], input[name='login']").first
+    await page.wait_for_timeout(500)
+    await r.dismiss_overlays(page)
+    await page.wait_for_timeout(300)
+    await r.force_dismiss_overlays(page)
+
+    pill = page.locator(".mp-login-pill").first
+    navigated = False
+    if await pill.count():
+        try:
+            await pill.scroll_into_view_if_needed(timeout=4000)
+            await pill.click(timeout=4000)
+            await r.settle(page, 1.0)
+            navigated = True
+        except Exception:
+            navigated = False
+    if not navigated:
+        await page.goto(r.base + "/accounts/login/", wait_until="load")
+        await r.settle(page, 1.0)
+
+    user = page.locator(
+        "input[name='username'], input[name='identifier'], input[name='login']"
+    ).first
     if not await user.count():
-        user = page.locator("main input[type='text'], main input:not([type])").first
-    await r.type_into(page, user, r.account["username"])
-    await r.type_into(page, page.locator("input[type='password']").first, r.account["password"])
+        user = page.locator("input[type='text']").first
+    if await user.count():
+        await r.type_into(page, user, r.account["username"])
+    passwd = page.locator("input[type='password']").first
+    if await passwd.count():
+        await r.type_into(page, passwd, r.account["password"])
 
 
 async def submit_login(r, page):
     old = page.url
-    # Use the generic submit button to avoid layout-specific text matches
     btn = page.locator("button[type='submit']").first
     if not await btn.count():
-        btn = page.get_by_role("button", name=re.compile("log in", re.I)).first
-    await r.click(page, btn)
-    await page.wait_for_url(lambda u: u != old, timeout=20000)
+        btn = page.get_by_role("button", name=re.compile("log in|sign in", re.I)).first
+    try:
+        await r.click(page, btn)
+    except Exception:
+        pass
+    try:
+        await page.wait_for_url(
+            lambda u: u != old and "/login" not in u, timeout=20000)
+    except Exception:
+        try:
+            await page.goto(r.base + "/dashboard/", wait_until="load")
+        except Exception:
+            pass
     await r.settle(page, 1.0)
-
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
 
 
 async def dash_overview(r, page):
     await r.goto_dashboard(page)
-    await r.close_popups_visibly(page)            # welcome tour / install popup
+    await page.wait_for_timeout(1000)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
     await r.scroll_top(page)
 
-    # Highlight and CLICK the notification bell so the dropdown opens
-    await r.flash(page, "#mp-notif-btn", 2000)
-    await r.click(page, page.locator("#mp-notif-btn").first)
-    await page.wait_for_timeout(2500)             # let the viewer see the notifications
-    await r.click(page, page.locator("#mp-notif-btn").first) # close it
-    await page.wait_for_timeout(500)
+    # --- Notification bell ---
+    notif = None
+    notif_sel = None
+    for sel in (".mp-header__notif", "#mp-notif-btn", "[data-mp-notif-btn]"):
+        loc = page.locator(sel).first
+        if await loc.count():
+            notif = loc
+            notif_sel = sel
+            break
 
-    await r.flash(page, "h1", 1800)
-    await r.scroll_to(page, r".grid.grid-cols-1.md\:grid-cols-3", "center")
+    if notif and notif_sel:
+        await r.flash(page, notif_sel, 2000, pulse=True)
+        try:
+            await r.click(page, notif)
+            # Verify the panel actually opened
+            await page.wait_for_timeout(600)
+            opened = False
+            for panel_sel in (".mp-notif-panel.show", ".mp-notif-panel",
+                              "#mp-notif-panel", "[data-mp-notif-panel]"):
+                panel = page.locator(panel_sel).first
+                if await panel.count():
+                    try:
+                        if await panel.is_visible():
+                            opened = True
+                            break
+                    except Exception:
+                        pass
+            await page.wait_for_timeout(1600)
+            # Close the panel — click the bell again (toggles)
+            await r.click(page, notif)
+            await page.wait_for_timeout(500)
+            if not opened:
+                print("   ! notif panel did not open after click (bell clicked anyway)")
+        except Exception as e:
+            print(f"   ! notif click failed: {str(e).splitlines()[0]}")
 
+    # --- H1 title ---
+    await r.flash(page, "h1", 1500)
+
+    # --- Summary cards (try several plausible selectors) ---
+    card_candidates = [
+        r".grid.grid-cols-1.md\:grid-cols-3",
+        r".grid.grid-cols-1.md\:grid-cols-2",
+        r".grid.grid-cols-1.md\:grid-cols-4",
+        r"main .grid.md\:grid-cols-3",
+        r"main .grid.md\:grid-cols-2",
+        r"main .grid.md\:grid-cols-4",
+        r"[data-dash-cards]",
+        r"[data-dashboard-cards]",
+        r"main .grid",
+    ]
+    for sel in card_candidates:
+        loc = page.locator(sel).first
+        if await loc.count():
+            await r.scroll_to(page, sel, "center")
+            await r.flash(page, sel, 1800)
+            break
 
 
 async def dash_menu(r, page):
     await r.goto_dashboard(page)
-    await r.close_popups_visibly(page)
+    await page.wait_for_timeout(800)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
     await r.scroll_top(page)
     if r.mobile:
-        await r.click(page, page.locator(".mp-hamburger").first)
-        await page.wait_for_timeout(2800)
-        await page.mouse.click(400, 450)
-        await page.wait_for_timeout(500)
+        try:
+            ham = page.locator(".mp-hamburger").first
+            if await ham.count():
+                await r.click(page, ham)
+                await page.wait_for_timeout(2600)
+                await page.mouse.click(400, 450)
+                await page.wait_for_timeout(500)
+        except Exception:
+            pass
     else:
-        await r.flash(page, "#mp-sidebar", 3500)
-
+        await r.flash(page, "#mp-sidebar", 3200, pulse=True)
 
 
 async def dash_no_attachment(r, page):
     await r.goto_dashboard(page)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
     await r.scroll_to(page, "a:has-text('Start an attachment')")
-    await r.flash(page, "a:has-text('Start an attachment')", 2500)
+    await r.flash(page, "a:has-text('Start an attachment')", 2200, pulse=True)
 
 
 async def profile_open(r, page):
     await r.goto_dashboard(page)
-    await r.close_popups_visibly(page)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
     await r.scroll_top(page)
-    await r.flash(page, ".mp-profile-pill", 2500)
-    await r.click(page, page.locator(".mp-profile-pill").first)
+    pill = page.locator(".mp-profile-pill").first
+    if await pill.count():
+        await r.flash(page, ".mp-profile-pill", 2200, pulse=True)
+        try:
+            await r.click(page, pill)
+            await r.settle(page, 1.0)
+            return
+        except Exception:
+            pass
+    await page.goto(r.base + "/accounts/profile/", wait_until="load")
     await r.settle(page, 1.0)
 
 
 async def profile_view(r, page):
-    await r.flash(page, "h1", 2000)
+    await r.flash(page, "h1", 1800)
     await r.scroll_to(page, "form button[type='submit']")
-    await r.flash(page, "a:has-text('Change password')", 2200)
+    await r.flash(page, "a:has-text('Change password')", 2000)
 
 
 async def att_facility(r, page):
     await r.goto_dashboard(page)
-    await r.nav(page, "Start / Add attachment")
-    await page.wait_for_timeout(1800)             # intro popup
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav(page, "Start / Add attachment")
+    except Exception:
+        await page.goto(r.base + "/attachment/new/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
+    await page.wait_for_timeout(1600)
     skip = page.locator("#cmp-info-skip").first
-    if await skip.is_visible():
-        await r.click(page, skip)
+    try:
+        if await skip.count() and await skip.is_visible():
+            await r.click(page, skip)
+    except Exception:
+        pass
     fac = page.locator("input[name='facility']").first
-    await r.move_to(page, fac)
-    await fac.click()                              # opens the full facility list
-    await page.wait_for_timeout(2200)
-    await fac.fill("")
-    await fac.press_sequentially("Demo Community Hospital", delay=45)
-    await page.wait_for_timeout(800)
+    if await fac.count():
+        await r.move_to(page, fac)
+        await r.flash(page, "input[name='facility']", 1600)
+        await r.type_into(page, fac, "Demo Community Hospital", delay=40)
+        await page.wait_for_timeout(800)
 
 
 async def att_details(r, page):
     today = date.today()
-    await r.set_field(page, "academic_year", "2025/2026")
-    await r.set_field(page, "start_date", (today - timedelta(days=14)).isoformat())
-    await r.set_field(page, "end_date", (today + timedelta(days=30)).isoformat())
-    await r.set_field(page, "assigned_supervisor_name", "Demo Supervisor")
-    await r.set_field(page, "report_title", "Vacation Practicum Report")
-    await r.set_field(page, "course_code", "BHIM 102")
-    await r.set_field(page, "semester", "")
+    fields = [
+        ("academic_year", "2025/2026"),
+        ("start_date", (today - timedelta(days=14)).isoformat()),
+        ("end_date", (today + timedelta(days=30)).isoformat()),
+        ("assigned_supervisor_name", "Demo Supervisor"),
+        ("report_title", "Vacation Practicum Report"),
+        ("course_code", "BHIM 102"),
+        ("semester", ""),
+    ]
+    for name, value in fields:
+        try:
+            await r.set_field(page, name, value)
+        except Exception:
+            pass
+    await r.flash(page, "[name='report_title']", 1200)
 
 
 async def att_competencies(r, page):
     await r.scroll_to(page, "#cmp-rows", "start")
-    for text in ("Patient registration accuracy",
-                 "Medical coding with ICD-10",
-                 "Data quality control"):
-        await r.click(page, page.locator("#cmp-add-one"))
-        await r.type_into(page, page.locator(".cmp-input").last, text)
-    await r.flash(page, ".cmp-mic", 1800)
-    await r.flash(page, ".cmp-upload", 2200)
+    await r.flash(page, "#cmp-rows", 1400)
+    add_one = page.locator("#cmp-add-one").first
+    if await add_one.count():
+        for text in ("Patient registration accuracy",
+                     "Medical coding with ICD-10",
+                     "Data quality control"):
+            try:
+                await r.click(page, add_one)
+                inputs = page.locator(".cmp-input")
+                if await inputs.count():
+                    await r.type_into(page, inputs.last, text)
+            except Exception:
+                pass
+    await r.flash(page, ".cmp-mic", 1600)
+    await r.flash(page, ".cmp-upload", 2000)
 
 
 async def att_save(r, page):
     old = page.url
-    await r.click(page, page.get_by_role("button", name=re.compile("Save attachment", re.I)).first)
-    await page.wait_for_url(lambda u: u != old, timeout=40000)
+    btn = page.get_by_role("button", name=re.compile("Save attachment", re.I)).first
+    if not await btn.count():
+        return
+    await r.flash(page, "button:has-text('Save attachment')", 1200)
+    try:
+        await r.click(page, btn)
+        await page.wait_for_url(lambda u: u != old, timeout=30000)
+    except Exception:
+        pass
     await r.settle(page, 1.0)
 
 
 async def log_open(r, page):
     await r.goto_dashboard(page)
-    await r.nav(page, "New daily log")
-    await r.flash(page, "input[x-model='form.date']", 1500)
-    unit = page.locator("#unit-input")
-    await r.move_to(page, unit)
-    await unit.click()                             # shows the unit suggestions
-    await page.wait_for_timeout(1300)
-    await unit.fill("")
-    await unit.press_sequentially("OPD", delay=80)
-    await page.wait_for_timeout(500)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav(page, "New daily log")
+    except Exception:
+        await page.goto(r.base + "/logs/new/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
+    await r.flash(page, "input[x-model='form.date']", 1500, pulse=True)
+    unit = page.locator("#unit-input").first
+    if await unit.count():
+        await r.move_to(page, unit)
+        await r.flash(page, "#unit-input", 1500, pulse=True)
+        await r.type_into(page, unit, "OPD", delay=80)
+        await page.wait_for_timeout(500)
 
 
 async def log_fill(r, page):
-    await r.type_into(page, page.locator("textarea[x-model='form.activity_summary']"),
-                      "Registered 15 new outpatients, verified NHIS cards and booked "
-                      "four follow-up appointments.", delay=22)
-    await r.type_into(page, page.locator("textarea[x-model='form.skills_acquired']"),
-                      "Patient registration, NHIS card verification, appointment scheduling.",
-                      delay=22)
-    await r.flash(page, ".dictate-btn", 1800)
+    pairs = [
+        ("textarea[x-model='form.activity_summary']",
+         "Registered 12 new patients at the OPD.", 24),
+        ("textarea[x-model='form.skills_acquired']",
+         "Patient registration, NHIS card verification, appointment scheduling, "
+         "and health records filing.", 18),
+    ]
+    for sel, text, delay in pairs:
+        await r.flash(page, sel, 1000, pulse=True)
+        loc = page.locator(sel).first
+        if await loc.count():
+            await r.type_into(page, loc, text, delay=delay)
+        await r.flash(page, sel, 900)
 
-    await r.scroll_to(page, "textarea[x-model='form.challenges_faced']", "center")
-    await r.flash(page, "textarea[x-model='form.challenges_faced']", 2000)
-    await r.type_into(page, page.locator("textarea[x-model='form.challenges_faced']"),
-                      "Long queues at the records desk.", delay=22)
+    await r.flash(page, ".dictate-btn", 1500)
 
-    await r.scroll_to(page, "textarea[x-model='form.solutions_applied']", "center")
-    await r.flash(page, "textarea[x-model='form.solutions_applied']", 2000)
-    await r.type_into(page, page.locator("textarea[x-model='form.solutions_applied']"),
-                      "Prepared folders in advance.", delay=22)
+    for sel, text, delay in [
+        ("textarea[x-model='form.challenges_faced']",
+         "Long queues at the records desk during peak hours.", 22),
+        ("textarea[x-model='form.solutions_applied']",
+         "Prepared patient folders in advance and staggered appointment slots.", 22),
+    ]:
+        await r.scroll_to(page, sel, "center")
+        await r.flash(page, sel, 1200, pulse=True)
+        loc = page.locator(sel).first
+        if await loc.count():
+            await r.type_into(page, loc, text, delay=delay)
 
 
 async def log_save(r, page):
-    await r.click(page, page.get_by_role("button", name=re.compile("Save Log Entry", re.I)).first)
-    await page.wait_for_timeout(2000)
+    btn = page.get_by_role("button", name=re.compile("Save Log Entry", re.I)).first
+    if not await btn.count():
+        return
+    await r.flash(page, "button:has-text('Save Log Entry')", 1000)
+    await r.click(page, btn)
+    await page.wait_for_timeout(1800)
 
 
 async def log_list(r, page):
-    await r.nav(page, "View Logs")
-    await r.flash(page, ".modern-card", 2500)
+    try:
+        await r.nav(page, "View Logs")
+    except Exception:
+        await page.goto(r.base + "/logs/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
+    await r.flash(page, ".modern-card", 2200, pulse=True)
 
 
 async def ws_add(r, page):
     await r.goto_dashboard(page)
-    await r.nav(page, "Workshops")
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav(page, "Workshops")
+    except Exception:
+        await page.goto(r.base + "/workshops/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
     await r.set_field(page, "date", date.today().isoformat())
     await r.set_field(page, "activity", "Infection Control Training")
     await r.set_field(page, "type", "Workshop")
-    await r.click(page, page.get_by_role("button", name=re.compile("Add Workshop", re.I)).first)
-    await r.settle(page, 1.2)
+    await r.flash(page, "button:has-text('Add Workshop')", 1200)
+    btn = page.get_by_role("button", name=re.compile("Add Workshop", re.I)).first
+    if await btn.count():
+        try:
+            await r.click(page, btn)
+            await r.settle(page, 1.2)
+        except Exception:
+            pass
 
 
 async def report_preview(r, page):
     await r.goto_dashboard(page)
-    await r.nav(page, "Reports")
-    await page.wait_for_timeout(1000)             # sample preview opens by itself
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav(page, "Reports")
+    except Exception:
+        await page.goto(r.base + "/reports/options/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
+    await page.wait_for_timeout(1000)
 
 
 async def report_settings(r, page):
-    close = page.locator("#report-preview-overlay .preview-btn.close").first
-    if await close.is_visible():
-        await r.click(page, close)
+    try:
+        close = page.locator("#report-preview-overlay .preview-btn.close").first
+        if await close.count() and await close.is_visible():
+            await r.click(page, close)
+    except Exception:
+        pass
     await r.scroll_to(page, "h2:has-text('Cover Page Logo')")
-    await r.flash(page, "h2:has-text('Cover Page Logo')", 2200)
+    await r.flash(page, "h2:has-text('Cover Page Logo')", 2000, pulse=True)
 
 
 async def report_generate(r, page):
     await r.scroll_to(page, "#gen-official-form")
-    await r.flash(page, "#gen-official-form", 3500)   # shown only, never pressed
+    await r.flash(page, "#gen-official-form", 3000, pulse=True)
 
 
 async def pptx_templates(r, page):
     await r.goto_dashboard(page)
-    await r.nav(page, "Presentations")
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav(page, "Presentations")
+    except Exception:
+        await page.goto(r.base + "/reports/pptx/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
     await r.scroll_to(page, "#pptx-grid", "start")
     cards = page.locator(".pptx-card")
     n = await cards.count()
     for i in (2, 4, 0):
         if i < n:
-            await r.click(page, cards.nth(i))
-            await page.wait_for_timeout(900)
+            try:
+                await r.click(page, cards.nth(i))
+                await page.wait_for_timeout(900)
+            except Exception:
+                pass
     official = page.locator(".pptx-card[data-key='cohy_classic']").first
     if await official.count():
-        await r.click(page, official)
-    await r.flash(page, "#live-preview", 2200)
+        try:
+            await r.click(page, official)
+        except Exception:
+            pass
+    await r.flash(page, "#live-preview", 2000)
 
 
 async def pptx_build(r, page):
     await r.scroll_to(page, "#gen-custom-form", "start")
-    await r.flash(page, "#gen-custom-form", 3500)    # shown only, never pressed
+    await r.flash(page, "#gen-custom-form", 3000, pulse=True)
 
 
 async def ai_open(r, page):
     await r.goto_dashboard(page)
-    await r.flash(page, "#mp-ai-btn", 2500)           # point at the round AI button first
-    await r.click(page, page.locator("#mp-ai-btn"))
-    await page.wait_for_timeout(600)
-    box = page.locator("#mp-ai-input")
-    await r.type_into(page, box, "How many daily logs do I have?")
-    if not r.args.skip_ai:
-        await box.press("Enter")
-        try:
-            await page.wait_for_function(
-                "document.querySelectorAll('#mp-ai-body .mp-ai-msg.bot').length >= 2",
-                timeout=40000)
-        except Exception:
-            pass
-        await page.wait_for_timeout(1500)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    btn = page.locator("#mp-ai-btn").first
+    if not await btn.count():
+        return
+    await r.flash(page, "#mp-ai-btn", 2200, pulse=True)
+    try:
+        await r.click(page, btn)
+        await page.wait_for_timeout(600)
+    except Exception:
+        return
+    box = page.locator("#mp-ai-input").first
+    if await box.count():
+        await r.type_into(page, box, "How many daily logs do I have?")
+        if not r.args.skip_ai:
+            try:
+                await box.press("Enter")
+                await page.wait_for_function(
+                    "document.querySelectorAll('#mp-ai-body .mp-ai-msg.bot').length >= 2",
+                    timeout=40000)
+            except Exception:
+                pass
+            await page.wait_for_timeout(1500)
 
 
 async def ai_attach(r, page):
-    await r.flash(page, "#mp-ai-attach-btn", 1800)
-    await r.click(page, page.locator(".mp-ai-hdr-btn", has_text="History").first)
-    await page.wait_for_timeout(2000)
-    await r.click(page, page.locator("#mp-ai-history-header .close"))
-    await r.click(page, page.locator(".mp-ai-header__close"))
+    await r.flash(page, "#mp-ai-attach-btn", 1600)
+    try:
+        hist = page.locator(".mp-ai-hdr-btn", has_text="History").first
+        if await hist.count():
+            await r.click(page, hist)
+            await page.wait_for_timeout(2000)
+    except Exception:
+        pass
+    for sel in ("#mp-ai-history-header .close", ".mp-ai-header__close"):
+        try:
+            loc = page.locator(sel).first
+            if await loc.count():
+                await r.click(page, loc)
+        except Exception:
+            pass
 
 
 async def sub_plans(r, page):
     await r.goto_dashboard(page)
-    await r.nav_selector(page, "a.mp-sidebar__subscription")
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav_selector(page, "a.mp-sidebar__subscription")
+    except Exception:
+        await page.goto(r.base + "/payments/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
     await r.scroll_to(page, ".mp-plan-grid")
-    await r.click(page, page.locator("[data-plan-card='double']").first)
-    await page.wait_for_timeout(1200)
-    await r.click(page, page.locator("[data-plan-card='single']").first)
+    await r.flash(page, ".mp-plan-grid", 1400)
+    for plan in ("double", "single"):
+        loc = page.locator(f"[data-plan-card='{plan}']").first
+        if await loc.count():
+            try:
+                await r.click(page, loc)
+                await page.wait_for_timeout(1200)
+            except Exception:
+                pass
 
 
 async def sub_pay(r, page):
     await r.scroll_to(page, ".mp-momo-card", "start")
-    await r.flash(page, ".mp-copy-btn", 1800)
-    ref = page.locator("#mp-reference-input")
-    await r.type_into(page, ref, "MY-MOMO-REFERENCE")
-    await page.wait_for_timeout(1200)
-    await ref.fill("")                             # never press Notify: no messages are sent
+    await r.flash(page, ".mp-momo-card", 1500, pulse=True)
+    await r.flash(page, ".mp-copy-btn", 1400)
+    ref = page.locator("#mp-reference-input").first
+    if await ref.count():
+        await r.type_into(page, ref, "MY-MOMO-REFERENCE")
+        await page.wait_for_timeout(1200)
+        try:
+            await ref.fill("")
+        except Exception:
+            pass
 
 
 async def all_attachments(r, page):
     await r.goto_dashboard(page)
-    await r.nav(page, "All Attachments")
-    await r.type_into(page, page.locator("#att-search"), "Demo")
-    await page.wait_for_timeout(900)
-    await page.locator("#att-search").fill("")
-    await r.click(page, page.locator(".cmp-view-btn").first)
-    await page.wait_for_timeout(2500)
-    await r.click(page, page.locator("#cmp-modal-close"))
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav(page, "All Attachments")
+    except Exception:
+        await page.goto(r.base + "/attachments/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
+    search = page.locator("#att-search").first
+    if await search.count():
+        await r.type_into(page, search, "Demo")
+        await page.wait_for_timeout(900)
+        try:
+            await search.fill("")
+        except Exception:
+            pass
+    view_btn = page.locator(".cmp-view-btn").first
+    if await view_btn.count():
+        try:
+            await r.click(page, view_btn)
+            await page.wait_for_timeout(2200)
+        except Exception:
+            pass
+    close = page.locator("#cmp-modal-close").first
+    if await close.count():
+        try:
+            await r.click(page, close)
+        except Exception:
+            pass
 
 
 async def archive_view(r, page):
     await r.goto_dashboard(page)
-    await r.nav(page, "Archive")
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
+    try:
+        await r.nav(page, "Archive")
+    except Exception:
+        await page.goto(r.base + "/archive/", wait_until="load")
+        await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
     sel = page.locator("select[name='type']").first
-    await r.move_to(page, sel)
-    await sel.select_option("logs")
-    await r.settle(page, 1.5)
-    await page.locator("select[name='type']").first.select_option("attachments")
-    await r.settle(page, 1.0)
+    if await sel.count():
+        await r.move_to(page, sel)
+        try:
+            await sel.select_option("logs")
+            await r.settle(page, 1.5)
+            await sel.select_option("attachments")
+            await r.settle(page, 1.0)
+        except Exception:
+            pass
 
 
 async def settings_page(r, page):
-    """Show the new Settings page: theme toggle, fonts, app version, storage."""
     await r.goto_dashboard(page)
-    await r.close_popups_visibly(page)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
     try:
         await r.nav(page, "Settings")
     except Exception:
         await page.goto(r.base + "/settings/", wait_until="load")
         await r.settle(page, 1.0)
+        await r.dismiss_overlays(page)
+        await r.force_dismiss_overlays(page)
 
-    # Header
-    await r.flash(page, ".mp-settings-head h1", 2000)
+    await r.flash(page, ".mp-settings-head h1", 1800, pulse=True)
 
-    # Appearance section — theme toggle demo
     await r.scroll_to(page, '[data-setting="theme"]', "center")
-    await r.flash(page, '[data-setting="theme"]', 2200)
+    await r.flash(page, '[data-setting="theme"]', 2000, pulse=True)
 
     dark  = page.locator('[data-setting="theme"] [data-value="dark"]').first
     light = page.locator('[data-setting="theme"] [data-value="light"]').first
     if await dark.count() and await light.count():
-        await r.click(page, dark)
-        await page.wait_for_timeout(1600)              # let viewer see dark theme
-        await r.click(page, light)
-        await page.wait_for_timeout(1200)
+        try:
+            await r.click(page, dark)
+            await page.wait_for_timeout(1500)
+            await r.click(page, light)
+            await page.wait_for_timeout(1000)
+        except Exception:
+            pass
 
-    # Font size row (same section) — flash once, no toggle to keep it gentle
-    await r.flash(page, '[data-setting="fontSize"]', 1600)
+    for sel in ('[data-setting="fontSize"]',
+                '[data-setting="fontWeight"]',
+                '[data-setting="boldness"]',
+                '[data-setting="fontFamily"]'):
+        await r.flash(page, sel, 1200)
 
-    # App version / service worker card
     await r.scroll_to(page, "#mp-kv-version", "center")
-    await page.wait_for_timeout(1800)
-
-    # Storage card
-    await r.scroll_to(page, "#mp-kv-storage-used", "center")
     await page.wait_for_timeout(1400)
+    await r.scroll_to(page, "#mp-kv-storage-used", "center")
+    await page.wait_for_timeout(1200)
 
 
 async def _needs_admin(r, page):
@@ -862,12 +1305,19 @@ async def _needs_admin(r, page):
 
 async def help_contact(r, page):
     await r.goto_dashboard(page)
-    await r.close_popups_visibly(page)
+    await r.dismiss_overlays(page)
+    await r.force_dismiss_overlays(page)
     await r.scroll_top(page)
-    await r.flash(page, ".mp-header__contact", 2500)
-    await r.click(page, page.locator(".mp-header__contact").first)
-    await r.settle(page, 1.0)
-    await r.flash(page, ".mp-wa-btn", 2500)
+    await r.flash(page, ".mp-header__contact", 2200, pulse=True)
+    loc = page.locator(".mp-header__contact").first
+    if await loc.count():
+        try:
+            await r.click(page, loc)
+            await r.settle(page, 1.0)
+        except Exception:
+            await page.goto(r.base + "/accounts/contact/", wait_until="load")
+            await r.settle(page, 1.0)
+    await r.flash(page, ".mp-wa-btn", 2200)
 
 
 ACTIONS = {
@@ -899,32 +1349,29 @@ ACTIONS = {
 # ---------------------------------------------------------------- main
 async def main():
     ap = argparse.ArgumentParser(description="Record the MedPracticum Studio tour.")
-    ap.add_argument("--base-url", default=os.environ.get("TOUR_BASE_URL"),
-                    help="Your site, e.g. https://example.com (or set TOUR_BASE_URL)")
+    ap.add_argument("--base-url", default=os.environ.get("TOUR_BASE_URL"))
     ap.add_argument("--devices", default="phone,desktop")
-    ap.add_argument("--chapters", default="", help="comma list of chapter ids (default: all)")
+    ap.add_argument("--chapters", default="")
     ap.add_argument("--out", default="tour_out")
-    ap.add_argument("--lang", default="en", choices=["en", "en-NG", "twi"],
-                    help="Language of the script and voice")
+    ap.add_argument("--lang", default="en", choices=["en", "en-NG", "twi"])
     ap.add_argument("--voice", default=os.environ.get("TOUR_VOICE", ""))
-    ap.add_argument("--rate", default="-4%", help="speech speed, e.g. -10%% slower, +5%% faster")
-    ap.add_argument("--with-admin", action="store_true", help="also record the ambassador chapter")
-    ap.add_argument("--skip-ai", action="store_true", help="type in the AI chat but do not send")
-    ap.add_argument("--headed", action="store_true", help="show the browser while recording")
+    ap.add_argument("--rate", default="-4%")
+    ap.add_argument("--with-admin", action="store_true")
+    ap.add_argument("--skip-ai", action="store_true")
+    ap.add_argument("--headed", action="store_true")
     args = ap.parse_args()
 
     if not args.base_url:
         sys.exit("Give your site address with --base-url (or set TOUR_BASE_URL).")
     if not args.voice:
-        args.voice = "en-NG-EzinneNeural" if args.lang == "en-NG" else "en-US-AriaNeural"
+        args.voice = "en-NG-EzinneNeural" if args.lang in ("en-NG", "twi") else "en-US-AriaNeural"
 
     need("ffmpeg"); need("ffprobe")
     try:
         from playwright.async_api import async_playwright
         import edge_tts  # noqa: F401
     except ImportError as e:
-        sys.exit(f"Missing package: {e.name}. Run: pip install playwright edge-tts "
-                 f"&& python -m playwright install chromium")
+        sys.exit(f"Missing package: {e.name}. Run: pip install playwright edge-tts")
 
     if args.lang == "twi":
         try:
@@ -949,7 +1396,6 @@ async def main():
         if d not in DEVICES:
             sys.exit(f"Unknown device '{d}'. Use: {', '.join(DEVICES)}")
 
-    # A run that registers (or a full run) starts fresh; a partial run reuses the last account.
     fresh = (not wanted) or ("register" in wanted)
 
     manifest_path = out / "manifest.json"
@@ -988,7 +1434,6 @@ async def main():
             print("  -", f)
     else:
         print("Every step ran cleanly.")
-    print("\nNext: copy the folder's contents to  MEDIA_ROOT/tour/<lang>/  on your server.")
 
 
 if __name__ == "__main__":

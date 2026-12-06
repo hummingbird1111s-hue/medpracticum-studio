@@ -4,30 +4,75 @@
 {% block content %}
 <style>
   /* ============================================================
-     HOW-TO-USE GUIDE — matches the emerald/green app UI
+     HOW-TO-USE GUIDE — scoped to .mp-guide
+     Every colour comes from the --g-* tokens below, which are built from the
+     shared --mp-* tokens in base.html. That is what makes this page follow
+     Light / Dark / Auto (clock), High contrast, font family, size and
+     boldness from the Settings page, exactly like the Dashboard and
+     Attachments pages.
+     The font is NOT set here: it is inherited from base.html, so the
+     Font family setting applies automatically.
      ============================================================ */
   .mp-guide {
-    --g-emerald-50:  #ecfdf5;
-    --g-emerald-100: #d1fae5;
-    --g-emerald-200: #a7f3d0;
-    --g-emerald-500: #10b981;
-    --g-emerald-600: #059669;
-    --g-emerald-700: #047857;
-    --g-emerald-900: #064e3b;
-    --g-ink:         #111827;
-    --g-ink-soft:    #4b5563;
-    --g-ink-muted:   #6b7280;
-    --g-line:        #e5e7eb;
-    --g-card:        #ffffff;
-    --g-card-alt:    #f9fafb;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    color: var(--g-ink);
+    --g-surface: var(--mp-surface, #ffffff);
+    --g-soft:    #f9fafb;
+    --g-soft-2:  #f1f5f2;
+    --g-hover:   #f0fbf5;
+    --g-line:    #e5e7eb;
+    --g-ink:     var(--mp-ink, #111827);
+    --g-text:    var(--mp-text, #1e293b);
+    --g-muted:   var(--mp-muted, #64748b);
+
+    --g-brand:   var(--mp-primary-700, #047857);
+    --g-brand-2: #059669;
+    --g-accent:  #10b981;
+    --g-tint:    var(--mp-primary-50, #ecfdf5);
+    --g-tint-2:  var(--mp-primary-100, #d1fae5);
+    --g-tint-3:  var(--mp-primary-200, #a7f3d0);
+    --g-tip-ink: #064e3b;
+
+    --g-bad-bg:  #fef2f2;
+    --g-bad-line:#fca5a5;
+    --g-warn-bg: #fffbeb;  --g-warn-line: #fde68a;  --g-warn-ink: #92400e;
+    --g-shadow:  0 1px 3px rgba(15, 23, 42, .04);
+    --g-shadow-h: 0 6px 18px rgba(5, 150, 105, .10);
+
+    color: var(--g-text);
     max-width: 980px;
     margin: 0 auto;
     padding-bottom: 80px;
   }
 
-  /* ==================== HERO ==================== */
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .mp-guide {
+    --g-soft:    #0e1a2b;
+    --g-soft-2:  #14233a;
+    --g-hover:   #0f2a26;
+    --g-line:    #1e293b;
+    --g-brand:   #6ee7b7;
+    --g-tip-ink: #a7f3d0;
+    --g-bad-bg:  #3f1d1d;
+    --g-bad-line:#7f1d1d;
+    --g-warn-bg: #2a1e08;  --g-warn-line: #5c3d0f;  --g-warn-ink: #fcd34d;
+    --g-shadow:  0 1px 3px rgba(0, 0, 0, .35);
+    --g-shadow-h: 0 6px 18px rgba(0, 0, 0, .5);
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .mp-guide {
+    --g-line: var(--mp-line);
+    --g-muted: var(--mp-muted);
+  }
+  :root[data-high-contrast] .mp-guide .mp-guide-step,
+  :root[data-high-contrast] .mp-guide .mp-guide-checklist,
+  :root[data-high-contrast] .mp-guide .mp-guide-subcard,
+  :root[data-high-contrast] .mp-guide .mp-guide-grid-card,
+  :root[data-high-contrast] .mp-guide .mp-guide-prompt { border-width: 2px; }
+
+  .mp-guide * { box-sizing: border-box; }
+  .mp-guide :focus-visible { outline: 2px solid var(--g-accent); outline-offset: 2px; }
+
+  /* ==================== HERO (stays green in both themes) ==================== */
   .mp-guide-hero {
     background: linear-gradient(135deg, #047857 0%, #10b981 100%);
     border-radius: 20px;
@@ -39,61 +84,31 @@
     overflow: hidden;
     box-shadow: 0 12px 32px rgba(5, 150, 105, 0.22);
   }
+  :root[data-theme="dark"] .mp-guide-hero {
+    background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+  }
   .mp-guide-hero::before {
-    content: '';
-    position: absolute;
-    top: -60px; right: -60px;
+    content: ''; position: absolute; top: -60px; right: -60px;
     width: 220px; height: 220px;
     background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
+    border-radius: 50%; pointer-events: none;
   }
   .mp-guide-hero::after {
-    content: '';
-    position: absolute;
-    bottom: -80px; left: -80px;
+    content: ''; position: absolute; bottom: -80px; left: -80px;
     width: 200px; height: 200px;
     background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
+    border-radius: 50%; pointer-events: none;
   }
-  .mp-guide-hero-icon {
-    font-size: 48px;
-    line-height: 1;
-    margin-bottom: 10px;
-    display: inline-block;
-    filter: drop-shadow(0 4px 12px rgba(0,0,0,0.2));
-  }
-  .mp-guide-hero h1 {
-    margin: 0 0 10px;
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    line-height: 1.2;
-  }
-  .mp-guide-hero p {
-    margin: 0 auto 18px;
-    font-size: 14px;
-    opacity: 0.92;
-    max-width: 580px;
-    line-height: 1.5;
-  }
-  .mp-guide-hero-meta {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: center;
-    position: relative;
-    z-index: 1;
-  }
+  .mp-guide-hero > * { position: relative; z-index: 1; }
+  .mp-guide-hero-icon { font-size: 48px; line-height: 1; margin-bottom: 10px; display: inline-block; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.2)); }
+  .mp-guide-hero h1 { margin: 0 0 10px; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.2; color: #ffffff; }
+  .mp-guide-hero p { margin: 0 auto 18px; font-size: 14px; color: #ecfdf5; max-width: 580px; line-height: 1.5; }
+  .mp-guide-hero-meta { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .mp-guide-hero-meta span {
-    background: rgba(255,255,255,0.18);
-    border: 1px solid rgba(255,255,255,0.28);
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 600;
-    backdrop-filter: blur(4px);
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.28);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #ffffff;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   }
   @media (max-width: 640px) {
     .mp-guide-hero { padding: 28px 20px; }
@@ -103,474 +118,192 @@
 
   /* ==================== QUICK-START CHECKLIST ==================== */
   .mp-guide-checklist {
-    background: var(--g-card);
-    border: 1px solid var(--g-line);
-    border-radius: 16px;
-    padding: 20px;
-    margin-bottom: 24px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    background: var(--g-surface); border: 1px solid var(--g-line);
+    border-radius: 16px; padding: 20px; margin-bottom: 24px; box-shadow: var(--g-shadow);
   }
-  .mp-guide-checklist-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--g-ink);
-    margin: 0 0 16px;
-  }
-  .mp-guide-checklist-title .badge {
-    background: var(--g-emerald-100);
-    color: var(--g-emerald-700);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 6px;
-    letter-spacing: 0.03em;
-  }
-  .mp-guide-checklist-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 10px;
-  }
+  .mp-guide-checklist-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 15px; font-weight: 700; color: var(--g-ink); margin: 0 0 16px; }
+  .mp-guide-checklist-title .badge { background: var(--g-tint-2); color: var(--g-brand); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; letter-spacing: 0.03em; }
+  .mp-guide-checklist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
   .mp-guide-check {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 10px 12px;
-    background: var(--g-card-alt);
-    border: 1px solid var(--g-line);
-    border-radius: 10px;
-    font-size: 13px;
-    color: var(--g-ink-soft);
-    line-height: 1.35;
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+    background: var(--g-soft); border: 1px solid var(--g-line); border-radius: 10px;
+    font-size: 13px; color: var(--g-muted); line-height: 1.35;
   }
-  .mp-guide-check-num {
-    flex-shrink: 0;
-    width: 22px; height: 22px;
-    border-radius: 50%;
-    background: var(--g-emerald-600);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+  .mp-guide-check-num { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--g-brand-2); color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
   .mp-guide-check strong { color: var(--g-ink); display: block; font-size: 12.5px; }
 
   /* ==================== STICKY NAV ==================== */
   .mp-guide-nav {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid var(--g-line);
-    border-radius: 14px;
-    padding: 8px;
-    margin-bottom: 14px;
-    display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--g-surface) 94%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--g-line); border-radius: 14px; padding: 8px; margin-bottom: 14px;
+    display: flex; gap: 4px; overflow-x: auto; box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    scrollbar-width: none;
   }
   .mp-guide-nav::-webkit-scrollbar { height: 0; }
   .mp-guide-nav-item {
-    flex: 1 0 auto;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--g-ink-muted);
-    text-decoration: none;
-    text-align: center;
-    white-space: nowrap;
+    flex: 1 0 auto; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    color: var(--g-muted); text-decoration: none; text-align: center; white-space: nowrap;
     transition: background 0.15s ease, color 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
   .mp-guide-nav-item::before {
-    content: attr(data-step);
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    background: var(--g-card-alt);
-    color: var(--g-ink-muted);
-    font-size: 10px;
-    font-weight: 800;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    content: attr(data-step); width: 18px; height: 18px; border-radius: 50%;
+    background: var(--g-soft-2); color: var(--g-muted); font-size: 10px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
   }
-  .mp-guide-nav-item:hover {
-    background: var(--g-emerald-50);
-    color: var(--g-emerald-700);
-  }
-  .mp-guide-nav-item.is-active {
-    background: var(--g-emerald-600);
-    color: #fff;
-  }
-  .mp-guide-nav-item.is-active::before {
-    background: rgba(255,255,255,0.25);
-    color: #fff;
-  }
+  .mp-guide-nav-item:hover { background: var(--g-tint); color: var(--g-brand); }
+  .mp-guide-nav-item.is-active { background: var(--g-brand-2); color: #fff; }
+  .mp-guide-nav-item.is-active::before { background: rgba(255,255,255,0.25); color: #fff; }
   .mp-guide-nav-toggle {
-    margin-left: auto;
-    padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--g-line);
-    background: var(--g-card-alt);
-    color: var(--g-ink-soft);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.15s;
+    margin-left: auto; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--g-line);
+    background: var(--g-soft); color: var(--g-text); font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; font-family: inherit; transition: background 0.15s;
   }
-  .mp-guide-nav-toggle:hover { background: var(--g-emerald-50); color: var(--g-emerald-700); }
+  .mp-guide-nav-toggle:hover { background: var(--g-tint); color: var(--g-brand); }
 
   /* ==================== PROGRESS BAR ==================== */
-  .mp-guide-progress {
-    height: 3px;
-    background: var(--g-line);
-    border-radius: 3px;
-    overflow: hidden;
-    margin-bottom: 20px;
-  }
-  .mp-guide-progress-fill {
-    height: 100%;
-    width: 0;
-    background: linear-gradient(90deg, #10b981 0%, #047857 100%);
-    transition: width 0.1s linear;
-    border-radius: 3px;
-  }
+  .mp-guide-progress { height: 3px; background: var(--g-line); border-radius: 3px; overflow: hidden; margin-bottom: 20px; }
+  .mp-guide-progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, #10b981 0%, #047857 100%); transition: width 0.1s linear; border-radius: 3px; }
 
   /* ==================== STEP CARDS ==================== */
   .mp-guide-steps { display: flex; flex-direction: column; gap: 16px; }
-
   .mp-guide-step {
-    background: var(--g-card);
-    border: 1px solid var(--g-line);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-    transition: box-shadow 0.2s ease;
+    background: var(--g-surface); border: 1px solid var(--g-line); border-radius: 16px;
+    overflow: hidden; box-shadow: var(--g-shadow); transition: box-shadow 0.2s ease;
+    scroll-margin-top: 84px;
   }
-  .mp-guide-step:hover { box-shadow: 0 4px 12px rgba(5, 150, 105, 0.08); }
+  .mp-guide-step:hover { box-shadow: var(--g-shadow-h); }
 
   .mp-guide-step-header {
-    width: 100%;
-    background: transparent;
-    border: 0;
-    padding: 18px 20px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    cursor: pointer;
-    text-align: left;
-    font-family: inherit;
-    transition: background 0.15s ease;
+    width: 100%; background: transparent; border: 0; padding: 18px 20px;
+    display: flex; align-items: center; gap: 14px; cursor: pointer; text-align: left;
+    font-family: inherit; color: inherit; transition: background 0.15s ease;
   }
-  .mp-guide-step-header:hover { background: var(--g-card-alt); }
+  .mp-guide-step-header:hover { background: var(--g-soft); }
   .mp-guide-step-num {
-    flex-shrink: 0;
-    width: 40px; height: 40px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--g-emerald-600), var(--g-emerald-500));
-    color: #fff;
-    font-size: 16px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--g-brand-2), var(--g-accent));
+    color: #fff; font-size: 16px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
     box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
   }
   .mp-guide-step-title { flex: 1; min-width: 0; }
-  .mp-guide-step-title h2 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--g-ink);
-    line-height: 1.3;
-  }
-  .mp-guide-step-title p {
-    margin: 3px 0 0;
-    font-size: 12.5px;
-    color: var(--g-ink-muted);
-    line-height: 1.3;
-  }
-  .mp-guide-step-chevron {
-    flex-shrink: 0;
-    font-size: 18px;
-    color: var(--g-ink-muted);
-    transition: transform 0.25s ease;
-    line-height: 1;
-    width: 24px;
-    text-align: center;
-  }
+  .mp-guide-step-title h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--g-ink); line-height: 1.3; }
+  .mp-guide-step-title p { margin: 3px 0 0; font-size: 12.5px; color: var(--g-muted); line-height: 1.3; }
+  .mp-guide-step-chevron { flex-shrink: 0; font-size: 18px; color: var(--g-muted); transition: transform 0.25s ease; line-height: 1; width: 24px; text-align: center; }
   .mp-guide-step.is-open .mp-guide-step-chevron { transform: rotate(180deg); }
 
-  /* Grid trick gives clean open/close animation */
-  .mp-guide-step-body {
-    display: grid;
-    grid-template-rows: 1fr;
-    transition: grid-template-rows 0.3s ease;
-  }
-  .mp-guide-step:not(.is-open) .mp-guide-step-body {
-    grid-template-rows: 0fr;
-  }
-  .mp-guide-step-body-inner {
-    overflow: hidden;
-    min-height: 0;
-    padding: 0 20px 22px;
-  }
+  /* Grid trick gives a clean open/close animation */
+  .mp-guide-step-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s ease; }
+  .mp-guide-step:not(.is-open) .mp-guide-step-body { grid-template-rows: 0fr; }
+  .mp-guide-step-body-inner { overflow: hidden; min-height: 0; padding: 0 20px 22px; }
 
   /* ==================== CONTENT PIECES ==================== */
-  .mp-guide-subhead {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--g-ink);
-    margin: 20px 0 8px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .mp-guide-subhead svg {
-    width: 16px; height: 16px;
-    stroke: var(--g-emerald-600);
-    fill: none;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
+  .mp-guide-subhead { font-size: 13px; font-weight: 700; color: var(--g-ink); margin: 20px 0 8px; display: flex; align-items: center; gap: 8px; }
+  .mp-guide-subhead svg { width: 16px; height: 16px; flex-shrink: 0; stroke: var(--g-brand-2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .mp-guide-subhead:first-child { margin-top: 4px; }
 
-  .mp-guide-text {
-    font-size: 13.5px;
-    color: var(--g-ink-soft);
-    line-height: 1.6;
-    margin: 0 0 10px;
-  }
+  .mp-guide-text { font-size: 13.5px; color: var(--g-muted); line-height: 1.6; margin: 0 0 10px; }
+  .mp-guide-text strong { color: var(--g-ink); }
 
-  .mp-guide-list {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .mp-guide-list li {
-    font-size: 13px;
-    color: var(--g-ink-soft);
-    line-height: 1.55;
-    padding-left: 24px;
-    position: relative;
-  }
-  .mp-guide-list li::before {
-    content: '';
-    position: absolute;
-    left: 6px; top: 8px;
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--g-emerald-500);
-    box-shadow: 0 0 0 3px var(--g-emerald-50);
-  }
+  .mp-guide-list { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-direction: column; gap: 6px; }
+  .mp-guide-list li { font-size: 13px; color: var(--g-muted); line-height: 1.55; padding-left: 24px; position: relative; }
+  .mp-guide-list li::before { content: ''; position: absolute; left: 6px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--g-accent); box-shadow: 0 0 0 3px var(--g-tint); }
   .mp-guide-list li strong { color: var(--g-ink); }
 
   /* Tip box */
   .mp-guide-tip {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    background: var(--g-emerald-50);
-    border: 1px solid var(--g-emerald-200);
-    border-left: 3px solid var(--g-emerald-600);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin: 12px 0;
-    font-size: 13px;
-    color: var(--g-emerald-900);
-    line-height: 1.5;
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--g-tint); border: 1px solid var(--g-tint-3); border-left: 3px solid var(--g-brand-2);
+    border-radius: 10px; padding: 12px 14px; margin: 12px 0;
+    font-size: 13px; color: var(--g-tip-ink); line-height: 1.5;
   }
   .mp-guide-tip-icon { flex-shrink: 0; font-size: 16px; line-height: 1.2; }
-  .mp-guide-tip strong { color: var(--g-emerald-900); }
+  .mp-guide-tip strong { color: var(--g-tip-ink); }
+  .mp-guide-tip--warn { background: var(--g-warn-bg); border-color: var(--g-warn-line); border-left-color: #f59e0b; color: var(--g-warn-ink); }
+  .mp-guide-tip--warn strong { color: var(--g-warn-ink); }
 
   /* Prompt blocks (copy + try) */
   .mp-guide-prompt {
-    background: var(--g-card-alt);
-    border: 1px solid var(--g-line);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin: 8px 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
+    background: var(--g-soft); border: 1px solid var(--g-line); border-radius: 10px;
+    padding: 12px 14px; margin: 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
   }
+  .mp-guide-prompt--bad { border-left: 3px solid var(--g-bad-line); background: var(--g-bad-bg); }
   .mp-guide-prompt code {
-    flex: 1 1 220px;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 12.5px;
-    color: var(--g-ink);
-    background: transparent;
-    word-break: break-word;
-    line-height: 1.5;
+    flex: 1 1 220px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; color: var(--g-ink); background: transparent; word-break: break-word; line-height: 1.5;
   }
   .mp-guide-prompt code::before { content: '💬 '; font-size: 13px; }
   .mp-guide-prompt-actions { display: flex; gap: 6px; flex-shrink: 0; }
-  .mp-guide-btn-copy,
-  .mp-guide-btn-try {
-    border: 1px solid var(--g-line);
-    background: #ffffff;
-    padding: 6px 10px;
-    border-radius: 8px;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--g-ink-soft);
-    cursor: pointer;
-    transition: all 0.15s ease;
-    font-family: inherit;
-    white-space: nowrap;
+  .mp-guide-btn-copy, .mp-guide-btn-try {
+    border: 1px solid var(--g-line); background: var(--g-surface); padding: 6px 10px; border-radius: 8px;
+    font-size: 11.5px; font-weight: 600; color: var(--g-text); cursor: pointer;
+    transition: all 0.15s ease; font-family: inherit; white-space: nowrap;
   }
-  .mp-guide-btn-copy:hover {
-    border-color: var(--g-emerald-200);
-    color: var(--g-emerald-700);
-    background: var(--g-emerald-50);
-  }
-  .mp-guide-btn-copy.copied {
-    background: var(--g-emerald-100);
-    border-color: var(--g-emerald-200);
-    color: var(--g-emerald-700);
-  }
-  .mp-guide-btn-try {
-    background: var(--g-emerald-600);
-    border-color: var(--g-emerald-700);
-    color: #ffffff;
-  }
-  .mp-guide-btn-try:hover { background: var(--g-emerald-700); }
+  .mp-guide-btn-copy:hover { border-color: var(--g-tint-3); color: var(--g-brand); background: var(--g-tint); }
+  .mp-guide-btn-copy.copied { background: var(--g-tint-2); border-color: var(--g-tint-3); color: var(--g-brand); }
+  .mp-guide-btn-try { background: var(--g-brand-2); border-color: #047857; color: #ffffff; }
+  .mp-guide-btn-try:hover { background: #047857; }
 
-  /* Try-it-now CTA */
+  /* CTA */
   .mp-guide-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--g-emerald-600);
-    color: #ffffff;
-    text-decoration: none;
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    margin-top: 10px;
-    transition: background 0.15s ease, transform 0.1s ease;
-    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
+    display: inline-flex; align-items: center; gap: 8px; background: var(--g-brand-2); color: #ffffff;
+    text-decoration: none; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    margin-top: 10px; transition: background 0.15s ease, transform 0.1s ease;
+    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25); border: 0; cursor: pointer; font-family: inherit;
   }
-  .mp-guide-cta:hover { background: var(--g-emerald-700); transform: translateY(-1px); }
+  .mp-guide-cta:hover { background: #047857; transform: translateY(-1px); }
   .mp-guide-cta:active { transform: translateY(0); }
+  .mp-guide-cta--sm { margin-top: 10px; padding: 8px 14px; font-size: 12px; }
 
-  /* Feature grid (other tools) */
-  .mp-guide-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .mp-guide-grid-card {
-    background: var(--g-card-alt);
-    border: 1px solid var(--g-line);
-    border-radius: 12px;
-    padding: 14px;
-    transition: border-color 0.15s ease, transform 0.15s ease;
-  }
-  .mp-guide-grid-card:hover {
-    border-color: var(--g-emerald-200);
-    transform: translateY(-2px);
-  }
-  .mp-guide-grid-card h4 {
-    margin: 0 0 6px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--g-ink);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .mp-guide-grid-card h4 svg {
-    width: 15px; height: 15px;
-    stroke: var(--g-emerald-600);
-    fill: none;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    flex-shrink: 0;
-  }
-  .mp-guide-grid-card p {
-    margin: 0;
-    font-size: 12px;
-    color: var(--g-ink-muted);
-    line-height: 1.5;
-  }
+  /* Feature grid */
+  .mp-guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 14px; }
+  .mp-guide-grid-card { background: var(--g-soft); border: 1px solid var(--g-line); border-radius: 12px; padding: 14px; transition: border-color 0.15s ease, transform 0.15s ease; }
+  .mp-guide-grid-card:hover { border-color: var(--g-tint-3); transform: translateY(-2px); }
+  .mp-guide-grid-card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--g-ink); display: flex; align-items: center; gap: 6px; }
+  .mp-guide-grid-card h4 svg { width: 15px; height: 15px; flex-shrink: 0; stroke: var(--g-brand-2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mp-guide-grid-card p { margin: 0; font-size: 12px; color: var(--g-muted); line-height: 1.5; }
+  .mp-guide-grid-card p + p { margin-top: 6px; }
+  .mp-guide-grid-card .def { color: var(--g-brand); font-weight: 700; }
 
   /* Two-column sub-cards */
-  .mp-guide-two-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-top: 8px;
-  }
-  @media (max-width: 640px) {
-    .mp-guide-two-col { grid-template-columns: 1fr; }
-  }
-  .mp-guide-subcard {
-    background: var(--g-card-alt);
-    border: 1px solid var(--g-line);
-    border-radius: 12px;
-    padding: 14px;
-  }
-  .mp-guide-subcard h4 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--g-ink);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .mp-guide-subcard h4 svg {
-    width: 16px; height: 16px;
-    stroke: var(--g-emerald-600);
-    fill: none;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
+  .mp-guide-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+  @media (max-width: 640px) { .mp-guide-two-col { grid-template-columns: 1fr; } }
+  .mp-guide-subcard { background: var(--g-soft); border: 1px solid var(--g-line); border-radius: 12px; padding: 14px; }
+  .mp-guide-subcard h4 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--g-ink); display: flex; align-items: center; gap: 6px; }
+  .mp-guide-subcard h4 svg { width: 16px; height: 16px; stroke: var(--g-brand-2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .mp-guide-subcard .mp-guide-list li { font-size: 12.5px; }
+
+  /* ---------- Settings step: quick theme switcher + presets ---------- */
+  .mp-guide-quick {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    background: var(--g-soft); border: 1px dashed var(--g-tint-3); border-radius: 12px;
+    padding: 12px 14px; margin: 10px 0 4px;
+  }
+  .mp-guide-quick-label { flex: 1 1 180px; font-size: 12.5px; color: var(--g-muted); line-height: 1.4; }
+  .mp-guide-quick-label strong { display: block; color: var(--g-ink); font-size: 13px; }
+  .mp-guide-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--mp-bg, #f3f6f5); border: 1px solid var(--g-line); flex-wrap: wrap; }
+  .mp-guide-seg button {
+    border: 0; background: transparent; color: var(--g-text); padding: 7px 12px; border-radius: 9px;
+    font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;
+    transition: background .15s, color .15s;
+  }
+  .mp-guide-seg button:hover { background: var(--g-surface); }
+  .mp-guide-seg button.is-active { background: var(--g-brand-2); color: #fff; box-shadow: 0 2px 6px rgba(5,150,105,.3); }
+  .mp-guide-preset { display: flex; gap: 10px; align-items: flex-start; }
+  .mp-guide-preset-ico { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--g-tint); font-size: 17px; }
+  .mp-guide-preset b { display: block; font-size: 13px; color: var(--g-ink); }
+  .mp-guide-preset span { display: block; font-size: 12px; color: var(--g-muted); line-height: 1.5; margin-top: 2px; }
 
   /* Support footer */
   .mp-guide-support {
-    margin-top: 28px;
-    background: linear-gradient(135deg, var(--g-emerald-50) 0%, #f0fdf4 100%);
-    border: 1px solid var(--g-emerald-200);
-    border-radius: 16px;
-    padding: 24px;
-    text-align: center;
+    margin-top: 28px; background: linear-gradient(135deg, var(--g-tint) 0%, var(--g-surface) 100%);
+    border: 1px solid var(--g-tint-3); border-radius: 16px; padding: 24px; text-align: center;
   }
-  .mp-guide-support h3 {
-    margin: 0 0 8px;
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--g-emerald-900);
-  }
-  .mp-guide-support p {
-    margin: 0 0 16px;
-    font-size: 13px;
-    color: var(--g-emerald-900);
-    opacity: 0.85;
-  }
+  .mp-guide-support h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; color: var(--g-ink); }
+  .mp-guide-support p { margin: 0 0 16px; font-size: 13px; color: var(--g-muted); }
 
   /* Mobile adjustments */
   @media (max-width: 640px) {
@@ -580,9 +313,13 @@
     .mp-guide-step-body-inner { padding: 0 16px 18px; }
     .mp-guide-prompt { padding: 10px 12px; }
     .mp-guide-nav-item { font-size: 11.5px; padding: 7px 10px; }
+    .mp-guide-seg { display: flex; width: 100%; }
+    .mp-guide-seg button { flex: 1 1 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mp-guide *, .mp-guide *::before, .mp-guide *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   }
 
-  /* Hide the chevron rotation if JS is disabled — but show all sections */
   .mp-guide.no-js .mp-guide-step-body { grid-template-rows: 1fr !important; }
 </style>
 
@@ -590,13 +327,14 @@
 
   <!-- ═══════════════════ HERO ═══════════════════ -->
   <div class="mp-guide-hero">
-    <div class="mp-guide-hero-icon">🩺</div>
+    <div class="mp-guide-hero-icon" aria-hidden="true">🩺</div>
     <h1>Master MedPracticum Studio</h1>
-    <p>From your first daily log to your final presentation — here's everything you need to know in one short, interactive guide.</p>
+    <p>From your first daily log to your final presentation, and how to make the app look and feel the way you like. Everything in one short, interactive guide.</p>
     <div class="mp-guide-hero-meta">
-      <span>⏱ 5 min read</span>
-      <span>🎯 5 steps</span>
+      <span>⏱ 6 min read</span>
+      <span>🎯 6 steps</span>
       <span>💡 Copy-paste examples</span>
+      <span>🎨 New: Settings</span>
     </div>
   </div>
 
@@ -604,7 +342,7 @@
   <div class="mp-guide-checklist">
     <h2 class="mp-guide-checklist-title">
       <span class="badge">QUICK START</span>
-      Your 7-step path to a finished report
+      Your 8-step path to a finished report
     </h2>
     <div class="mp-guide-checklist-grid">
       <div class="mp-guide-check"><span class="mp-guide-check-num">1</span><div><strong>Create attachment</strong>Facility, dates &amp; supervisor</div></div>
@@ -614,6 +352,7 @@
       <div class="mp-guide-check"><span class="mp-guide-check-num">5</span><div><strong>Generate report</strong>AI drafts every chapter</div></div>
       <div class="mp-guide-check"><span class="mp-guide-check-num">6</span><div><strong>Build presentation</strong>Slides + speaker notes</div></div>
       <div class="mp-guide-check"><span class="mp-guide-check-num">7</span><div><strong>Download &amp; share</strong>PDF, DOCX, PPTX</div></div>
+      <div class="mp-guide-check"><span class="mp-guide-check-num">8</span><div><strong>Personalise</strong>Theme, font &amp; size in Settings</div></div>
     </div>
   </div>
 
@@ -624,11 +363,12 @@
     <a href="#step-3" class="mp-guide-nav-item" data-step="3">Reports</a>
     <a href="#step-4" class="mp-guide-nav-item" data-step="4">AI Assistant</a>
     <a href="#step-5" class="mp-guide-nav-item" data-step="5">Tools</a>
+    <a href="#step-6" class="mp-guide-nav-item" data-step="6">Settings</a>
     <button type="button" class="mp-guide-nav-toggle" id="mp-guide-toggle-btn" onclick="mpGuideToggleAll()">Collapse all</button>
   </nav>
 
   <!-- ═══════════════════ PROGRESS BAR ═══════════════════ -->
-  <div class="mp-guide-progress"><div class="mp-guide-progress-fill" id="mp-guide-progress-fill"></div></div>
+  <div class="mp-guide-progress" aria-hidden="true"><div class="mp-guide-progress-fill" id="mp-guide-progress-fill"></div></div>
 
   <!-- ═══════════════════ STEPS ═══════════════════ -->
   <div class="mp-guide-steps">
@@ -641,18 +381,18 @@
           <h2>Set up your attachment</h2>
           <p>Tell the system where you're working and when</p>
         </div>
-        <div class="mp-guide-step-chevron">▾</div>
+        <div class="mp-guide-step-chevron" aria-hidden="true">▾</div>
       </button>
       <div class="mp-guide-step-body">
         <div class="mp-guide-step-body-inner">
           <p class="mp-guide-text">
-            Everything in MedPracticum Studio builds on top of an <strong>attachment</strong> — the
+            Everything in MedPracticum Studio builds on top of an <strong>attachment</strong>, the
             record of where you are doing your practicum. You need one before you can add any logs
             or generate a report.
           </p>
 
           <div class="mp-guide-subhead">
-            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             What to fill in
           </div>
           <ul class="mp-guide-list">
@@ -664,12 +404,12 @@
           </ul>
 
           <div class="mp-guide-tip">
-            <span class="mp-guide-tip-icon">💡</span>
-            <div><strong>Pro tip:</strong> List 3–6 competency areas (e.g. "patient registration", "medical coding", "data quality control"). The AI will weave them into the Introduction, Skills, Lessons, and Recommendations sections.</div>
+            <span class="mp-guide-tip-icon" aria-hidden="true">💡</span>
+            <div><strong>Pro tip:</strong> List 3–6 competency areas (e.g. "patient registration", "medical coding", "data quality control"). The AI will weave them into the Introduction, Skills, Lessons, and Recommendations sections. You can add or edit them any time from <strong>All Attachments → Competencies</strong>, by typing, speaking with the 🎤 button, or uploading a photo or document.</div>
           </div>
 
           <a href="{% url 'start_attachment' %}" class="mp-guide-cta">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             Try it now
           </a>
         </div>
@@ -684,17 +424,17 @@
           <h2>Record your daily logs</h2>
           <p>The better your logs, the better your report</p>
         </div>
-        <div class="mp-guide-step-chevron">▾</div>
+        <div class="mp-guide-step-chevron" aria-hidden="true">▾</div>
       </button>
       <div class="mp-guide-step-body">
         <div class="mp-guide-step-body-inner">
           <p class="mp-guide-text">
             Daily logs are the raw material for everything the AI writes. Each log should cover one
-            day you actually worked — what you did, what you learned, and any problems you hit.
+            day you actually worked: what you did, what you learned, and any problems you hit.
           </p>
 
           <div class="mp-guide-subhead">
-            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             What makes a strong log
           </div>
           <ul class="mp-guide-list">
@@ -706,23 +446,23 @@
           </ul>
 
           <div class="mp-guide-subhead">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
             Good vs weak example
           </div>
           <div class="mp-guide-prompt">
             <code>✅ "Registered 15 new outpatients into LHIMS, verified NHIS cards, and booked 4 follow-up appointments."</code>
           </div>
-          <div class="mp-guide-prompt" style="border-left: 3px solid #fca5a5;">
+          <div class="mp-guide-prompt mp-guide-prompt--bad">
             <code>❌ "Worked at OPD."</code>
           </div>
 
           <div class="mp-guide-tip">
-            <span class="mp-guide-tip-icon">💡</span>
-            <div><strong>Rule of thumb:</strong> If a stranger couldn't picture your day from the log, it's too short. Aim for <strong>40+ words per log</strong> — the AI will expand it into professional prose.</div>
+            <span class="mp-guide-tip-icon" aria-hidden="true">💡</span>
+            <div><strong>Rule of thumb:</strong> If a stranger couldn't picture your day from the log, it's too short. Aim for <strong>40+ words per log</strong>; the AI will expand it into professional prose.</div>
           </div>
 
           <a href="{% url 'new_log' %}" class="mp-guide-cta">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m8-8H4"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m8-8H4"/></svg>
             Add your first log
           </a>
         </div>
@@ -737,22 +477,20 @@
           <h2>Generate your report &amp; presentation</h2>
           <p>AI drafts every chapter, you refine</p>
         </div>
-        <div class="mp-guide-step-chevron">▾</div>
+        <div class="mp-guide-step-chevron" aria-hidden="true">▾</div>
       </button>
       <div class="mp-guide-step-body">
         <div class="mp-guide-step-body-inner">
           <p class="mp-guide-text">
             Once you have logs and competencies in place, both the report and the presentation are
-            generated in one click. The AI reads <strong>only your logs, competencies, and workshops</strong> —
+            generated in one click. The AI reads <strong>only your logs, competencies, and workshops</strong>;
             it does not invent activities, units, or dates.
           </p>
 
           <div class="mp-guide-two-col">
-
-            <!-- Reports sub-card -->
             <div class="mp-guide-subcard">
               <h4>
-                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                 Official report
               </h4>
               <ul class="mp-guide-list">
@@ -761,33 +499,27 @@
                 <li><strong>Download</strong> — PDF or Word (.docx)</li>
                 <li><strong>Page target</strong> — set a target so the AI knows how long to aim for</li>
               </ul>
-              <a href="{% url 'report_options' %}" class="mp-guide-cta" style="margin-top: 10px; padding: 8px 14px; font-size: 12px;">
-                Open reports →
-              </a>
+              <a href="{% url 'report_options' %}" class="mp-guide-cta mp-guide-cta--sm">Open reports →</a>
             </div>
 
-            <!-- Presentations sub-card -->
             <div class="mp-guide-subcard">
               <h4>
-                <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                 Presentation
               </h4>
               <ul class="mp-guide-list">
                 <li><strong>16 templates</strong> — pick your style</li>
-                <li><strong>Live preview</strong> — see cover before building</li>
+                <li><strong>Live preview</strong> — see the cover before building</li>
                 <li><strong>Speaker notes</strong> — AI writes what to say</li>
                 <li><strong>Editable .pptx</strong> — opens fully in PowerPoint</li>
               </ul>
-              <a href="{% url 'pptx_options' %}" class="mp-guide-cta" style="margin-top: 10px; padding: 8px 14px; font-size: 12px;">
-                Open presentations →
-              </a>
+              <a href="{% url 'pptx_options' %}" class="mp-guide-cta mp-guide-cta--sm">Open presentations →</a>
             </div>
-
           </div>
 
           <div class="mp-guide-tip">
-            <span class="mp-guide-tip-icon">💡</span>
-            <div><strong>Did you add new logs after generating?</strong> Just click <strong>Generate</strong> again — the app detects that your logs changed and re-drafts everything automatically, so the report always reflects your latest data.</div>
+            <span class="mp-guide-tip-icon" aria-hidden="true">💡</span>
+            <div><strong>Did you add new logs after generating?</strong> Just click <strong>Generate</strong> again. The app detects that your logs changed and re-drafts everything automatically, so the report always reflects your latest data.</div>
           </div>
         </div>
       </div>
@@ -799,21 +531,21 @@
         <div class="mp-guide-step-num">4</div>
         <div class="mp-guide-step-title">
           <h2>Chat with your AI assistant</h2>
-          <p>The floating 🩺 button, always on your right</p>
+          <p>The floating "AI" button, always on your screen</p>
         </div>
-        <div class="mp-guide-step-chevron">▾</div>
+        <div class="mp-guide-step-chevron" aria-hidden="true">▾</div>
       </button>
       <div class="mp-guide-step-body">
         <div class="mp-guide-step-body-inner">
           <p class="mp-guide-text">
-            Look for the floating 🩺 icon at the bottom-right of every page. You can drag it anywhere.
-            Click it to open a chat with an AI that has read access to your logs, competencies, and
-            workshops. It can also <strong>see images</strong> — attach a photo of a whiteboard, a
+            Look for the round green <strong>AI</strong> button with the stethoscope on every page. You can drag it anywhere;
+            it snaps to the nearest side. Click it to open a chat with an AI that has read access to your logs, competencies, and
+            workshops. It can also <strong>see images and read documents</strong>: attach a photo of a whiteboard, a
             signed form, or a handwritten record and ask it to transcribe.
           </p>
 
           <div class="mp-guide-subhead">
-            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             Example prompts — click <strong>Try it</strong> to send one right now
           </div>
 
@@ -842,8 +574,8 @@
           </div>
 
           <div class="mp-guide-tip">
-            <span class="mp-guide-tip-icon">📎</span>
-            <div><strong>Vision mode:</strong> Click the 📎 paperclip in the AI chat to attach an image, PDF, .docx, or .txt file (max 5 MB). Then ask <em>"Transcribe this"</em> or <em>"Summarise this document"</em>. Perfect for turning a photo of your handwritten logbook into typed text.</div>
+            <span class="mp-guide-tip-icon" aria-hidden="true">📎</span>
+            <div><strong>Vision mode:</strong> Click the 📎 paperclip in the AI chat to attach an image, PDF, .docx, or .txt file (max 5 MB). Then ask <em>"Transcribe this"</em> or <em>"Summarise this document"</em>. Perfect for turning a photo of your handwritten logbook into typed text. Press <strong>Enter</strong> to send and <strong>Shift + Enter</strong> for a new line; on phones, Enter adds a new line and the ➤ button sends.</div>
           </div>
         </div>
       </div>
@@ -855,9 +587,9 @@
         <div class="mp-guide-step-num">5</div>
         <div class="mp-guide-step-title">
           <h2>Other important tools</h2>
-          <p>Attachments, logs, workshops, and archive</p>
+          <p>Attachments, logs, workshops, archive, notifications and install</p>
         </div>
-        <div class="mp-guide-step-chevron">▾</div>
+        <div class="mp-guide-step-chevron" aria-hidden="true">▾</div>
       </button>
       <div class="mp-guide-step-body">
         <div class="mp-guide-step-body-inner">
@@ -869,41 +601,174 @@
           <div class="mp-guide-grid">
             <div class="mp-guide-grid-card">
               <h4>
-                <svg viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
                 All Attachments
               </h4>
-              <p>Running multiple rotations (District → Teaching Hospital)? Manage them all here. Each attachment keeps its own logs, reports, and presentations.</p>
+              <p>Running multiple rotations (District → Teaching Hospital)? Manage them all here. Each attachment keeps its own logs, reports, and presentations. Use the search box to find one by facility, year or date.</p>
             </div>
 
             <div class="mp-guide-grid-card">
               <h4>
-                <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
                 View Logs
               </h4>
-              <p>A full timeline of every daily log you've submitted. Edit or delete individual entries — the AI will pick up the change on your next generation.</p>
+              <p>A full timeline of every daily log you've submitted. Edit or delete individual entries; the AI will pick up the change on your next generation.</p>
             </div>
 
             <div class="mp-guide-grid-card">
               <h4>
-                <svg viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                 Workshops
               </h4>
-              <p>Record any official training, orientation, or CPD session. The AI will mention them in the Workshops section of your report and the corresponding presentation slide.</p>
+              <p>Record any official training, orientation, meeting or tutorial. The dashboard summarises them by type, and the AI mentions them in your report and presentation.</p>
             </div>
 
             <div class="mp-guide-grid-card">
               <h4>
-                <svg viewBox="0 0 24 24"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
                 Archive
               </h4>
-              <p>Accidentally deleted something? Everything that gets removed goes here first. One click restores it — nothing is gone forever.</p>
+              <p>Accidentally deleted something? Everything that gets removed goes here first. One click restores it; nothing is gone forever.</p>
+            </div>
+
+            <div class="mp-guide-grid-card">
+              <h4>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                Notifications
+              </h4>
+              <p>The 🔔 bell at the top shows messages from the administrator. Tap any message to read it in full. Urgent alerts stay on screen until you tap <strong>I understand</strong>.</p>
+            </div>
+
+            <div class="mp-guide-grid-card">
+              <h4>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                Install &amp; updates
+              </h4>
+              <p>Tap <strong>Install app</strong> in the header to add MedPracticum to your home screen. A yellow dot on <strong>Check for updates</strong> in the sidebar means a new version is ready.</p>
             </div>
           </div>
 
-          <div class="mp-guide-tip">
-            <span class="mp-guide-tip-icon">⚠️</span>
-            <div><strong>Deleting a log</strong> is soft — it moves to Archive. <strong>Deleting an attachment</strong> also moves to Archive but archives its reports too. Restore from Archive if you change your mind.</div>
+          <div class="mp-guide-tip mp-guide-tip--warn">
+            <span class="mp-guide-tip-icon" aria-hidden="true">⚠️</span>
+            <div><strong>Deleting a log</strong> is soft: it moves to Archive. <strong>Deleting an attachment</strong> also moves to Archive but archives its reports too. Restore from Archive if you change your mind.</div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── STEP 6: SETTINGS (NEW) ─────────── -->
+    <section id="step-6" class="mp-guide-step is-open" data-step="6">
+      <button type="button" class="mp-guide-step-header" onclick="mpGuideToggle(this)">
+        <div class="mp-guide-step-num">6</div>
+        <div class="mp-guide-step-title">
+          <h2>Personalise with Settings <span style="font-size:10px;font-weight:800;letter-spacing:.05em;background:#f59e0b;color:#111827;padding:2px 7px;border-radius:999px;vertical-align:middle;margin-left:4px;">NEW</span></h2>
+          <p>Theme, font, size, boldness and accessibility, applied to every page</p>
+        </div>
+        <div class="mp-guide-step-chevron" aria-hidden="true">▾</div>
+      </button>
+      <div class="mp-guide-step-body">
+        <div class="mp-guide-step-body-inner">
+          <p class="mp-guide-text">
+            Open <strong>Settings</strong> from the bottom of the sidebar to change how MedPracticum Studio looks.
+            Changes apply <strong>instantly</strong> to every page (Dashboard, Logs, Attachments, Reports and this guide)
+            and are remembered on <strong>this device</strong>, so you may want to set them again on your phone.
+          </p>
+
+          <div class="mp-guide-subhead">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            What you can change
+          </div>
+
+          <div class="mp-guide-grid">
+            <div class="mp-guide-grid-card">
+              <h4>☀️ Theme</h4>
+              <p><strong>Light</strong>, <strong>Dark</strong> or <strong>Auto</strong>. Auto follows the time of day: light from 6:00 AM to 6:00 PM, dark at night, and it switches by itself without a reload.</p>
+              <p>Default: <span class="def">Auto</span></p>
+            </div>
+            <div class="mp-guide-grid-card">
+              <h4>🔤 Font family</h4>
+              <p>Default, Times New Roman, Georgia, Mono, or Dyslexic (OpenDyslexic, with Comic Sans as a wide fallback). Code snippets keep their own font.</p>
+              <p>Default: <span class="def">Georgia</span></p>
+            </div>
+            <div class="mp-guide-grid-card">
+              <h4>🔎 Font size</h4>
+              <p><strong>S, M, L or XL</strong>. This scales text, cards and spacing across the whole page, not just the letters.</p>
+              <p>Default: <span class="def">L</span></p>
+            </div>
+            <div class="mp-guide-grid-card">
+              <h4>🅱️ Text boldness</h4>
+              <p>Normal, Medium, Bold or Extra bold, for easier reading. Headings always stay stronger than body text.</p>
+              <p>Default: <span class="def">Normal</span></p>
+            </div>
+            <div class="mp-guide-grid-card">
+              <h4>🎞️ Reduce motion</h4>
+              <p>Turns off smooth transitions and animations. If your phone or computer already asks for reduced motion, the app respects that even when this is Off.</p>
+            </div>
+            <div class="mp-guide-grid-card">
+              <h4>◐ High contrast</h4>
+              <p>Stronger borders and darker ink (or pure white on black in dark mode) for low-vision reading.</p>
+            </div>
+          </div>
+
+          <div class="mp-guide-subhead">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Try it right here — pick a theme
+          </div>
+          <div class="mp-guide-quick">
+            <div class="mp-guide-quick-label">
+              <strong>Quick theme switch</strong>
+              This changes the whole app. The full set of options lives in Settings.
+            </div>
+            <div class="mp-guide-seg" id="mp-guide-theme-seg" role="group" aria-label="Theme">
+              <button type="button" data-theme-pick="light" aria-pressed="false">☀️ Light</button>
+              <button type="button" data-theme-pick="dark" aria-pressed="false">🌙 Dark</button>
+              <button type="button" data-theme-pick="auto" aria-pressed="false">🌗 Auto</button>
+            </div>
+          </div>
+
+          <div class="mp-guide-subhead">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z"/></svg>
+            Suggested combinations
+          </div>
+          <div class="mp-guide-grid">
+            <div class="mp-guide-grid-card mp-guide-preset">
+              <div class="mp-guide-preset-ico" aria-hidden="true">👓</div>
+              <div><b>Easier on the eyes</b><span>Size XL, boldness Medium or Bold, and High contrast On.</span></div>
+            </div>
+            <div class="mp-guide-grid-card mp-guide-preset">
+              <div class="mp-guide-preset-ico" aria-hidden="true">📖</div>
+              <div><b>Dyslexia-friendly</b><span>Font family Dyslexic, size L, boldness Medium.</span></div>
+            </div>
+            <div class="mp-guide-grid-card mp-guide-preset">
+              <div class="mp-guide-preset-ico" aria-hidden="true">🌙</div>
+              <div><b>Late-night logging</b><span>Theme Dark, or leave it on Auto so it dims itself after 6:00 PM.</span></div>
+            </div>
+            <div class="mp-guide-grid-card mp-guide-preset">
+              <div class="mp-guide-preset-ico" aria-hidden="true">📱</div>
+              <div><b>Small phone screen</b><span>Size M or S fits more on screen; Reduce motion saves battery.</span></div>
+            </div>
+          </div>
+
+          <div class="mp-guide-subhead">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+            App &amp; maintenance tools in Settings
+          </div>
+          <ul class="mp-guide-list">
+            <li><strong>App &amp; service worker</strong> — shows your app version and whether an update is waiting. <strong>Check &amp; apply update</strong> installs it in one tap.</li>
+            <li><strong>Clear cache &amp; reload</strong> — fixes odd or outdated screens. Your logs and reports are safe; only the offline cache is wiped.</li>
+            <li><strong>Storage</strong> — shows how much local space the app uses on this device.</li>
+            <li><strong>Reset all settings</strong> (Danger zone) — returns every option to its default. It does not delete any logs or reports.</li>
+          </ul>
+
+          <div class="mp-guide-tip">
+            <span class="mp-guide-tip-icon" aria-hidden="true">💡</span>
+            <div><strong>Good to know:</strong> Settings are saved in your browser, not your account. If you clear your browser data they go back to the defaults, and a different phone or computer starts with the defaults too.</div>
+          </div>
+
+          <a href="{% url 'settings' %}" class="mp-guide-cta">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            Open Settings
+          </a>
         </div>
       </div>
     </section>
@@ -913,9 +778,9 @@
   <!-- ═══════════════════ SUPPORT FOOTER ═══════════════════ -->
   <div class="mp-guide-support">
     <h3>Still stuck?</h3>
-    <p>If something doesn't work, report a bug directly to the ICT support team — we usually reply within a day.</p>
+    <p>If something doesn't work, report a bug directly to the ICT support team. We usually reply within a day.</p>
     <a href="{% url 'contact' %}" class="mp-guide-cta" style="margin: 0 auto; display: inline-flex;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z"/></svg>
       Contact support
     </a>
   </div>
@@ -930,8 +795,6 @@
 
   var guide = document.getElementById('mp-guide');
   if (!guide) return;
-
-  // Remove no-js class if it was added (we don't add it, but be safe)
   guide.classList.remove('no-js');
 
   /* ============================================================
@@ -960,9 +823,7 @@
       }, 1500);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () {
-        fallbackCopy(text, done);
-      });
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
     } else {
       fallbackCopy(text, done);
     }
@@ -974,65 +835,50 @@
   window.mpGuideTryPrompt = function (prompt) {
     var win = document.getElementById('mp-ai-window');
     var input = document.getElementById('mp-ai-input');
+    if (!win || !input) return;
 
-    if (!win || !input) {
-      // AI assistant not available on this page (shouldn't happen for auth users)
-      return;
-    }
-
-    // Open the AI window if it's closed
     if (win.style.display !== 'flex' && typeof window.toggleAIWindow === 'function') {
       window.toggleAIWindow();
     }
 
-    // Prefill the message
     setTimeout(function () {
       input.value = prompt;
+      /* let the chat box resize and enable the send button */
+      input.dispatchEvent(new Event('input', { bubbles: true }));
       input.focus();
       input.setSelectionRange(input.value.length, input.value.length);
     }, 120);
   };
 
   /* ============================================================
-     3. Toggle individual step
+     3. Toggle individual step / all steps
      ============================================================ */
   window.mpGuideToggle = function (headerBtn) {
     var step = headerBtn.closest('.mp-guide-step');
     if (step) step.classList.toggle('is-open');
-    mpGuideUpdateToggleLabel();
+    updateToggleLabel();
   };
 
-  /* ============================================================
-     4. Toggle all steps
-     ============================================================ */
   window.mpGuideToggleAll = function () {
     var steps = guide.querySelectorAll('.mp-guide-step');
     var anyClosed = false;
-    steps.forEach(function (s) {
-      if (!s.classList.contains('is-open')) anyClosed = true;
-    });
-
-    if (anyClosed) {
-      steps.forEach(function (s) { s.classList.add('is-open'); });
-    } else {
-      steps.forEach(function (s) { s.classList.remove('is-open'); });
-    }
-    mpGuideUpdateToggleLabel();
+    steps.forEach(function (s) { if (!s.classList.contains('is-open')) anyClosed = true; });
+    steps.forEach(function (s) { s.classList.toggle('is-open', anyClosed); });
+    updateToggleLabel();
   };
 
-  function mpGuideUpdateToggleLabel() {
+  function updateToggleLabel() {
     var btn = document.getElementById('mp-guide-toggle-btn');
     if (!btn) return;
-    var steps = guide.querySelectorAll('.mp-guide-step');
     var allOpen = true;
-    steps.forEach(function (s) {
+    guide.querySelectorAll('.mp-guide-step').forEach(function (s) {
       if (!s.classList.contains('is-open')) allOpen = false;
     });
     btn.textContent = allOpen ? 'Collapse all' : 'Expand all';
   }
 
   /* ============================================================
-     5. Sticky-nav active highlighting
+     4. Sticky-nav active highlighting
      ============================================================ */
   if ('IntersectionObserver' in window) {
     var navItems = guide.querySelectorAll('.mp-guide-nav-item');
@@ -1046,13 +892,11 @@
       });
     }, { rootMargin: '-100px 0px -55% 0px', threshold: 0 });
 
-    guide.querySelectorAll('.mp-guide-step').forEach(function (s) {
-      navObserver.observe(s);
-    });
+    guide.querySelectorAll('.mp-guide-step').forEach(function (s) { navObserver.observe(s); });
   }
 
   /* ============================================================
-     6. Reading progress bar — listens on .mp-main (the actual scroll container)
+     5. Reading progress bar (listens on .mp-main, the scroll container)
      ============================================================ */
   var scrollContainer = document.querySelector('.mp-main');
   var progressFill = document.getElementById('mp-guide-progress-fill');
@@ -1066,17 +910,15 @@
       progressFill.style.width = pct + '%';
     };
     scrollContainer.addEventListener('scroll', function () {
-      if (!rafPending) {
-        rafPending = true;
-        requestAnimationFrame(updateProgress);
-      }
+      if (!rafPending) { rafPending = true; requestAnimationFrame(updateProgress); }
     }, { passive: true });
-    // Initial
     requestAnimationFrame(updateProgress);
   }
 
   /* ============================================================
-     7. Smooth scroll for nav items
+     6. Smooth scroll for nav items
+        Uses scrollIntoView + scroll-margin-top (set in CSS) so it stays
+        accurate at every Font size setting (the page is zoomed by it).
      ============================================================ */
   guide.querySelectorAll('.mp-guide-nav-item').forEach(function (item) {
     item.addEventListener('click', function (e) {
@@ -1086,26 +928,61 @@
       if (!target) return;
       e.preventDefault();
 
-      // Expand the target step if collapsed
       if (!target.classList.contains('is-open')) {
         target.classList.add('is-open');
-        mpGuideUpdateToggleLabel();
+        updateToggleLabel();
       }
-
-      // Scroll within .mp-main
-      if (scrollContainer) {
-        var offset = 80; // account for sticky nav
-        var targetTop = target.offsetTop - offset;
-        scrollContainer.scrollTo({ top: targetTop, behavior: 'smooth' });
-      } else {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
 
-  // Initialise toggle label on load
-  mpGuideUpdateToggleLabel();
+  /* ============================================================
+     7. Quick theme switch (uses the same storage key as Settings)
+     ============================================================ */
+  (function () {
+    var seg = document.getElementById('mp-guide-theme-seg');
+    if (!seg) return;
+    var KEY = 'mp-theme';
 
+    function current() {
+      try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; }
+    }
+
+    function paint() {
+      var cur = current();
+      seg.querySelectorAll('[data-theme-pick]').forEach(function (b) {
+        var on = b.getAttribute('data-theme-pick') === cur;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-theme-pick]');
+      if (!b) return;
+      var val = b.getAttribute('data-theme-pick');
+      try { localStorage.setItem(KEY, val); } catch (err) {}
+
+      if (typeof window.mpApplyTheme === 'function') {
+        window.mpApplyTheme();
+      } else {
+        var eff = val;
+        if (val === 'auto') {
+          var h = new Date().getHours();
+          eff = (h >= 6 && h < 18) ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', eff);
+      }
+      paint();
+      if (typeof window.mpFlash === 'function') {
+        window.mpFlash('Theme set to ' + val, { icon: '🎨', ms: 2200 });
+      }
+    });
+
+    paint();
+  })();
+
+  updateToggleLabel();
 })();
 </script>
 {% endblock %}

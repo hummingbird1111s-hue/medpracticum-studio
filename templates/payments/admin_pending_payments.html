@@ -4,20 +4,191 @@
 
 {% block content %}
 <style>
-  .admin-wrap    { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
-  .admin-header  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
-  .admin-header h1 { margin: 0; font-size: 1.5rem; color: #111827; }
-  .admin-nav     { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .admin-back    { display: inline-block; padding: 0.5rem 1rem; border-radius: 6px; background: #eef2ff; color: #3730a3; text-decoration: none; font-size: 0.88rem; font-weight: 600; }
-  .admin-back:hover { background: #e0e7ff; }
-  .admin-back.active { background: #2563eb; color: #fff; }
+  /* ============================================================
+     ADMIN SUBSCRIPTIONS — scoped to .admin-wrap
+
+     Every colour comes from the --ap-* tokens below, which are built from
+     the shared --mp-* tokens in base.html. The page therefore follows
+     Light / Dark / Auto (clock), High contrast, font family, size and
+     boldness from the Settings page, like the rest of the app.
+
+     Hooks preserved: .admin-wrap, .tabs, .tab, .table-wrapper, .admin-table,
+     .btn-verify, .btn-cancel, .row-actions, .badge-*, .pagination
+     ============================================================ */
+  .admin-wrap {
+    /* surfaces + text */
+    --ap-surface:      var(--mp-surface, #ffffff);
+    --ap-ink:          var(--mp-ink, #111827);
+    --ap-text:         var(--mp-text, #1e293b);
+    --ap-muted:        var(--mp-muted, #6b7280);
+    --ap-faint:        #9ca3af;
+    --ap-line:         #e5e7eb;
+    --ap-row-line:     #eef0f3;
+    --ap-head-bg:      #f5f7fa;
+    --ap-head-text:    #4a5568;
+    --ap-row-hover:    #fafbfc;
+    --ap-shadow:       0 1px 3px rgba(0, 0, 0, 0.06);
+
+    /* scrollbars */
+    --ap-scroll-thumb: #d1d5db;
+    --ap-scroll-hover: #9ca3af;
+    --ap-scroll-track: #f3f4f6;
+
+    /* header nav pills */
+    --ap-nav-bg:       #eef2ff;
+    --ap-nav-text:     #3730a3;
+    --ap-nav-hover:    #e0e7ff;
+    --ap-nav-active:   #2563eb;
+
+    /* tabs */
+    --ap-tab-bg:       #f9fafb;
+    --ap-tab-text:     #4b5563;
+    --ap-tab-hover:    #f3f4f6;
+    --ap-tab-hover-tx: #111827;
+    --ap-tab-active:   #047857;
+    --ap-count-bg:     #e5e7eb;
+    --ap-count-text:   #374151;
+    --ap-count-warn-bg:   #fef3c7;
+    --ap-count-warn-text: #92400e;
+
+    /* badges */
+    --ap-single-bg:  #dbeafe;  --ap-single-tx:  #1e40af;
+    --ap-double-bg:  #fef3c7;  --ap-double-tx:  #92400e;
+    --ap-warn-bg:    #fee2e2;  --ap-warn-tx:    #991b1b;
+    --ap-ok-bg:      #dcfce7;  --ap-ok-tx:      #166534;
+    --ap-unsub-bg:   #f3f4f6;  --ap-unsub-tx:   #6b7280;
+    --ap-danger:     #dc2626;
+
+    /* buttons */
+    --ap-verify-bg:       #059669;
+    --ap-verify-hover:    #047857;
+    --ap-verify-off-bg:   #d1d5db;
+    --ap-verify-off-text: #ffffff;
+    --ap-cancel-bg:       #ffffff;
+    --ap-cancel-text:     #dc2626;
+    --ap-cancel-line:     #fecaca;
+    --ap-cancel-hover:    #fee2e2;
+    --ap-cancel-hover-line: #fca5a5;
+
+    /* pagination + empty state */
+    --ap-page-bg:      #ffffff;
+    --ap-page-line:    #d1d5db;
+    --ap-page-text:    #374151;
+    --ap-page-hover:   #f3f4f6;
+    --ap-empty-line:   #d1d5db;
+
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    color: var(--ap-text);
+  }
+
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .admin-wrap {
+    --ap-faint:        #64748b;
+    --ap-line:         #1e293b;
+    --ap-row-line:     #1b2740;
+    --ap-head-bg:      #0e1a2b;
+    --ap-head-text:    #94a3b8;
+    --ap-row-hover:    #0f2a26;
+    --ap-shadow:       0 1px 3px rgba(0, 0, 0, 0.45);
+
+    --ap-scroll-thumb: #334155;
+    --ap-scroll-hover: #475569;
+    --ap-scroll-track: #0b1220;
+
+    --ap-nav-bg:       #1e1b4b;
+    --ap-nav-text:     #c7d2fe;
+    --ap-nav-hover:    #2a2670;
+    --ap-nav-active:   #2563eb;
+
+    --ap-tab-bg:       #0e1a2b;
+    --ap-tab-text:     #94a3b8;
+    --ap-tab-hover:    #162338;
+    --ap-tab-hover-tx: #f1f5f9;
+    --ap-tab-active:   #6ee7b7;
+    --ap-count-bg:     #1e293b;
+    --ap-count-text:   #cbd5e1;
+    --ap-count-warn-bg:   #3f2a0a;
+    --ap-count-warn-text: #fcd34d;
+
+    --ap-single-bg:  #0c2547;  --ap-single-tx:  #93c5fd;
+    --ap-double-bg:  #3f2a0a;  --ap-double-tx:  #fcd34d;
+    --ap-warn-bg:    #3f1d1d;  --ap-warn-tx:    #fecaca;
+    --ap-ok-bg:      #06281d;  --ap-ok-tx:      #6ee7b7;
+    --ap-unsub-bg:   #1e293b;  --ap-unsub-tx:   #94a3b8;
+    --ap-danger:     #f87171;
+
+    --ap-verify-off-bg:   #1e293b;
+    --ap-verify-off-text: #64748b;
+    --ap-cancel-bg:       transparent;
+    --ap-cancel-text:     #f87171;
+    --ap-cancel-line:     #7f1d1d;
+    --ap-cancel-hover:    #3f1d1d;
+    --ap-cancel-hover-line: #b91c1c;
+
+    --ap-page-bg:      #111c2e;
+    --ap-page-line:    #334155;
+    --ap-page-text:    #cbd5e1;
+    --ap-page-hover:   #1e293b;
+    --ap-empty-line:   #334155;
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .admin-wrap {
+    --ap-line:      var(--mp-line);
+    --ap-row-line:  var(--mp-line);
+    --ap-muted:     var(--mp-muted);
+    --ap-faint:     var(--mp-muted);
+    --ap-page-line: var(--mp-line);
+    --ap-empty-line: var(--mp-line);
+  }
+  :root[data-high-contrast] .admin-wrap .table-wrapper,
+  :root[data-high-contrast] .admin-wrap .empty,
+  :root[data-high-contrast] .admin-wrap .tab.active { border-width: 2px; }
+  :root[data-high-contrast] .admin-wrap .tabs { border-bottom-width: 3px; }
+  :root[data-high-contrast] .admin-wrap .badge { border: 1px solid currentColor; }
+
+  .admin-wrap * { box-sizing: border-box; }
+  .admin-wrap :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+
+  /* ---------- Header ---------- */
+  .admin-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .admin-header h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ap-ink);
+  }
+  .admin-nav { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .admin-back {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background: var(--ap-nav-bg);
+    color: var(--ap-nav-text);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: background 0.15s ease;
+  }
+  .admin-back:hover { background: var(--ap-nav-hover); }
+  .admin-back.active { background: var(--ap-nav-active); color: #ffffff; }
 
   /* ---------- Tabs ---------- */
   .tabs {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
-    border-bottom: 2px solid #e5e7eb;
+    border-bottom: 2px solid var(--ap-line);
     margin-bottom: 16px;
   }
   .tab {
@@ -26,22 +197,22 @@
     gap: 6px;
     padding: 10px 16px;
     border-radius: 8px 8px 0 0;
-    background: #f9fafb;
-    color: #4b5563;
+    background: var(--ap-tab-bg);
+    color: var(--ap-tab-text);
     text-decoration: none;
     font-size: 13px;
     font-weight: 600;
     border: 1px solid transparent;
     border-bottom: 2px solid transparent;
     margin-bottom: -2px;
-    transition: all .15s ease;
+    transition: background 0.15s ease, color 0.15s ease;
   }
-  .tab:hover { background: #f3f4f6; color: #111827; }
+  .tab:hover { background: var(--ap-tab-hover); color: var(--ap-tab-hover-tx); }
   .tab.active {
-    background: #ffffff;
-    color: #047857;
-    border-color: #e5e7eb #e5e7eb #ffffff;
-    border-bottom-color: #ffffff;
+    background: var(--ap-surface);
+    color: var(--ap-tab-active);
+    border-color: var(--ap-line) var(--ap-line) var(--ap-surface);
+    border-bottom-color: var(--ap-surface);
     font-weight: 700;
   }
   .tab-count {
@@ -52,35 +223,35 @@
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: #e5e7eb;
-    color: #374151;
+    background: var(--ap-count-bg);
+    color: var(--ap-count-text);
     font-size: 11px;
     font-weight: 700;
   }
   .tab.active .tab-count { background: #047857; color: #ffffff; }
-  .tab-count--warn { background: #fef3c7; color: #92400e; }
+  .tab-count--warn { background: var(--ap-count-warn-bg); color: var(--ap-count-warn-text); }
 
-  .count-note { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.75rem; }
+  .count-note { color: var(--ap-muted); font-size: 0.85rem; margin-bottom: 0.75rem; }
 
   /* ---------- Scroll container (two-axis, sticky header) ---------- */
   .table-wrapper {
     overflow: auto;
     max-height: 70vh;
     min-height: 200px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--ap-line);
     border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    background: var(--ap-surface);
+    box-shadow: var(--ap-shadow);
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
-    scrollbar-color: #d1d5db #f3f4f6;
+    scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
     position: relative;
     isolation: isolate;
   }
   .table-wrapper::-webkit-scrollbar { width: 8px; height: 8px; }
-  .table-wrapper::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-  .table-wrapper::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
-  .table-wrapper::-webkit-scrollbar-track { background: #f3f4f6; }
+  .table-wrapper::-webkit-scrollbar-thumb { background: var(--ap-scroll-thumb); border-radius: 4px; }
+  .table-wrapper::-webkit-scrollbar-thumb:hover { background: var(--ap-scroll-hover); }
+  .table-wrapper::-webkit-scrollbar-track { background: var(--ap-scroll-track); }
 
   /* ---------- Table ---------- */
   .admin-table {
@@ -88,69 +259,61 @@
     min-width: 1100px;
     border-collapse: separate;
     border-spacing: 0;
-    background: #fff;
+    background: var(--ap-surface);
   }
-  .admin-table th, .admin-table td {
+  .admin-table th,
+  .admin-table td {
     padding: 0.75rem 1rem;
     text-align: left;
-    border-bottom: 1px solid #eef0f3;
+    border-bottom: 1px solid var(--ap-row-line);
     font-size: 0.9rem;
     vertical-align: top;
+    color: var(--ap-text);
   }
+  .admin-table td strong { color: var(--ap-ink); }
   .admin-table thead th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #f5f7fa;
+    background: var(--ap-head-bg);
     font-weight: 600;
-    color: #4a5568;
+    color: var(--ap-head-text);
     font-size: 0.78rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--ap-line);
     white-space: nowrap;
   }
   .admin-table tr:last-child td { border-bottom: none; }
-  .admin-table tr:hover td { background: #fafbfc; }
+  .admin-table tr:hover td { background: var(--ap-row-hover); }
 
-  .mono { font-family: ui-monospace, 'Courier New', monospace; font-size: 0.82rem; color: #6b7280; }
-  .badge { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; margin-right: 0.25rem; white-space: nowrap; }
-  .badge-single { background: #dbeafe; color: #1e40af; }
-  .badge-double { background: #fef3c7; color: #92400e; }
-  .badge-warn   { background: #fee2e2; color: #991b1b; }
-  .badge-ok     { background: #dcfce7; color: #166534; }
-  .badge-partial { background: #dbeafe; color: #1e40af; }
-  .badge-expired { background: #fee2e2; color: #991b1b; }
-  .badge-pending { background: #fef3c7; color: #92400e; }
-  .badge-unsub   { background: #f3f4f6; color: #6b7280; }
+  .mono {
+    font-family: ui-monospace, 'Courier New', monospace;
+    font-size: 0.82rem;
+    color: var(--ap-muted);
+  }
+  .mono.faint,
+  .faint { color: var(--ap-faint); }
+  .days-zero { color: var(--ap-danger); font-weight: 700; }
 
-  .btn-verify   { background: #059669; color: #fff; border: none; padding: 0.45rem 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
-  .btn-verify:hover { background: #047857; }
-  .btn-verify:disabled { background: #d1d5db; cursor: not-allowed; }
-
-  /* NEW: cancel pending button */
-  .btn-cancel {
-    background: #ffffff;
-    color: #dc2626;
-    border: 1px solid #fecaca;
-    padding: 0.45rem 1rem;
-    border-radius: 6px;
+  /* ---------- Badges ---------- */
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
     font-weight: 600;
-    font-size: 0.85rem;
-    cursor: pointer;
+    margin-right: 0.25rem;
     white-space: nowrap;
   }
-  .btn-cancel:hover { background: #fee2e2; border-color: #fca5a5; }
-  .btn-cancel:active { transform: translateY(1px); }
-
-  /* NEW: two-button action cell */
-  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
-
-  .empty { padding: 3rem 1rem; text-align: center; color: #9ca3af; background: #fff; border-radius: 8px; border: 1px dashed #d1d5db; }
-  .pagination { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 1.5rem; font-size: 0.9rem; }
-  .pagination a, .pagination span { padding: 0.4rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; text-decoration: none; color: #374151; background: #fff; }
-  .pagination a:hover { background: #f3f4f6; }
-  .pagination .current { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+  .badge-single  { background: var(--ap-single-bg); color: var(--ap-single-tx); }
+  .badge-double  { background: var(--ap-double-bg); color: var(--ap-double-tx); }
+  .badge-warn    { background: var(--ap-warn-bg);   color: var(--ap-warn-tx); }
+  .badge-ok      { background: var(--ap-ok-bg);     color: var(--ap-ok-tx); }
+  .badge-partial { background: var(--ap-single-bg); color: var(--ap-single-tx); }
+  .badge-expired { background: var(--ap-warn-bg);   color: var(--ap-warn-tx); }
+  .badge-pending { background: var(--ap-double-bg); color: var(--ap-double-tx); }
+  .badge-unsub   { background: var(--ap-unsub-bg);  color: var(--ap-unsub-tx); }
 
   .discount-badge {
     display: inline-block;
@@ -159,8 +322,98 @@
     font-weight: 800;
     padding: 2px 6px;
     border-radius: 4px;
-    background: #dcfce7;
-    color: #166534;
+    background: var(--ap-ok-bg);
+    color: var(--ap-ok-tx);
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn-verify {
+    background: var(--ap-verify-bg);
+    color: #ffffff;
+    border: none;
+    padding: 0.45rem 1rem;
+    border-radius: 6px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+  }
+  .btn-verify:hover { background: var(--ap-verify-hover); }
+  .btn-verify:disabled {
+    background: var(--ap-verify-off-bg);
+    color: var(--ap-verify-off-text);
+    cursor: not-allowed;
+  }
+
+  .btn-cancel {
+    background: var(--ap-cancel-bg);
+    color: var(--ap-cancel-text);
+    border: 1px solid var(--ap-cancel-line);
+    padding: 0.45rem 1rem;
+    border-radius: 6px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn-cancel:hover { background: var(--ap-cancel-hover); border-color: var(--ap-cancel-hover-line); }
+  .btn-cancel:active { transform: translateY(1px); }
+
+  .row-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
+  .row-actions form { margin: 0; }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--ap-faint);
+    background: var(--ap-surface);
+    border-radius: 8px;
+    border: 1px dashed var(--ap-empty-line);
+  }
+
+  /* ---------- Pagination ---------- */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .pagination a,
+  .pagination span {
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--ap-page-line);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--ap-page-text);
+    background: var(--ap-page-bg);
+  }
+  .pagination a:hover { background: var(--ap-page-hover); }
+  .pagination .current {
+    background: var(--ap-nav-active);
+    color: #ffffff;
+    border-color: var(--ap-nav-active);
+    font-weight: 600;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 640px) {
+    .admin-wrap { margin: 1rem auto; padding: 0 0.5rem; }
+    .admin-header h1 { font-size: 1.3rem; }
+    .tab { padding: 9px 12px; font-size: 12.5px; }
+    .admin-table th, .admin-table td { padding: 0.65rem 0.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .admin-wrap *, .admin-wrap *::before, .admin-wrap *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 </style>
 
@@ -296,14 +549,14 @@
                 </td>
                 <td>
                   <div class="row-actions">
-                    <form method="post" action="{% url 'admin_verify_payment' row.sub.pk %}" style="margin:0;">
+                    <form method="post" action="{% url 'admin_verify_payment' row.sub.pk %}">
                       {% csrf_token %}
                       <button type="submit" class="btn-verify"
                               {% if not row.session %}disabled title="User has no attachment — ask them to start one first"{% endif %}>
                         ✅ Verify &amp; Activate
                       </button>
                     </form>
-                    <form method="post" action="{% url 'admin_cancel_pending' row.sub.pk %}" style="margin:0;"
+                    <form method="post" action="{% url 'admin_cancel_pending' row.sub.pk %}"
                           onsubmit="return confirm('Cancel this pending payment?\n\n{{ row.user.username }} will fall back to Not subscribed and can resubmit later.');">
                       {% csrf_token %}
                       <button type="submit" class="btn-cancel">✕ Cancel</button>
@@ -318,8 +571,8 @@
                   <span class="mono">{{ row.user.email }}</span>
                 </td>
                 <td><span class="badge badge-unsub">—</span></td>
-                <td><span class="mono" style="color:#9ca3af;">—</span></td>
-                <td><span style="color:#9ca3af;">—</span></td>
+                <td><span class="mono faint">—</span></td>
+                <td><span class="faint">—</span></td>
                 <td>
                   {% if row.session %}
                     {{ row.session.facility.name }}<br>
@@ -361,7 +614,7 @@
             </td>
             <td>
               {% if row.is_expired %}
-                <span style="color:#dc2626;font-weight:700;">0</span>
+                <span class="days-zero">0</span>
               {% elif row.sub.days_remaining %}
                 <strong>{{ row.sub.days_remaining }}</strong>
               {% else %}—{% endif %}

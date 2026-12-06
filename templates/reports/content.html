@@ -3,7 +3,273 @@
 
 {% block content %}
 <style>
-  /* ===== Saving / regenerating overlay ===== */
+  /* ============================================================
+     EDIT REPORT MANUALLY — scoped to .rc (plus the saving overlay).
+
+     Every colour comes from the --rc-* tokens below, which are built from
+     the shared --mp-* tokens in base.html. The page therefore follows
+     Light / Dark / Auto (clock), High contrast, font family, size and
+     boldness from the Settings page, like the rest of the app.
+
+     The old page used Tailwind colour classes (text-gray-600, bg-blue-50,
+     bg-emerald-600 ...). Those are fixed colours that can never switch to
+     dark mode, so they are replaced here by themed CSS. The layout no
+     longer depends on which Tailwind classes your build includes.
+
+     Hooks preserved: #edit-form, #edit-reset-form, #edit-overlay,
+     #edit-save-btn, #edit-regenerate-btn, #edit-reset-btn,
+     #edit-warning-banner, #ai-summary-grid, #ai-count-ai, #ai-count-empty,
+     [data-section-card], [data-section-key], [data-status-badge],
+     [data-wordcount], [data-mp-message]
+     ============================================================ */
+  .rc,
+  #edit-overlay {
+    /* surfaces + text */
+    --rc-surface:   var(--mp-surface, #ffffff);
+    --rc-ink:       var(--mp-ink, #111827);
+    --rc-text:      var(--mp-text, #1e293b);
+    --rc-muted:     var(--mp-muted, #6b7280);
+    --rc-line:      #e5e7eb;
+    --rc-link:      #047857;
+    --rc-link-hv:   #065f46;
+
+    /* summary panel */
+    --rc-sum-bg:    linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+    --rc-sum-line:  #a7f3d0;
+    --rc-sum-title: #065f46;
+    --rc-sum-note:  #047857;
+    --rc-item-bg:   #ffffff;
+    --rc-item-line: #e5e7eb;
+    --rc-item-text: #374151;
+    --rc-item-ai-bg:   #f0fdf4;  --rc-item-ai-line:   #a7f3d0;
+    --rc-item-empty-bg:#fef2f2;  --rc-item-empty-line:#fecaca;
+    --rc-item-count:   #6b7280;
+
+    /* status chips + badges */
+    --rc-ai-bg:     #ecfdf5;  --rc-ai-line:    #a7f3d0;  --rc-ai-tx:    #047857;
+    --rc-empty-bg:  #fef2f2;  --rc-empty-line: #fecaca;  --rc-empty-tx: #991b1b;
+    --rc-first-bg:  #ecfdf5;  --rc-first-tx:   #047857;
+    --rc-third-bg:  #fef3c7;  --rc-third-tx:   #92400e;
+    --rc-prof-bg:   #eff6ff;  --rc-prof-tx:    #1e40af;
+    --rc-bullet-bg: #ede9fe;  --rc-bullet-tx:  #6d28d9;
+    --rc-wc-low:    #b45309;
+
+    /* section cards */
+    --rc-card-bg:        #ffffff;
+    --rc-card-bullet-bg: #f9fefb;
+    --rc-card-line:      #e5e7eb;
+    --rc-card-shadow:    0 1px 2px rgba(0, 0, 0, 0.02);
+    --rc-focus:          #059669;
+    --rc-focus-ring:     rgba(5, 150, 105, 0.12);
+    --rc-num-bg:         #ecfdf5;
+    --rc-num-tx:         #047857;
+
+    /* textarea */
+    --rc-ta-bg:       #ffffff;
+    --rc-ta-line:     #d1d5db;
+    --rc-ta-text:     #111827;
+    --rc-ta-empty-bg: #fef2f2;
+    --rc-hint:        #6b7280;
+    --rc-code-bg:     #f3f4f6;
+    --rc-code-tx:     #374151;
+
+    /* note / alert families: bg / line / text / solid button */
+    --rc-amber-bg:   #fffbeb;  --rc-amber-line:   #fcd34d;  --rc-amber-tx:   #92400e;
+    --rc-blue-bg:    #eff6ff;  --rc-blue-line:    #93c5fd;  --rc-blue-tx:    #1e40af;
+    --rc-purple-bg:  #f5f3ff;  --rc-purple-line:  #c4b5fd;  --rc-purple-tx:  #5b21b6;
+    --rc-green-bg:   #ecfdf5;  --rc-green-line:   #a7f3d0;  --rc-green-tx:   #065f46;
+    --rc-red-bg:     #fef2f2;  --rc-red-line:     #fca5a5;  --rc-red-tx:     #991b1b;
+    --rc-ok-bg:      #ecfdf5;  --rc-ok-line:      #a7f3d0;  --rc-ok-tx:      #065f46;
+    --rc-warn-bg:    #fef3c7;  --rc-warn-line:    #fcd34d;  --rc-warn-tx:    #92400e;
+
+    /* buttons */
+    --rc-save-bg:     #059669;  --rc-save-hv:  #047857;
+    --rc-regen-bg:    #ffffff;  --rc-regen-line: #059669;  --rc-regen-tx: #047857;  --rc-regen-hv: #ecfdf5;
+    --rc-locked-bg:   #f3f4f6;  --rc-locked-tx: #6b7280;   --rc-locked-line: #d1d5db;
+    --rc-cancel-bg:   #f3f4f6;  --rc-cancel-tx: #374151;   --rc-cancel-hv: #e5e7eb;
+    --rc-danger:      #dc2626;  --rc-danger-hv: #991b1b;
+    --rc-faint:       #9ca3af;
+
+    /* overlay */
+    --rc-ov-card:     #ffffff;
+    --rc-ov-title:    #065f46;
+    --rc-ov-status:   #6b7280;
+    --rc-ov-hint:     #9ca3af;
+    --rc-ov-ring:     #d1fae5;
+  }
+
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .rc,
+  :root[data-theme="dark"] #edit-overlay {
+    --rc-line:      var(--mp-line, #1e293b);
+    --rc-link:      #6ee7b7;
+    --rc-link-hv:   #a7f3d0;
+
+    --rc-sum-bg:    linear-gradient(135deg, #06281d 0%, #0b1f18 100%);
+    --rc-sum-line:  #064e3b;
+    --rc-sum-title: #6ee7b7;
+    --rc-sum-note:  #a7f3d0;
+    --rc-item-bg:   #111c2e;
+    --rc-item-line: #1e293b;
+    --rc-item-text: #cbd5e1;
+    --rc-item-ai-bg:   #06281d;  --rc-item-ai-line:   #064e3b;
+    --rc-item-empty-bg:#3f1d1d;  --rc-item-empty-line:#7f1d1d;
+    --rc-item-count:   #94a3b8;
+
+    --rc-ai-bg:     #06281d;  --rc-ai-line:    #064e3b;  --rc-ai-tx:    #6ee7b7;
+    --rc-empty-bg:  #3f1d1d;  --rc-empty-line: #7f1d1d;  --rc-empty-tx: #fecaca;
+    --rc-first-bg:  #06281d;  --rc-first-tx:   #6ee7b7;
+    --rc-third-bg:  #3f2a0a;  --rc-third-tx:   #fcd34d;
+    --rc-prof-bg:   #0c2547;  --rc-prof-tx:    #bfdbfe;
+    --rc-bullet-bg: #1c1738;  --rc-bullet-tx:  #c4b5fd;
+    --rc-wc-low:    #fbbf24;
+
+    --rc-card-bg:        #111c2e;
+    --rc-card-bullet-bg: #0e1a2b;
+    --rc-card-line:      #1e293b;
+    --rc-card-shadow:    0 1px 3px rgba(0, 0, 0, 0.4);
+    --rc-focus:          #10b981;
+    --rc-focus-ring:     rgba(16, 185, 129, 0.22);
+    --rc-num-bg:         #064e3b;
+    --rc-num-tx:         #6ee7b7;
+
+    --rc-ta-bg:       #0b1220;
+    --rc-ta-line:     #334155;
+    --rc-ta-text:     #e2e8f0;
+    --rc-ta-empty-bg: #2a1518;
+    --rc-hint:        #94a3b8;
+    --rc-code-bg:     #1e293b;
+    --rc-code-tx:     #cbd5e1;
+
+    --rc-amber-bg:   #3f2a0a;  --rc-amber-line:   #78350f;  --rc-amber-tx:   #fcd34d;
+    --rc-blue-bg:    #0c2547;  --rc-blue-line:    #1e3a8a;  --rc-blue-tx:    #bfdbfe;
+    --rc-purple-bg:  #1c1738;  --rc-purple-line:  #4c1d95;  --rc-purple-tx:  #c4b5fd;
+    --rc-green-bg:   #06281d;  --rc-green-line:   #064e3b;  --rc-green-tx:   #a7f3d0;
+    --rc-red-bg:     #3f1d1d;  --rc-red-line:     #7f1d1d;  --rc-red-tx:     #fecaca;
+    --rc-ok-bg:      #052e21;  --rc-ok-line:      #064e3b;  --rc-ok-tx:      #6ee7b7;
+    --rc-warn-bg:    #3f2a0a;  --rc-warn-line:    #78350f;  --rc-warn-tx:    #fcd34d;
+
+    --rc-regen-bg:    transparent;  --rc-regen-line: #10b981;  --rc-regen-tx: #6ee7b7;  --rc-regen-hv: #06281d;
+    --rc-locked-bg:   #1e293b;      --rc-locked-tx: #64748b;   --rc-locked-line: #334155;
+    --rc-cancel-bg:   #1e293b;      --rc-cancel-tx: #cbd5e1;   --rc-cancel-hv: #334155;
+    --rc-danger:      #f87171;      --rc-danger-hv: #fca5a5;
+    --rc-faint:       #64748b;
+
+    --rc-ov-card:     #111c2e;
+    --rc-ov-title:    #6ee7b7;
+    --rc-ov-status:   #94a3b8;
+    --rc-ov-hint:     #64748b;
+    --rc-ov-ring:     #064e3b;
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .rc,
+  :root[data-high-contrast] #edit-overlay {
+    --rc-line:      var(--mp-line);
+    --rc-card-line: var(--mp-line);
+    --rc-ta-line:   var(--mp-line);
+    --rc-muted:     var(--mp-muted);
+    --rc-hint:      var(--mp-muted);
+    --rc-item-line: var(--mp-line);
+  }
+  :root[data-high-contrast] .rc .mp-section-card,
+  :root[data-high-contrast] .rc .mp-ai-summary,
+  :root[data-high-contrast] .rc .rc-note,
+  :root[data-high-contrast] .rc .mp-page-message,
+  :root[data-high-contrast] .rc .mp-section-textarea { border-width: 2px; }
+
+  .rc { max-width: 768px; margin: 0 auto; color: var(--rc-text); }
+  .rc * { box-sizing: border-box; }
+  .rc :focus-visible,
+  #edit-overlay :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+  .rc-hidden { display: none !important; }
+
+  /* ---------- Page header ---------- */
+  .rc-head {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  @media (min-width: 768px) {
+    .rc-head { flex-direction: row; align-items: flex-start; }
+  }
+  .rc-head h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--rc-ink);
+  }
+  .rc-head p { margin: 0; font-size: 14px; color: var(--rc-muted); }
+  .rc-link { color: var(--rc-link); text-decoration: underline; font-weight: 500; }
+  .rc-link:hover { color: var(--rc-link-hv); }
+  .rc-back { font-size: 14px; white-space: nowrap; margin-top: 4px; }
+
+  /* ---------- Notes + alerts ---------- */
+  .rc-note {
+    margin-bottom: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .rc-note p { margin: 0; }
+  .rc-note p + p { margin-top: 8px; }
+  .rc-note ul { margin: 6px 0 0; padding-left: 20px; }
+  .rc-note li { margin-bottom: 4px; }
+  .rc-note strong { font-weight: 700; }
+  .rc-note small { display: block; margin-top: 8px; font-size: 12px; }
+  .rc-note--amber  { background: var(--rc-amber-bg);  border-color: var(--rc-amber-line);  color: var(--rc-amber-tx); }
+  .rc-note--blue   { background: var(--rc-blue-bg);   border-color: var(--rc-blue-line);   color: var(--rc-blue-tx); }
+  .rc-note--purple { background: var(--rc-purple-bg); border-color: var(--rc-purple-line); color: var(--rc-purple-tx); }
+  .rc-note--green  { background: var(--rc-green-bg);  border-color: var(--rc-green-line);  color: var(--rc-green-tx); }
+  .rc-note--red    { background: var(--rc-red-bg);    border-color: var(--rc-red-line);    color: var(--rc-red-tx); }
+  .rc-note--strong { border-width: 2px; }
+  .rc-note--spaced { margin-bottom: 24px; }
+  .rc-note .rc-locked-tag { display: inline-block; margin-left: 4px; font-weight: 700; }
+
+  .rc-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 2px solid;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+  .rc-alert--blue   { background: var(--rc-blue-bg);   border-color: var(--rc-blue-line);   color: var(--rc-blue-tx); }
+  .rc-alert--purple { background: var(--rc-purple-bg); border-color: var(--rc-purple-line); color: var(--rc-purple-tx); }
+  .rc-alert--amber  { background: var(--rc-amber-bg);  border-color: var(--rc-amber-line);  color: var(--rc-amber-tx); }
+  .rc-alert__icon { font-size: 24px; flex-shrink: 0; line-height: 1.2; }
+  .rc-alert__body { flex: 1; min-width: 0; }
+  .rc-alert__title { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+  .rc-alert__text { margin: 0; font-size: 13.5px; line-height: 1.55; }
+  .rc-alert__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    transition: background 0.15s ease;
+  }
+  .rc-alert__btn--blue   { background: #2563eb; }
+  .rc-alert__btn--blue:hover   { background: #1d4ed8; }
+  .rc-alert__btn--purple { background: #7c3aed; }
+  .rc-alert__btn--purple:hover { background: #6d28d9; }
+  .rc-alert__btn--amber  { background: #d97706; }
+  .rc-alert__btn--amber:hover  { background: #b45309; }
+
+  /* ---------- Saving / regenerating overlay ---------- */
   #edit-overlay {
     display: none;
     position: fixed;
@@ -17,7 +283,7 @@
   }
   #edit-overlay.show { display: flex; }
   #edit-overlay .edit-card {
-    background: #ffffff;
+    background: var(--rc-ov-card);
     border-radius: 20px;
     padding: 32px 28px 28px;
     max-width: 420px;
@@ -31,31 +297,41 @@
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
   #edit-overlay .edit-spinner {
-    width: 64px; height: 64px; margin: 0 auto 20px;
-    border: 5px solid #d1fae5;
-    border-top-color: #059669; border-right-color: #10b981;
-    border-radius: 50%; animation: edit-spin 0.9s linear infinite;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    border: 5px solid var(--rc-ov-ring);
+    border-top-color: #059669;
+    border-right-color: #10b981;
+    border-radius: 50%;
+    animation: edit-spin 0.9s linear infinite;
   }
   @keyframes edit-spin { to { transform: rotate(360deg); } }
-  #edit-overlay h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: #065f46; }
-  #edit-overlay .edit-status { margin: 0 0 20px; font-size: 14px; color: #6b7280; line-height: 1.5; min-height: 42px; }
+  #edit-overlay h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: var(--rc-ov-title); }
+  #edit-overlay .edit-status { margin: 0 0 20px; font-size: 14px; color: var(--rc-ov-status); line-height: 1.5; min-height: 42px; }
   #edit-overlay .edit-dots::after {
-    content: ''; display: inline-block; width: 1.2em; text-align: left;
+    content: '';
+    display: inline-block;
+    width: 1.2em;
+    text-align: left;
     animation: edit-dots 1.4s steps(4, end) infinite;
   }
   @keyframes edit-dots {
-    0%, 20% { content: ''; } 40% { content: '.'; } 60% { content: '..'; } 80%, 100% { content: '...'; }
+    0%, 20% { content: ''; }
+    40% { content: '.'; }
+    60% { content: '..'; }
+    80%, 100% { content: '...'; }
   }
-  #edit-overlay .edit-hint { font-size: 12px; color: #9ca3af; margin: 0; line-height: 1.4; }
+  #edit-overlay .edit-hint { font-size: 12px; color: var(--rc-ov-hint); margin: 0; line-height: 1.4; }
 
-  /* ===== Summary panel ===== */
+  /* ---------- Summary panel ---------- */
   .mp-ai-summary {
-    background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
-    border: 1px solid #a7f3d0;
+    background: var(--rc-sum-bg);
+    border: 1px solid var(--rc-sum-line);
     border-radius: 16px;
     padding: 16px 18px;
     margin-bottom: 16px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
   }
   .mp-ai-summary-head {
     display: flex;
@@ -69,18 +345,23 @@
     margin: 0;
     font-size: 14px;
     font-weight: 800;
-    color: #065f46;
+    color: var(--rc-sum-title);
     display: flex;
     align-items: center;
     gap: 8px;
   }
   .mp-ai-summary-counts { display: flex; gap: 10px; font-size: 11px; flex-wrap: wrap; }
   .mp-ai-summary-count {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px; border-radius: 999px; font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+    border: 1px solid;
   }
-  .mp-ai-summary-count--ai    { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-  .mp-ai-summary-count--empty { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  .mp-ai-summary-count--ai    { background: var(--rc-ai-bg);    color: var(--rc-ai-tx);    border-color: var(--rc-ai-line); }
+  .mp-ai-summary-count--empty { background: var(--rc-empty-bg); color: var(--rc-empty-tx); border-color: var(--rc-empty-line); }
   .mp-ai-summary-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
@@ -88,97 +369,217 @@
     font-size: 12px;
   }
   .mp-ai-summary-item {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding: 6px 8px; background: #ffffff; border: 1px solid #e5e7eb;
-    border-radius: 8px; color: #374151;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    background: var(--rc-item-bg);
+    border: 1px solid var(--rc-item-line);
+    border-radius: 8px;
+    color: var(--rc-item-text);
   }
-  .mp-ai-summary-item.is-ai    { border-color: #a7f3d0; background: #f0fdf4; }
-  .mp-ai-summary-item.is-empty { border-color: #fecaca; background: #fef2f2; }
+  .mp-ai-summary-item.is-ai    { border-color: var(--rc-item-ai-line);    background: var(--rc-item-ai-bg); }
+  .mp-ai-summary-item.is-empty { border-color: var(--rc-item-empty-line); background: var(--rc-item-empty-bg); }
   .mp-ai-summary-item-label {
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-weight: 600; flex: 1; min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    flex: 1;
+    min-width: 0;
   }
   .mp-ai-summary-item-count {
-    flex-shrink: 0; font-size: 10px; font-weight: 700; color: #6b7280;
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--rc-item-count);
     font-variant-numeric: tabular-nums;
   }
+  .mp-ai-summary-note { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--rc-sum-note); }
+  .rc-empty-note { margin: 0; font-size: 12px; color: var(--rc-muted); }
 
-  /* ===== Section cards ===== */
+  /* ---------- Section cards ---------- */
   .mp-section-card {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--rc-card-bg);
+    border: 1px solid var(--rc-card-line);
     border-radius: 14px;
     padding: 16px;
     margin-bottom: 14px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    box-shadow: var(--rc-card-shadow);
   }
   .mp-section-card:focus-within {
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
+    border-color: var(--rc-focus);
+    box-shadow: 0 0 0 3px var(--rc-focus-ring);
   }
-  .mp-section-card.is-bullet { background: #f9fefb; }
+  .mp-section-card.is-bullet { background: var(--rc-card-bullet-bg); }
   .mp-section-card-header {
-    display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
   }
   .mp-section-title {
-    margin: 0; font-size: 14px; font-weight: 700; color: #111827;
-    display: flex; align-items: center; gap: 6px; line-height: 1.3;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--rc-ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.3;
   }
   .mp-section-num {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 20px; height: 20px; border-radius: 50%;
-    background: #ecfdf5; color: #047857;
-    font-size: 10px; font-weight: 800; flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--rc-num-bg);
+    color: var(--rc-num-tx);
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
   }
   .mp-section-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .mp-section-badge {
-    font-size: 10px; font-weight: 700; letter-spacing: 0.02em;
-    text-transform: uppercase; padding: 2px 7px; border-radius: 4px; white-space: nowrap;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
   }
-  .mp-section-badge--first   { background: #ecfdf5; color: #047857; }
-  .mp-section-badge--third   { background: #fef3c7; color: #92400e; }
-  .mp-section-badge--prof    { background: #eff6ff; color: #1e40af; }
-  .mp-section-badge--bullet  { background: #ede9fe; color: #6d28d9; }
-  .mp-section-badge--empty   { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-  .mp-section-badge--ai      { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+  .mp-section-badge--first  { background: var(--rc-first-bg);  color: var(--rc-first-tx); }
+  .mp-section-badge--third  { background: var(--rc-third-bg);  color: var(--rc-third-tx); }
+  .mp-section-badge--prof   { background: var(--rc-prof-bg);   color: var(--rc-prof-tx); }
+  .mp-section-badge--bullet { background: var(--rc-bullet-bg); color: var(--rc-bullet-tx); }
+  .mp-section-badge--empty  { background: var(--rc-empty-bg);  color: var(--rc-empty-tx); border: 1px solid var(--rc-empty-line); }
+  .mp-section-badge--ai     { background: var(--rc-ai-bg);     color: var(--rc-ai-tx);    border: 1px solid var(--rc-ai-line); }
 
   .mp-section-wordcount {
-    font-size: 11px; color: #6b7280;
-    font-variant-numeric: tabular-nums; font-weight: 600;
+    font-size: 11px;
+    color: var(--rc-muted);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
   }
-  .mp-section-wordcount.is-low { color: #b45309; }
+  .mp-section-wordcount.is-low { color: var(--rc-wc-low); }
 
   .mp-section-textarea {
-    width: 100%; min-height: 140px; padding: 12px;
-    border: 1px solid #d1d5db; border-radius: 8px;
-    font-family: inherit; font-size: 13.5px; line-height: 1.6;
-    background: #ffffff;
+    display: block;
+    width: 100%;
+    min-height: 140px;
+    padding: 12px;
+    border: 1px solid var(--rc-ta-line);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.6;
+    background: var(--rc-ta-bg);
+    color: var(--rc-ta-text);
     transition: border-color 0.15s, box-shadow 0.15s;
-    box-sizing: border-box; resize: vertical;
+    resize: vertical;
   }
   .mp-section-textarea:focus {
-    outline: none; border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+    outline: none;
+    border-color: var(--rc-focus);
+    box-shadow: 0 0 0 3px var(--rc-focus-ring);
   }
-  .mp-section-textarea[data-empty="1"] { background: #fef2f2; }
-  .mp-section-textarea[data-bullet="1"] { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+  .mp-section-textarea[data-empty="1"] { background: var(--rc-ta-empty-bg); }
+  .mp-section-textarea[data-bullet="1"] { font-size: 13px; }
+  .mp-section-textarea::placeholder { color: var(--rc-hint); }
+  /* Base forces its own dark textarea colours; match its specificity so the
+     editor keeps the page tokens (and the red tint on empty sections) */
+  :root[data-theme="dark"] .rc .mp-section-textarea {
+    background: var(--rc-ta-bg);
+    color: var(--rc-ta-text);
+    border-color: var(--rc-ta-line);
+  }
+  :root[data-theme="dark"] .rc .mp-section-textarea[data-empty="1"] { background: var(--rc-ta-empty-bg); }
+  :root[data-theme="dark"] .rc .mp-section-textarea:focus { border-color: var(--rc-focus); }
 
-  .mp-section-hint {
-    font-size: 11px; color: #6b7280; margin: 6px 0 0; line-height: 1.4;
-  }
+  .mp-section-hint { font-size: 11px; color: var(--rc-hint); margin: 6px 0 0; line-height: 1.4; }
   .mp-section-hint code {
-    background: #f3f4f6; padding: 1px 5px; border-radius: 4px;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    background: var(--rc-code-bg);
+    color: var(--rc-code-tx);
+    padding: 1px 5px;
+    border-radius: 4px;
     font-size: 10.5px;
   }
 
   html { scroll-behavior: smooth; }
 
+  /* ---------- Actions ---------- */
+  .rc-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rc-line);
+  }
+  @media (min-width: 768px) {
+    .rc-actions { flex-direction: row; }
+  }
+  .rc-btn {
+    flex: 1;
+    display: block;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .rc-btn:disabled { opacity: 0.7; cursor: wait; }
+  .rc-btn--save { background: var(--rc-save-bg); color: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+  .rc-btn--save:hover:not(:disabled) { background: var(--rc-save-hv); }
+  .rc-btn--regen { background: var(--rc-regen-bg); color: var(--rc-regen-tx); border-color: var(--rc-regen-line); }
+  .rc-btn--regen:hover:not(:disabled) { background: var(--rc-regen-hv); }
+  .rc-btn--locked {
+    background: var(--rc-locked-bg);
+    color: var(--rc-locked-tx);
+    border-color: var(--rc-locked-line);
+    font-size: 13.5px;
+    cursor: not-allowed;
+  }
+  .rc-btn--cancel { background: var(--rc-cancel-bg); color: var(--rc-cancel-tx); }
+  .rc-btn--cancel:hover { background: var(--rc-cancel-hv); }
+  .rc-foot { margin: 12px 0 0; text-align: center; font-size: 12px; color: var(--rc-muted); }
+  .rc-foot strong { color: var(--rc-text); }
+
+  .rc-reset { text-align: center; margin: 0 0 40px; }
+  .rc-reset__btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--rc-danger);
+    text-decoration: underline;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .rc-reset__btn:hover { color: var(--rc-danger-hv); }
+  .rc-reset__btn:disabled { opacity: 0.6; cursor: wait; }
+  .rc-reset__locked { font-size: 12px; font-weight: 500; color: var(--rc-faint); cursor: not-allowed; }
+  .rc-form { margin-bottom: 16px; }
+
   @media (max-width: 640px) {
     .mp-ai-summary-grid { grid-template-columns: 1fr 1fr; }
     .mp-section-card { padding: 14px; }
+    .rc-alert { padding: 14px; }
   }
 
   /* ============================================================
@@ -199,7 +600,7 @@
     border: 1px solid;
     font-size: 13.5px;
     line-height: 1.55;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     animation: mpPageMessageIn 0.3s ease-out;
     position: relative;
   }
@@ -212,16 +613,11 @@
     transform: translateY(-6px);
     transition: opacity 1.2s ease, transform 1.2s ease;
   }
-  .mp-page-message--success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
-  .mp-page-message--error   { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-  .mp-page-message--warning { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
-  .mp-page-message--info    { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
-  .mp-page-message__icon {
-    flex-shrink: 0;
-    font-size: 18px;
-    line-height: 1;
-    margin-top: 1px;
-  }
+  .mp-page-message--success { background: var(--rc-ok-bg);   border-color: var(--rc-ok-line);   color: var(--rc-ok-tx); }
+  .mp-page-message--error   { background: var(--rc-red-bg);  border-color: var(--rc-red-line);  color: var(--rc-red-tx); }
+  .mp-page-message--warning { background: var(--rc-warn-bg); border-color: var(--rc-warn-line); color: var(--rc-warn-tx); }
+  .mp-page-message--info    { background: var(--rc-blue-bg); border-color: var(--rc-blue-line); color: var(--rc-blue-tx); }
+  .mp-page-message__icon { flex-shrink: 0; font-size: 18px; line-height: 1; margin-top: 1px; }
   .mp-page-message__body { flex: 1; min-width: 0; word-break: break-word; }
   .mp-page-message__body a { color: inherit; text-decoration: underline; font-weight: 600; }
   .mp-page-message__body strong { font-weight: 700; }
@@ -241,7 +637,8 @@
   .mp-page-message__close:hover { opacity: 1; }
   .mp-page-message__progress {
     position: absolute;
-    left: 0; bottom: 0;
+    left: 0;
+    bottom: 0;
     height: 2px;
     background: currentColor;
     opacity: 0.25;
@@ -254,22 +651,28 @@
     from { transform: scaleX(1); }
     to   { transform: scaleX(0); }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rc *, .rc *::before, .rc *::after,
+    #edit-overlay *, #edit-overlay *::before, #edit-overlay *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 
-<div class="max-w-3xl mx-auto">
+<div class="rc">
 
   <!-- Header -->
-  <div class="mb-6 flex flex-col md:flex-row md:items-start justify-between gap-4">
+  <div class="rc-head">
     <div>
-      <h1 class="text-2xl font-bold mb-1">Edit Report Manually</h1>
-      <p class="text-sm text-gray-600">
+      <h1>Edit Report Manually</h1>
+      <p>
         Last generated: {{ report.generated_at|date:"j M Y, H:i" }} ·
-        <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank"
-           class="text-emerald-700 underline">View current PDF</a>
+        <a href="{% url 'view_report' %}?attachment_id={{ session.id }}" target="_blank" class="rc-link">View current PDF</a>
       </p>
     </div>
-    <a href="{% url 'report_options' %}?attachment_id={{ session.id }}"
-       class="text-sm text-emerald-700 font-medium underline hover:text-emerald-900 mt-1 md:mt-0 whitespace-nowrap">
+    <a href="{% url 'report_options' %}?attachment_id={{ session.id }}" class="rc-link rc-back">
       &larr; Back to settings
     </a>
   </div>
@@ -312,55 +715,46 @@
 
   <!-- PHASE 3 GATE: subscription state banner -->
   {% if user_subscription_status == 'partial' %}
-  <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 mb-4 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-2xl flex-shrink-0">🌱</div>
-      <div class="flex-1 min-w-0">
-        <p class="font-semibold text-blue-900 mb-1">Awaiting your next attachment</p>
-        <p class="text-sm text-blue-800">
-          You can still <strong>edit and save changes</strong> to this report.
-          AI regeneration (polish / reset) will resume once you start your next attachment and the admin reactivates your access.
-          <strong>No new payment is needed.</strong>
-        </p>
-        <a href="{% url 'start_attachment' %}"
-           class="inline-flex items-center gap-2 mt-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          Start your next attachment →
-        </a>
-      </div>
+  <div class="rc-alert rc-alert--blue">
+    <div class="rc-alert__icon" aria-hidden="true">🌱</div>
+    <div class="rc-alert__body">
+      <p class="rc-alert__title">Awaiting your next attachment</p>
+      <p class="rc-alert__text">
+        You can still <strong>edit and save changes</strong> to this report.
+        AI regeneration (polish / reset) will resume once you start your next attachment and the admin reactivates your access.
+        <strong>No new payment is needed.</strong>
+      </p>
+      <a href="{% url 'start_attachment' %}" class="rc-alert__btn rc-alert__btn--blue">
+        Start your next attachment →
+      </a>
     </div>
   </div>
   {% elif user_subscription_status == 'pending' %}
-  <div class="bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 mb-4 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-2xl flex-shrink-0">⏳</div>
-      <div class="flex-1 min-w-0">
-        <p class="font-semibold text-purple-900 mb-1">Payment pending verification</p>
-        <p class="text-sm text-purple-800">
-          You can still <strong>edit and save changes</strong> to this report.
-          AI regeneration will be available once an admin verifies your payment reference.
-        </p>
-        <a href="{% url 'subscribe' %}"
-           class="inline-flex items-center gap-2 mt-3 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          View pending payment →
-        </a>
-      </div>
+  <div class="rc-alert rc-alert--purple">
+    <div class="rc-alert__icon" aria-hidden="true">⏳</div>
+    <div class="rc-alert__body">
+      <p class="rc-alert__title">Payment pending verification</p>
+      <p class="rc-alert__text">
+        You can still <strong>edit and save changes</strong> to this report.
+        AI regeneration will be available once an admin verifies your payment reference.
+      </p>
+      <a href="{% url 'subscribe' %}" class="rc-alert__btn rc-alert__btn--purple">
+        View pending payment →
+      </a>
     </div>
   </div>
   {% elif user_subscription_status == 'unsubscribed' %}
-  <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-4 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-2xl flex-shrink-0">🔒</div>
-      <div class="flex-1 min-w-0">
-        <p class="font-semibold text-amber-900 mb-1">AI regeneration locked</p>
-        <p class="text-sm text-amber-800">
-          You can still <strong>edit and save changes</strong> to this report — the PDF rebuild is free.
-          Only AI regeneration (polish / reset to fresh draft) requires an active subscription.
-        </p>
-        <a href="{% url 'subscribe' %}"
-           class="inline-flex items-center gap-2 mt-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          Subscribe to unlock AI features →
-        </a>
-      </div>
+  <div class="rc-alert rc-alert--amber">
+    <div class="rc-alert__icon" aria-hidden="true">🔒</div>
+    <div class="rc-alert__body">
+      <p class="rc-alert__title">AI regeneration locked</p>
+      <p class="rc-alert__text">
+        You can still <strong>edit and save changes</strong> to this report — the PDF rebuild is free.
+        Only AI regeneration (polish / reset to fresh draft) requires an active subscription.
+      </p>
+      <a href="{% url 'subscribe' %}" class="rc-alert__btn rc-alert__btn--amber">
+        Subscribe to unlock AI features →
+      </a>
     </div>
   </div>
   {% endif %}
@@ -376,7 +770,7 @@
       </div>
     </div>
     <div class="mp-ai-summary-grid" id="ai-summary-grid"></div>
-    <p class="text-xs text-emerald-700 mt-3">
+    <p class="mp-ai-summary-note">
       Everything below is exactly what your PDF contains. Edit any section and
       click <strong>Save &amp; rebuild PDF</strong> to see your changes in the PDF,
       or <strong>Regenerate with AI</strong> to have the AI polish your edits into academic English.
@@ -384,34 +778,34 @@
   </div>
 
   <!-- Voice guide -->
-  <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-4">
-    <p class="text-sm text-amber-900 leading-relaxed">
+  <div class="rc-note rc-note--amber rc-note--strong">
+    <p>
       <strong>✍️ Voice: most sections use FIRST PERSON ("I").</strong>
       Write <em>"I registered…"</em>, <em>"I observed…"</em>, <em>"I learnt…"</em>.
     </p>
-    <p class="text-sm text-amber-900 leading-relaxed mt-2"><strong>Exceptions:</strong></p>
-    <ul class="text-sm text-amber-900 leading-relaxed mt-1 ml-5 list-disc space-y-1">
+    <p><strong>Exceptions:</strong></p>
+    <ul>
       <li><strong>Facility Profile</strong> — third person ("The hospital has…").</li>
       <li><strong>Recommendations</strong> — professional ("The facility should…", "We recommend…").</li>
     </ul>
   </div>
 
   <!-- Bullet behavior explainer -->
-  <div class="bg-purple-50 border border-purple-200 rounded-2xl p-4 mb-4">
-    <p class="text-sm text-purple-900">
+  <div class="rc-note rc-note--purple">
+    <p>
       <strong>💡 Bullet sections:</strong> <em>Skills Acquired</em>, <em>Lessons Learnt</em>, and <em>Recommendations</em>
       use bullet points. Each line becomes one bullet in the PDF.
     </p>
-    <p class="text-sm text-purple-800 mt-2">
+    <p>
       Press <strong>Enter</strong> on a bullet line to start the next bullet.
       Press <strong>Enter</strong> on an empty bullet line to end the bullet list and start a paragraph.
     </p>
   </div>
 
   <!-- How this works -->
-  <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-6">
-    <p class="text-sm text-emerald-900"><strong>Two ways to rebuild:</strong></p>
-    <ul class="text-sm text-emerald-800 mt-2 ml-5 list-disc space-y-1">
+  <div class="rc-note rc-note--green rc-note--spaced">
+    <p><strong>Two ways to rebuild:</strong></p>
+    <ul>
       <li>
         <strong>💾 Save &amp; rebuild PDF</strong> — saves your text <em>exactly as you typed it</em>
         and rebuilds the PDF. Instant (~5 sec). No AI cost.
@@ -422,19 +816,17 @@
         1–3 min. Uses AI credits.
         {% if user_subscription_status != 'subscribed' %}
           <!-- PHASE 3 GATE: inline lock note -->
-          <span class="inline-block ml-1 font-semibold text-amber-800">🔒 currently locked</span>
+          <span class="rc-locked-tag">🔒 currently locked</span>
           <!-- END PHASE 3 GATE -->
         {% endif %}
       </li>
     </ul>
-    <p class="text-xs text-emerald-700 mt-2">
-      Both options preserve everything you've written. Nothing is invented or removed.
-    </p>
+    <small>Both options preserve everything you've written. Nothing is invented or removed.</small>
   </div>
 
   <!-- Under-written warning banner -->
-  <div id="edit-warning-banner" class="hidden bg-red-50 border-2 border-red-300 rounded-2xl p-4 mb-4">
-    <p class="text-sm text-red-900">
+  <div id="edit-warning-banner" class="rc-note rc-note--red rc-note--strong rc-hidden">
+    <p>
       <strong>⚠️ Some sections are blank or very short.</strong>
       Sections under 15 words are marked red.
       <!-- PHASE 3 GATE: conditional guidance -->
@@ -442,7 +834,7 @@
         Click <strong>Regenerate with AI</strong> to fill them, or type your own content.
       {% else %}
         Type your own content in the sections marked red to fill them.
-        <span class="font-semibold">(AI regeneration is currently locked.)</span>
+        <strong>(AI regeneration is currently locked.)</strong>
       {% endif %}
       <!-- END PHASE 3 GATE -->
     </p>
@@ -451,7 +843,7 @@
   <!-- ============================================================ -->
   <!-- MAIN FORM                                                    -->
   <!-- ============================================================ -->
-  <form method="post" id="edit-form" class="mb-4">
+  <form method="post" id="edit-form" class="rc-form">
     {% csrf_token %}
     <input type="hidden" name="attachment_id" value="{{ session.id }}">
 
@@ -460,7 +852,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">1</span>
-          Introduction
+          <label for="id_introduction">Introduction</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--first">first person</span>
@@ -478,7 +870,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">2</span>
-          Facility Profile
+          <label for="id_facility_profile">Facility Profile</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--third">third person</span>
@@ -496,7 +888,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">3</span>
-          Activities Performed
+          <label for="id_activities_performed">Activities Performed</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--first">first person</span>
@@ -514,7 +906,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">4</span>
-          Skills Acquired
+          <label for="id_skills_acquired">Skills Acquired</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--bullet">bulleted</span>
@@ -524,7 +916,7 @@
         </div>
       </header>
       <textarea name="skills_acquired" id="id_skills_acquired" rows="12"
-                class="mp-section-textarea" data-section-key="skills_acquired"
+                class="mp-section-textarea mono" data-section-key="skills_acquired"
                 data-bullet="1">{{ form.skills_acquired.value|default_if_none:"" }}</textarea>
       <p class="mp-section-hint">One skill per bullet. Format: <code>Skill Name: 2-3 sentences describing how you developed it.</code></p>
     </section>
@@ -534,7 +926,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">5</span>
-          Workshops
+          <label for="id_workshops">Workshops</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--first">first person</span>
@@ -552,7 +944,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">6</span>
-          Lessons Learnt
+          <label for="id_lessons_learnt">Lessons Learnt</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--bullet">bulleted</span>
@@ -562,7 +954,7 @@
         </div>
       </header>
       <textarea name="lessons_learnt" id="id_lessons_learnt" rows="12"
-                class="mp-section-textarea" data-section-key="lessons_learnt"
+                class="mp-section-textarea mono" data-section-key="lessons_learnt"
                 data-bullet="1">{{ form.lessons_learnt.value|default_if_none:"" }}</textarea>
       <p class="mp-section-hint">One lesson per bullet. Each bullet 3-4 sentences, tied to a competency area.</p>
     </section>
@@ -572,7 +964,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">7</span>
-          Observations
+          <label for="id_observation">Observations</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--first">first person</span>
@@ -590,7 +982,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">8</span>
-          Challenges
+          <label for="id_challenges">Challenges</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--first">first person</span>
@@ -608,7 +1000,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">9</span>
-          Recommendations
+          <label for="id_recommendations">Recommendations</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--bullet">bulleted</span>
@@ -618,7 +1010,7 @@
         </div>
       </header>
       <textarea name="recommendations" id="id_recommendations" rows="12"
-                class="mp-section-textarea" data-section-key="recommendations"
+                class="mp-section-textarea mono" data-section-key="recommendations"
                 data-bullet="1">{{ form.recommendations.value|default_if_none:"" }}</textarea>
       <p class="mp-section-hint">Opening paragraph, then bulleted actions. "The facility should…" / "We recommend…" — no "I".</p>
     </section>
@@ -628,7 +1020,7 @@
       <header class="mp-section-card-header">
         <h3 class="mp-section-title">
           <span class="mp-section-num">10</span>
-          Conclusion
+          <label for="id_conclusion">Conclusion</label>
         </h3>
         <div class="mp-section-meta">
           <span class="mp-section-badge mp-section-badge--first">first person</span>
@@ -642,19 +1034,17 @@
     </section>
 
     {# ─────── Buttons ─────── #}
-    <div class="pt-4 border-t border-gray-200 mt-6 flex flex-col md:flex-row gap-2">
-      <button type="submit" name="action" value="save" id="edit-save-btn"
-              class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5 transition-colors shadow-sm disabled:opacity-70 disabled:cursor-wait">
+    <div class="rc-actions">
+      <button type="submit" name="action" value="save" id="edit-save-btn" class="rc-btn rc-btn--save">
         💾 Save &amp; rebuild PDF
       </button>
       <!-- PHASE 3 GATE: regenerate button (AI path) -->
       {% if user_subscription_status == 'subscribed' %}
-        <button type="submit" name="action" value="regenerate" id="edit-regenerate-btn"
-                class="flex-1 bg-white border border-emerald-600 text-emerald-700 font-semibold rounded-lg py-2.5 hover:bg-emerald-50 transition-colors disabled:opacity-70 disabled:cursor-wait">
+        <button type="submit" name="action" value="regenerate" id="edit-regenerate-btn" class="rc-btn rc-btn--regen">
           🔄 Regenerate with AI
         </button>
       {% else %}
-        <div class="flex-1 bg-gray-100 text-gray-500 font-semibold rounded-lg py-2.5 px-3 text-center text-sm border border-gray-300 cursor-not-allowed"
+        <div class="rc-btn rc-btn--locked"
              title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to use AI regeneration{% endif %}">
           🔒
           {% if user_subscription_status == 'partial' %}Awaiting next attachment
@@ -664,29 +1054,28 @@
         </div>
       {% endif %}
       <!-- END PHASE 3 GATE -->
-      <a href="{% url 'report_options' %}?attachment_id={{ session.id }}"
-         class="flex-1 text-center bg-gray-100 text-gray-700 font-semibold rounded-lg py-2.5 hover:bg-gray-200 transition-colors">
+      <a href="{% url 'report_options' %}?attachment_id={{ session.id }}" class="rc-btn rc-btn--cancel">
         Cancel
       </a>
     </div>
-    <p class="text-xs text-gray-500 mt-3 text-center">
+    <p class="rc-foot">
       <strong>Save</strong> keeps your words exactly as typed · <strong>Regenerate</strong> polishes grammar with AI
     </p>
   </form>
 
   <!-- Reset -->
-  <form method="post" id="edit-reset-form" class="text-center mb-10">
+  <form method="post" id="edit-reset-form" class="rc-reset">
     {% csrf_token %}
     <input type="hidden" name="attachment_id" value="{{ session.id }}">
     <!-- PHASE 3 GATE: reset_ai button (AI path) -->
     {% if user_subscription_status == 'subscribed' %}
       <button type="submit" name="action" value="reset_ai" id="edit-reset-btn"
               onclick="return confirm('This will discard every edit and re-draft all sections from scratch using AI. Continue?');"
-              class="text-xs text-red-600 hover:text-red-800 underline font-medium transition-colors">
+              class="rc-reset__btn">
         Reset everything to a fresh AI draft
       </button>
     {% else %}
-      <span class="text-xs text-gray-400 font-medium cursor-not-allowed"
+      <span class="rc-reset__locked"
             title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to use AI reset{% endif %}">
         🔒 Reset everything to a fresh AI draft
         {% if user_subscription_status == 'partial' %}(resumes next attachment)
@@ -925,7 +1314,7 @@
         '</div>';
     });
 
-    grid.innerHTML = html || '<p class="text-xs text-gray-500">No sections detected.</p>';
+    grid.innerHTML = html || '<p class="rc-empty-note">No sections detected.</p>';
 
     var aiEl  = document.getElementById('ai-count-ai');
     var empEl = document.getElementById('ai-count-empty');
@@ -934,8 +1323,8 @@
 
     var banner = document.getElementById('edit-warning-banner');
     if (banner) {
-      if (empty > 0) banner.classList.remove('hidden');
-      else           banner.classList.add('hidden');
+      if (empty > 0) banner.classList.remove('rc-hidden');
+      else           banner.classList.add('rc-hidden');
     }
   }
 

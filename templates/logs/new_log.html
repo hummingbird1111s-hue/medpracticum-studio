@@ -8,95 +8,218 @@
 
 <style>
   [x-cloak] { display: none !important; }
-  .logbook-wrapper { max-width: 800px; margin: 0 auto; font-family: system-ui, -apple-system, sans-serif; }
-  .logbook-card { background: #fff; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px; }
-  .logbook-row { border-bottom: 1px solid #d1d5db; display: flex; flex-wrap: wrap; }
+
+  /* ============================================================
+     New / Edit daily log — scoped to .logbook-wrapper.
+     Colours come from the --n-* tokens below, built from the shared --mp-*
+     tokens in base.html, so the page follows Light / Dark / Auto (clock),
+     High contrast, font family, size and boldness from Settings.
+     No font-family is set here: it is inherited from base.html.
+     ============================================================ */
+  .logbook-wrapper {
+    --n-surface: var(--mp-surface, #ffffff);
+    --n-soft:    #f9fafb;
+    --n-soft-2:  #f3f4f6;
+    --n-hover:   #e5e7eb;
+    --n-line:    #d1d5db;
+    --n-line-2:  #e5e7eb;
+    --n-ink:     var(--mp-ink, #111827);
+    --n-text:    var(--mp-text, #1e293b);
+    --n-muted:   var(--mp-muted, #6b7280);
+    --n-faint:   #9ca3af;
+    --n-brand:   var(--mp-primary-700, #047857);
+    --n-brand-d: #065f46;
+    --n-tint:    var(--mp-primary-50, #ecfdf5);
+    --n-tint-2:  var(--mp-primary-100, #d1fae5);
+    --n-tint-3:  var(--mp-primary-200, #a7f3d0);
+    --n-shadow:  0 1px 3px rgba(0, 0, 0, .10);
+
+    --n-err-bg:  #fef2f2;  --n-err-fg:  #b91c1c;  --n-err-line:  #fecaca;
+    --n-ok-bg:   #ecfdf5;  --n-ok-fg:   #065f46;  --n-ok-line:   #a7f3d0;
+    --n-rec-bg:  #fee2e2;  --n-rec-fg:  #b91c1c;  --n-rec-line:  #fca5a5;
+
+    /* mic help (rose) */
+    --n-mic-bg:   #fff1f2;  --n-mic-ink:  #881337;  --n-mic-accent: #e11d48;
+    --n-mic-line: #fda4af;  --n-mic-line2:#fecdd3;  --n-mic-chip:   #ffe4e6;  --n-mic-chip-fg: #9f1239;
+    --n-mic-panel:#ffffff;  --n-mic-panel-ink: #4c0519;
+    --n-note-bg:  #fff7ed;  --n-note-line:#fed7aa;  --n-note-fg:    #7c2d12;
+
+    max-width: 800px;
+    margin: 0 auto;
+    color: var(--n-text);
+  }
+
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .logbook-wrapper {
+    --n-soft:    #0e1a2b;
+    --n-soft-2:  #14233a;
+    --n-hover:   #1e2f4a;
+    --n-line:    #24344b;
+    --n-line-2:  #1e293b;
+    --n-faint:   #64748b;
+    --n-brand:   #6ee7b7;
+    --n-brand-d: #a7f3d0;
+    --n-shadow:  0 1px 3px rgba(0, 0, 0, .45);
+
+    --n-err-bg:  #3f1d1d;  --n-err-fg:  #fecaca;  --n-err-line:  #7f1d1d;
+    --n-ok-bg:   #052e21;  --n-ok-fg:   #6ee7b7;  --n-ok-line:   #064e3b;
+    --n-rec-bg:  #3f1d1d;  --n-rec-fg:  #fca5a5;  --n-rec-line:  #7f1d1d;
+
+    --n-mic-bg:   #2a1019;  --n-mic-ink:  #fecdd3;  --n-mic-accent: #fb7185;
+    --n-mic-line: #7f1d3a;  --n-mic-line2:#5b1a2d;  --n-mic-chip:   #4c1224;  --n-mic-chip-fg: #fecdd3;
+    --n-mic-panel:#14233a;  --n-mic-panel-ink: #fce7ea;
+    --n-note-bg:  #2a1e08;  --n-note-line:#5c3d0f;  --n-note-fg:    #fcd34d;
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .logbook-wrapper {
+    --n-line: var(--mp-line);
+    --n-line-2: var(--mp-line);
+    --n-muted: var(--mp-muted);
+  }
+  :root[data-high-contrast] .logbook-card { border-width: 2px; }
+
+  .logbook-wrapper * { box-sizing: border-box; }
+  .logbook-wrapper :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+
+  /* ---------- Page header ---------- */
+  .log-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .log-title { font-size: 24px; font-weight: 800; color: var(--n-ink); margin: 0 0 4px; letter-spacing: -.3px; }
+  .log-sub { font-size: 14px; color: var(--n-muted); margin: 0; }
+  .log-head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .log-back { font-size: 14px; color: var(--n-brand); font-weight: 600; text-decoration: underline; }
+
+  /* ---------- Banner message ---------- */
+  .log-message { margin-bottom: 16px; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid transparent; }
+  .log-message.is-error   { background: var(--n-err-bg); color: var(--n-err-fg); border-color: var(--n-err-line); }
+  .log-message.is-success { background: var(--n-ok-bg);  color: var(--n-ok-fg);  border-color: var(--n-ok-line); }
+
+  /* ---------- Card ---------- */
+  .logbook-card { background: var(--n-surface); border: 1px solid var(--n-line); border-radius: 12px; overflow: hidden; box-shadow: var(--n-shadow); margin-bottom: 24px; }
+  .logbook-row { border-bottom: 1px solid var(--n-line); display: flex; flex-wrap: wrap; }
   .logbook-row:last-child { border-bottom: none; }
-  .logbook-col { padding: 16px; flex: 1; min-width: 200px; border-right: 1px solid #d1d5db; position: relative; }
+  .logbook-row--head { background: var(--n-soft); }
+  .logbook-col { padding: 16px; flex: 1; min-width: 200px; border-right: 1px solid var(--n-line); position: relative; }
+  .logbook-col--date { flex: 0 0 150px; }
   .logbook-col:last-child { border-right: none; }
-  .logbook-col-full { padding: 16px; width: 100%; border-bottom: 1px solid #d1d5db; position: relative; }
-  .logbook-label { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; display: block; margin-bottom: 6px; letter-spacing: 0.05em; }
-  .logbook-input { width: 100%; border: none; outline: none; font-size: 16px; color: #111827; background: transparent; padding: 0; font-family: inherit; }
+  .logbook-col-full { padding: 16px; width: 100%; border-bottom: 1px solid var(--n-line); position: relative; }
+  .logbook-label { font-size: 11px; font-weight: 700; color: var(--n-muted); text-transform: uppercase; display: block; margin-bottom: 6px; letter-spacing: .05em; }
+  .logbook-input { width: 100%; border: none; outline: none; font-size: 16px; color: var(--n-ink); background: transparent; padding: 0; font-family: inherit; resize: vertical; }
+  .logbook-input::placeholder { color: var(--n-faint); }
+  .logbook-input--pad-lg { padding-right: 110px; }
+  .logbook-input--pad-sm { padding-right: 50px; }
+  .logbook-input[type="date"] { color-scheme: light; }
+  :root[data-theme="dark"] .logbook-input[type="date"] { color-scheme: dark; }
 
-  .dictate-btn { position: absolute; top: 12px; right: 12px; background: #f3f4f6; border: 1px solid #d1d5db; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; color: #374151; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
-  .dictate-btn:hover { background: #e5e7eb; }
-  .dictate-btn.recording { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
-  .dictate-btn.recording::before { content: "●"; color: red; margin-right: 4px; animation: pulse 1s infinite; }
+  /* Base forces dark input colours on every input; keep ours transparent */
+  :root[data-theme="dark"] .logbook-wrapper .logbook-input,
+  :root[data-theme="dark"] .logbook-wrapper .logbook-input:focus {
+    background: transparent;
+    border-color: transparent;
+    color: var(--n-ink);
+  }
 
-  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+  /* ---------- Dictate buttons ---------- */
+  .dictate-btn {
+    position: absolute; top: 12px; right: 12px; background: var(--n-soft-2); border: 1px solid var(--n-line);
+    padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; color: var(--n-text);
+    display: flex; align-items: center; gap: 6px; transition: all .2s; font-family: inherit;
+  }
+  .dictate-btn--sm { padding: 2px 8px; }
+  .dictate-btn:hover { background: var(--n-hover); }
+  .dictate-btn.recording { background: var(--n-rec-bg); border-color: var(--n-rec-line); color: var(--n-rec-fg); }
+  .dictate-btn.recording::before { content: "●"; color: #ef4444; margin-right: 4px; animation: pulse 1s infinite; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: .3; } 100% { opacity: 1; } }
 
-  .live-preview { margin-top: 8px; font-size: 13px; color: #059669; background: #ecfdf5; padding: 8px 12px; border-radius: 6px; border: 1px solid #a7f3d0; font-style: italic; }
+  .live-preview { margin-top: 8px; font-size: 13px; color: var(--n-ok-fg); background: var(--n-ok-bg); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--n-ok-line); font-style: italic; }
 
-  /* Switcher Styling */
-  .switcher-wrapper { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; display: inline-block; }
-  .switcher-label { font-size: 10px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px; }
-  .switcher-select { background: transparent; border: none; font-size: 14px; font-weight: 600; color: #047857; cursor: pointer; outline: none; padding-right: 16px; width: 100%; }
+  /* ---------- Attachment switcher ---------- */
+  .switcher-wrapper { background: var(--n-soft); border: 1px solid var(--n-line-2); border-radius: 8px; padding: 8px 12px; display: inline-block; }
+  .switcher-label { font-size: 10px; font-weight: 700; color: var(--n-faint); text-transform: uppercase; letter-spacing: .05em; display: block; margin-bottom: 2px; }
+  .switcher-select { background: transparent; border: none; font-size: 14px; font-weight: 600; color: var(--n-brand); cursor: pointer; outline: none; padding-right: 16px; width: 100%; font-family: inherit; }
+  .switcher-select option { background: var(--n-surface); color: var(--n-text); }
+  :root[data-theme="dark"] .logbook-wrapper .switcher-select { background: transparent; border-color: transparent; color: var(--n-brand); }
 
-  /* ── Custom unit autocomplete (PWA-safe) ──────────────────── */
+  /* ---------- Custom unit autocomplete (PWA-safe) ---------- */
   .unit-input-wrap { position: relative; }
   .unit-dropdown {
-    display: none;
-    position: absolute; top: 100%; left: 0; right: 0;
-    background: #fff; border: 1px solid #d1d5db; border-radius: 6px;
-    margin-top: 4px; max-height: 220px; overflow-y: auto;
-    z-index: 50; box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    background: var(--n-surface); border: 1px solid var(--n-line); border-radius: 6px;
+    margin-top: 4px; max-height: 220px; overflow-y: auto; z-index: 50; box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
   }
   .unit-dropdown.show { display: block; }
   .unit-dropdown .unit-option {
-    padding: 9px 12px; cursor: pointer; font-size: 14px; color: #111827;
-    border-bottom: 1px solid #f3f4f6;
-    -webkit-user-select: none; user-select: none;
-    touch-action: manipulation;
+    padding: 9px 12px; cursor: pointer; font-size: 14px; color: var(--n-ink);
+    border-bottom: 1px solid var(--n-line-2); -webkit-user-select: none; user-select: none; touch-action: manipulation;
   }
   .unit-dropdown .unit-option:last-child { border-bottom: none; }
   .unit-dropdown .unit-option:hover,
-  .unit-dropdown .unit-option.active { background: #ecfdf5; color: #065f46; }
-  .unit-dropdown .unit-empty {
-    padding: 9px 12px; font-size: 13px; color: #9ca3af; font-style: italic;
-  }
+  .unit-dropdown .unit-option.active { background: var(--n-tint); color: var(--n-brand); }
+  .unit-dropdown .unit-empty { padding: 9px 12px; font-size: 13px; color: var(--n-faint); font-style: italic; }
 
-  /* ── Mic help banner ──────────────────────────────────────── */
-  .mic-help { background: #fff1f2; border-left: 4px solid #e11d48; padding: 16px; margin-bottom: 16px; border-radius: 0 8px 8px 0; position: relative; box-shadow: 0 1px 3px rgba(0,0,0,0.05); color: #881337; }
-  .mic-help-close { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 22px; font-weight: bold; color: #e11d48; cursor: pointer; line-height: 1; }
-  .mic-help h3 { font-size: 16px; font-weight: bold; margin: 0 0 4px 0; padding-right: 28px; }
-  .mic-help p { font-size: 14px; margin: 0 0 10px 0; line-height: 1.4; }
+  /* ---------- Actions ---------- */
+  .log-actions { margin-bottom: 40px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .log-save {
+    background: linear-gradient(135deg, #059669, #10b981); color: #fff; font-weight: 700; padding: 10px 24px;
+    border-radius: 10px; border: none; cursor: pointer; font-size: 16px; font-family: inherit;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, .3); transition: filter .15s, transform .15s;
+  }
+  .log-save:hover { filter: brightness(.96); transform: translateY(-1px); }
+  .log-save:disabled { opacity: .65; cursor: not-allowed; transform: none; }
+  .log-cancel {
+    background: var(--n-soft-2); color: var(--n-text); font-weight: 600; padding: 10px 24px; border-radius: 10px;
+    text-decoration: none; font-size: 16px; display: flex; align-items: center; border: 1px solid var(--n-line); transition: background .2s;
+  }
+  .log-cancel:hover { background: var(--n-hover); }
+
+  /* ---------- Mic help banner ---------- */
+  .mic-help { background: var(--n-mic-bg); border-left: 4px solid var(--n-mic-accent); padding: 16px; margin-bottom: 16px; border-radius: 0 8px 8px 0; position: relative; box-shadow: var(--n-shadow); color: var(--n-mic-ink); }
+  .mic-help-close { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 22px; font-weight: bold; color: var(--n-mic-accent); cursor: pointer; line-height: 1; font-family: inherit; }
+  .mic-help h3 { font-size: 16px; font-weight: bold; margin: 0 0 4px; padding-right: 28px; color: var(--n-mic-ink); }
+  .mic-help p { font-size: 14px; margin: 0 0 10px; line-height: 1.4; }
   .mic-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .mic-tab { background: #fff; border: 1px solid #fda4af; color: #9f1239; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
-  .mic-tab.active { background: #e11d48; border-color: #e11d48; color: #fff; }
-  .mic-detected { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; background: #ffe4e6; color: #9f1239; border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
-  .mic-tab.active .mic-detected { background: rgba(255,255,255,0.25); color: #fff; }
-  .mic-panel { background: #fff; border: 1px solid #fecdd3; border-radius: 8px; padding: 12px 14px; color: #4c0519; }
+  .mic-tab { background: var(--n-mic-panel); border: 1px solid var(--n-mic-line); color: var(--n-mic-chip-fg); font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; font-family: inherit; }
+  .mic-tab.active { background: var(--n-mic-accent); border-color: var(--n-mic-accent); color: #fff; }
+  .mic-detected { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--n-mic-chip); color: var(--n-mic-chip-fg); border-radius: 4px; padding: 1px 5px; margin-left: 4px; }
+  .mic-tab.active .mic-detected { background: rgba(255, 255, 255, .25); color: #fff; }
+  .mic-panel { background: var(--n-mic-panel); border: 1px solid var(--n-mic-line2); border-radius: 8px; padding: 12px 14px; color: var(--n-mic-panel-ink); }
   .mic-panel ol { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.6; }
   .mic-panel li { margin-bottom: 6px; }
   .mic-panel li:last-child { margin-bottom: 0; }
-  .mic-panel .mic-sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #9f1239; margin: 12px 0 6px; }
+  .mic-panel .mic-sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--n-mic-chip-fg); margin: 12px 0 6px; }
   .mic-panel .mic-sub:first-child { margin-top: 0; }
-  .mic-note { font-size: 12.5px; line-height: 1.5; margin: 10px 0 0 0; padding: 8px 10px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; color: #7c2d12; }
-  .mic-footer { font-size: 12.5px; margin: 10px 0 0 0; line-height: 1.5; }
+  .mic-note { font-size: 12.5px; line-height: 1.5; margin: 10px 0 0; padding: 8px 10px; background: var(--n-note-bg); border: 1px solid var(--n-note-line); border-radius: 6px; color: var(--n-note-fg); }
+  .mic-footer { font-size: 12.5px; margin: 10px 0 0; line-height: 1.5; }
+
+  @media (max-width: 640px) {
+    .log-head-side { align-items: flex-start; }
+    .logbook-col--date { flex: 1 1 100%; }
+    .logbook-col { border-right: none; border-bottom: 1px solid var(--n-line); }
+    .logbook-col:last-child { border-bottom: none; }
+    .log-actions .log-save, .log-actions .log-cancel { flex: 1 1 100%; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .logbook-wrapper *, .logbook-wrapper *::before { animation: none !important; transition: none !important; }
+  }
 </style>
 
 <div x-data="logForm(JSON.parse(document.getElementById('config-data').textContent))" class="logbook-wrapper">
 
-  <!-- Header with Title and Switcher -->
-  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px;">
+  <!-- Header with title and switcher -->
+  <div class="log-head">
     <div>
-      <h1 style="font-size: 24px; font-weight: bold; color: #111827; margin: 0 0 4px 0;"
-          x-text="cfg && cfg.existing ? 'Edit Daily Log' : 'New Daily Log Entry'">
-          New Daily Log Entry
-      </h1>
-      <p style="font-size: 14px; color: #6b7280; margin: 0;">
-        Week <span x-text="weekNumber"></span> · {{ session.facility.name }}
-      </p>
+      <h1 class="log-title" x-text="cfg && cfg.existing ? 'Edit Daily Log' : 'New Daily Log Entry'">New Daily Log Entry</h1>
+      <p class="log-sub">Week <span x-text="weekNumber"></span> · {{ session.facility.name }}</p>
     </div>
 
-    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
-      <a href="{% url 'dashboard' %}" style="font-size: 14px; color: #047857; font-weight: 500; text-decoration: underline;">Back to dashboard</a>
+    <div class="log-head-side">
+      <a href="{% url 'dashboard' %}" class="log-back">Back to dashboard</a>
 
       {% if all_attachments %}
       <div class="switcher-wrapper" title="Switch the attachment you are logging for">
-        <label class="switcher-label">Logging For</label>
+        <label class="switcher-label" for="switch-att-select">Logging For</label>
         <form method="get" action="{% url 'new_log' %}" id="switch-att-form" onsubmit="return confirmSwitch();">
-          <select name="switch_attachment" onchange="this.form.submit()" class="switcher-select">
+          <select name="switch_attachment" id="switch-att-select" onchange="this.form.submit()" class="switcher-select">
             {% for att in all_attachments %}
               <option value="{{ att.id }}" {% if session and att.id == session.id %}selected{% endif %}>
                 {{ att.facility.name }} ({{ att.start_date|date:"M Y" }})
@@ -110,10 +233,11 @@
   </div>
 
   <div x-show="message" x-cloak
-       :style="messageType === 'error' ? 'background:#fef2f2; color:#b91c1c; border:1px solid #fecaca;' : 'background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;'"
-       style="margin-bottom: 16px; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 500;" x-text="message"></div>
+       class="log-message"
+       :class="messageType === 'error' ? 'is-error' : 'is-success'"
+       role="status" x-text="message"></div>
 
-  <!-- Mic Error Helper Banner (platform-aware) -->
+  <!-- Mic error helper banner (platform-aware) -->
   <div x-show="showMicHelp" x-cloak x-data="micHelp()" class="mic-help" role="alert">
     <button type="button" @click="showMicHelp = false" class="mic-help-close" aria-label="Close">&times;</button>
 
@@ -214,14 +338,14 @@
 
   <div class="logbook-card">
 
-    <div class="logbook-row" style="background: #f9fafb;">
-      <div class="logbook-col" style="flex: 0 0 150px;">
-        <label class="logbook-label">Date</label>
-        <input type="date" x-model="form.date" class="logbook-input">
+    <div class="logbook-row logbook-row--head">
+      <div class="logbook-col logbook-col--date">
+        <label class="logbook-label" for="log-date">Date</label>
+        <input type="date" id="log-date" x-model="form.date" class="logbook-input">
       </div>
       <div class="logbook-col">
-        <label class="logbook-label">Unit / Sub-Department</label>
-        {# ✅ Custom dropdown replaces <datalist> — works in PWA/standalone #}
+        <label class="logbook-label" for="unit-input">Unit / Sub-Department</label>
+        {# Custom dropdown replaces <datalist> so it works in PWA/standalone #}
         <div class="unit-input-wrap">
           <input type="text"
                  id="unit-input"
@@ -239,11 +363,11 @@
     </div>
 
     <div class="logbook-col-full">
-      <label class="logbook-label">Activity</label>
+      <label class="logbook-label" for="log-activity">Activity</label>
       <button type="button" @click="dictate('activity_summary')" class="dictate-btn" :class="listening === 'activity_summary' ? 'recording' : ''">
         <span x-text="listening === 'activity_summary' ? 'Stop Recording' : 'Dictate'">Dictate</span>
       </button>
-      <textarea x-model="form.activity_summary" rows="4" placeholder="Describe the tasks you performed..." class="logbook-input" style="padding-right: 110px;"></textarea>
+      <textarea id="log-activity" x-model="form.activity_summary" rows="4" placeholder="Describe the tasks you performed..." class="logbook-input logbook-input--pad-lg"></textarea>
 
       <div x-show="listening === 'activity_summary' && interimText" x-cloak class="live-preview">
         Hearing: <span x-text="interimText"></span>...
@@ -251,11 +375,11 @@
     </div>
 
     <div class="logbook-col-full">
-      <label class="logbook-label">Specific Skills Performed</label>
+      <label class="logbook-label" for="log-skills">Specific Skills Performed</label>
       <button type="button" @click="dictate('skills_acquired')" class="dictate-btn" :class="listening === 'skills_acquired' ? 'recording' : ''">
         <span x-text="listening === 'skills_acquired' ? 'Stop Recording' : 'Dictate'">Dictate</span>
       </button>
-      <textarea x-model="form.skills_acquired" rows="3" placeholder="What did you learn?" class="logbook-input" style="padding-right: 110px;"></textarea>
+      <textarea id="log-skills" x-model="form.skills_acquired" rows="3" placeholder="What did you learn?" class="logbook-input logbook-input--pad-lg"></textarea>
 
       <div x-show="listening === 'skills_acquired' && interimText" x-cloak class="live-preview">
         Hearing: <span x-text="interimText"></span>...
@@ -264,35 +388,31 @@
 
     <div class="logbook-row">
       <div class="logbook-col">
-        <label class="logbook-label">Challenges (Optional)</label>
-        <button type="button" @click="dictate('challenges_faced')" class="dictate-btn" style="padding: 2px 8px;" :class="listening === 'challenges_faced' ? 'recording' : ''">
+        <label class="logbook-label" for="log-challenges">Challenges (Optional)</label>
+        <button type="button" @click="dictate('challenges_faced')" class="dictate-btn dictate-btn--sm" :class="listening === 'challenges_faced' ? 'recording' : ''">
           <span x-text="listening === 'challenges_faced' ? 'Stop' : 'Mic'">Mic</span>
         </button>
-        <textarea x-model="form.challenges_faced" rows="2" placeholder="Any difficulties encountered?" class="logbook-input" style="padding-right: 50px;"></textarea>
+        <textarea id="log-challenges" x-model="form.challenges_faced" rows="2" placeholder="Any difficulties encountered?" class="logbook-input logbook-input--pad-sm"></textarea>
       </div>
       <div class="logbook-col">
-        <label class="logbook-label">Solutions (Optional)</label>
-        <button type="button" @click="dictate('solutions_applied')" class="dictate-btn" style="padding: 2px 8px;" :class="listening === 'solutions_applied' ? 'recording' : ''">
+        <label class="logbook-label" for="log-solutions">Solutions (Optional)</label>
+        <button type="button" @click="dictate('solutions_applied')" class="dictate-btn dictate-btn--sm" :class="listening === 'solutions_applied' ? 'recording' : ''">
           <span x-text="listening === 'solutions_applied' ? 'Stop' : 'Mic'">Mic</span>
         </button>
-        <textarea x-model="form.solutions_applied" rows="2" placeholder="How did you resolve them?" class="logbook-input" style="padding-right: 50px;"></textarea>
+        <textarea id="log-solutions" x-model="form.solutions_applied" rows="2" placeholder="How did you resolve them?" class="logbook-input logbook-input--pad-sm"></textarea>
       </div>
     </div>
 
   </div>
 
   <!-- ACTIONS: Save/Update & Cancel -->
-  <div style="margin-bottom: 40px; display: flex; gap: 12px;">
-    <button type="button" @click="submit()" :disabled="saving"
-            style="background: #059669; color: white; font-weight: 600; padding: 10px 24px; border-radius: 8px; border: none; cursor: pointer; font-size: 16px;">
+  <div class="log-actions">
+    <button type="button" @click="submit()" :disabled="saving" class="log-save">
       <span x-show="!saving" x-text="cfg && cfg.existing ? 'Update Log Entry' : 'Save Log Entry'">Save Log Entry</span>
       <span x-show="saving" x-cloak>Saving...</span>
     </button>
 
-    <a x-show="cfg && cfg.existing" href="{% url 'logs_list' %}"
-       style="background: #f3f4f6; color: #374151; font-weight: 600; padding: 10px 24px; border-radius: 8px; text-decoration: none; font-size: 16px; display: flex; align-items: center; transition: background 0.2s;">
-      Cancel
-    </a>
+    <a x-show="cfg && cfg.existing" href="{% url 'logs_list' %}" class="log-cancel">Cancel</a>
   </div>
 
 </div>
@@ -439,8 +559,7 @@
       dropdown.classList.remove('show');
     }
 
-    // Use pointerdown (covers mouse + touch + pen) with mousedown fallback
-    // for very old browsers that don't fire pointer events.
+    // pointerdown covers mouse + touch + pen; mousedown/touchstart fallback for old browsers.
     function onPick(e) {
       var row = e.target.closest('.unit-option');
       if (!row) return;

@@ -3,33 +3,301 @@
 
 {% block content %}
 <style>
-  .ref-status {
-    margin-top: 10px;
-    padding: 8px 12px;
+  /* ============================================================
+     REGISTER — scoped to .rg. Every colour comes from --rg-*
+     tokens (light defaults, then dark and high-contrast sets).
+     Layout utilities (grid, gap, spacing) are kept; colours that
+     used to be Tailwind classes are now token-driven classes.
+     ============================================================ */
+  .rg {
+    --rg-surface: #ffffff;
+    --rg-shadow: 0 1px 3px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .06);
+    --rg-border: #e5e7eb;
+    --rg-title: #111827;
+    --rg-text: #374151;
+    --rg-muted: #6b7280;
+    --rg-faint: #9ca3af;
+
+    --rg-accent: #047857;
+    --rg-focus: #10b981;
+    --rg-focus-ring: rgba(16, 185, 129, .18);
+
+    --rg-required: #dc2626;
+    --rg-error: #dc2626;
+    --rg-alert-bg: #fef2f2;
+    --rg-alert-border: #fca5a5;
+    --rg-alert-text: #991b1b;
+
+    --rg-input-bg: #ffffff;
+    --rg-input-text: #111827;
+    --rg-input-border: #d1d5db;
+
+    --rg-toggle-text: #6b7280;
+    --rg-toggle-hover-bg: #ecfdf5;
+    --rg-toggle-hover-text: #047857;
+
+    --rg-hint-bg: #eff6ff;
+    --rg-hint-border: #bfdbfe;
+    --rg-hint-text: #1e3a8a;
+    --rg-hint-title: #1e40af;
+
+    --rg-bar-off: #e5e7eb;
+    --rg-bar-weak: #ef4444;
+    --rg-bar-fair: #f59e0b;
+    --rg-bar-strong: #10b981;
+    --rg-lbl-weak: #b91c1c;
+    --rg-lbl-fair: #b45309;
+    --rg-lbl-strong: #047857;
+
+    --rg-ref-bg: #ecfdf5;
+    --rg-ref-border: #a7f3d0;
+    --rg-ref-title: #064e3b;
+    --rg-ref-text: #047857;
+    --rg-ref-divider: #e5e7eb;
+
+    --rg-st-load-bg: #f3f4f6;
+    --rg-st-load-text: #6b7280;
+    --rg-st-ok-bg: #dcfce7;
+    --rg-st-ok-text: #166534;
+    --rg-st-ok-border: #86efac;
+    --rg-st-bad-bg: #fef2f2;
+    --rg-st-bad-text: #991b1b;
+    --rg-st-bad-border: #fecaca;
+    --rg-spin-track: #d1d5db;
+
+    --rg-in-ok-border: #059669;
+    --rg-in-ok-bg: #ecfdf5;
+    --rg-in-bad-border: #dc2626;
+    --rg-in-bad-bg: #fef2f2;
+  }
+
+  html[data-theme="dark"] .rg {
+    --rg-surface: #161d27;
+    --rg-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+    --rg-border: #2b3645;
+    --rg-title: #f3f4f6;
+    --rg-text: #d1d5db;
+    --rg-muted: #9ca3af;
+    --rg-faint: #8b95a5;
+
+    --rg-accent: #34d399;
+    --rg-focus: #34d399;
+    --rg-focus-ring: rgba(52, 211, 153, .25);
+
+    --rg-required: #f87171;
+    --rg-error: #f87171;
+    --rg-alert-bg: #3b1518;
+    --rg-alert-border: #7f1d1d;
+    --rg-alert-text: #fecaca;
+
+    --rg-input-bg: #0f151d;
+    --rg-input-text: #f3f4f6;
+    --rg-input-border: #3a4657;
+
+    --rg-toggle-text: #9ca3af;
+    --rg-toggle-hover-bg: #10291f;
+    --rg-toggle-hover-text: #6ee7b7;
+
+    --rg-hint-bg: #121f38;
+    --rg-hint-border: #25407a;
+    --rg-hint-text: #bfdbfe;
+    --rg-hint-title: #93c5fd;
+
+    --rg-bar-off: #2b3645;
+    --rg-lbl-weak: #f87171;
+    --rg-lbl-fair: #fbbf24;
+    --rg-lbl-strong: #6ee7b7;
+
+    --rg-ref-bg: #10291f;
+    --rg-ref-border: #1f4a39;
+    --rg-ref-title: #a7f3d0;
+    --rg-ref-text: #6ee7b7;
+    --rg-ref-divider: #2b3645;
+
+    --rg-st-load-bg: #252d39;
+    --rg-st-load-text: #9ca3af;
+    --rg-st-ok-bg: #12351f;
+    --rg-st-ok-text: #86efac;
+    --rg-st-ok-border: #1f6b3a;
+    --rg-st-bad-bg: #3b1518;
+    --rg-st-bad-text: #fecaca;
+    --rg-st-bad-border: #7f1d1d;
+    --rg-spin-track: #3a4657;
+
+    --rg-in-ok-border: #34d399;
+    --rg-in-ok-bg: #10291f;
+    --rg-in-bad-border: #f87171;
+    --rg-in-bad-bg: #3b1518;
+  }
+
+  html[data-contrast="high"] .rg {
+    --rg-border: #000000;
+    --rg-title: #000000;
+    --rg-text: #000000;
+    --rg-muted: #1f2937;
+    --rg-faint: #374151;
+    --rg-accent: #004d36;
+    --rg-required: #9b0000;
+    --rg-error: #9b0000;
+    --rg-alert-border: #9b0000;
+    --rg-alert-text: #5c0000;
+    --rg-input-border: #000000;
+    --rg-hint-border: #0a2a6b;
+    --rg-hint-text: #0a1f4d;
+    --rg-hint-title: #0a1f4d;
+    --rg-ref-border: #004d36;
+    --rg-ref-title: #00331f;
+    --rg-ref-text: #00331f;
+    --rg-st-ok-border: #003d17;
+    --rg-st-ok-text: #003d17;
+    --rg-st-bad-border: #9b0000;
+    --rg-st-bad-text: #5c0000;
+    --rg-lbl-weak: #7f0000;
+    --rg-lbl-fair: #5a2a00;
+    --rg-lbl-strong: #003d17;
+  }
+  html[data-theme="dark"][data-contrast="high"] .rg {
+    --rg-surface: #000000;
+    --rg-border: #ffffff;
+    --rg-title: #ffffff;
+    --rg-text: #ffffff;
+    --rg-muted: #e5e7eb;
+    --rg-faint: #d1d5db;
+    --rg-accent: #6ee7b7;
+    --rg-required: #ff8a8a;
+    --rg-error: #ff8a8a;
+    --rg-alert-bg: #000000;
+    --rg-alert-border: #ff8a8a;
+    --rg-alert-text: #ffffff;
+    --rg-input-bg: #000000;
+    --rg-input-text: #ffffff;
+    --rg-input-border: #ffffff;
+    --rg-hint-bg: #000000;
+    --rg-hint-border: #93c5fd;
+    --rg-hint-text: #ffffff;
+    --rg-hint-title: #bfdbfe;
+    --rg-ref-bg: #000000;
+    --rg-ref-border: #6ee7b7;
+    --rg-ref-title: #ffffff;
+    --rg-ref-text: #bbf7d0;
+    --rg-ref-divider: #ffffff;
+    --rg-st-load-bg: #000000;
+    --rg-st-load-text: #ffffff;
+    --rg-st-ok-bg: #000000;
+    --rg-st-ok-text: #bbf7d0;
+    --rg-st-ok-border: #6ee7b7;
+    --rg-st-bad-bg: #000000;
+    --rg-st-bad-text: #ffffff;
+    --rg-st-bad-border: #ff8a8a;
+    --rg-bar-off: #6b7280;
+    --rg-lbl-weak: #ff8a8a;
+    --rg-lbl-fair: #ffd166;
+    --rg-lbl-strong: #bbf7d0;
+    --rg-in-ok-bg: #00140d;
+    --rg-in-bad-bg: #1a0000;
+  }
+
+  /* ---------- Card & text ---------- */
+  .rg-card {
+    background: var(--rg-surface);
+    color: var(--rg-text);
+    border: 1px solid var(--rg-border);
+    border-radius: 1rem;
+    box-shadow: var(--rg-shadow);
+    padding: 1.5rem;
+    max-width: 28rem;
+    margin: 0 auto;
+  }
+
+  .rg-title {
+    margin: 0 0 4px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--rg-title);
+  }
+
+  .rg-sub {
+    margin: 0 0 24px;
+    font-size: 14px;
+    color: var(--rg-muted);
+  }
+
+  .rg-alert {
+    background: var(--rg-alert-bg);
+    border: 1px solid var(--rg-alert-border);
+    color: var(--rg-alert-text);
     border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .rg-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rg-text);
+  }
+
+  .rg-label-note {
     font-size: 12px;
-    font-weight: 600;
-    line-height: 1.4;
-    display: none;
+    font-weight: 400;
+    color: var(--rg-muted);
   }
-  .ref-status.loading { background: #f3f4f6; color: #6b7280; }
-  .ref-status.valid   { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-  .ref-status.invalid { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
 
-  .ref-spinner {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    border: 2px solid #d1d5db;
-    border-top-color: #059669;
-    border-radius: 50%;
-    animation: ref-spin 0.7s linear infinite;
-    vertical-align: middle;
-    margin-right: 6px;
+  .rg-req { color: var(--rg-required); }
+
+  .rg-field-error {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--rg-error);
   }
-  @keyframes ref-spin { to { transform: rotate(360deg); } }
 
-  /* ── Password visibility toggle ───────────────────────── */
+  .rg-help {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--rg-muted);
+  }
+
+  /* Inputs rendered by Django widgets. Higher specificity and
+     !important so base.html's forced dark input colours and the
+     widget's own classes don't fight the page tokens. */
+  .rg .rg-card input:not([type="checkbox"]):not([type="radio"]),
+  .rg .rg-card select,
+  .rg .rg-card textarea {
+    background: var(--rg-input-bg) !important;
+    color: var(--rg-input-text) !important;
+    border: 1px solid var(--rg-input-border) !important;
+    border-radius: 8px;
+    font-family: inherit;
+  }
+
+  .rg .rg-card input::placeholder,
+  .rg .rg-card textarea::placeholder {
+    color: var(--rg-faint) !important;
+    opacity: 1;
+  }
+
+  .rg .rg-card input:focus,
+  .rg .rg-card select:focus,
+  .rg .rg-card textarea:focus {
+    outline: none;
+    border-color: var(--rg-focus) !important;
+    box-shadow: 0 0 0 3px var(--rg-focus-ring);
+  }
+
+  .rg .rg-card input.rg-input-valid {
+    border-color: var(--rg-in-ok-border) !important;
+    background: var(--rg-in-ok-bg) !important;
+  }
+
+  .rg .rg-card input.rg-input-invalid {
+    border-color: var(--rg-in-bad-border) !important;
+    background: var(--rg-in-bad-bg) !important;
+  }
+
+  /* ---------- Password visibility toggle ---------- */
   .password-wrapper {
     position: relative;
     display: block;
@@ -46,21 +314,21 @@
     background: transparent;
     border: 0;
     cursor: pointer;
-    color: #6b7280;
+    color: var(--rg-toggle-text);
     padding: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 6px;
-    transition: color 0.15s, background 0.15s;
+    transition: color .15s, background .15s;
     line-height: 1;
   }
   .password-toggle:hover {
-    color: #047857;
-    background: #ecfdf5;
+    color: var(--rg-toggle-hover-text);
+    background: var(--rg-toggle-hover-bg);
   }
   .password-toggle:focus-visible {
-    outline: 2px solid #10b981;
+    outline: 2px solid var(--rg-focus);
     outline-offset: 1px;
   }
   .password-toggle svg {
@@ -74,7 +342,7 @@
     display: block;
   }
 
-  /* ── Password recommendation hint (non-blocking) ──────── */
+  /* ---------- Password recommendation hint ---------- */
   .password-hint {
     display: flex;
     align-items: flex-start;
@@ -82,9 +350,9 @@
     margin-top: 10px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    color: #1e3a8a;
+    background: var(--rg-hint-bg);
+    border: 1px solid var(--rg-hint-border);
+    color: var(--rg-hint-text);
     font-size: 12px;
     line-height: 1.5;
   }
@@ -97,16 +365,16 @@
   .password-hint__title {
     margin: 0 0 2px;
     font-weight: 700;
-    color: #1e40af;
+    color: var(--rg-hint-title);
     font-size: 12px;
   }
   .password-hint__text {
     margin: 0;
-    color: #1e40af;
+    color: var(--rg-hint-text);
   }
   .password-hint__text strong { font-weight: 700; }
 
-  /* ── Optional live strength meter (advisory only) ─────── */
+  /* ---------- Strength meter (advisory only) ---------- */
   .pw-strength {
     margin-top: 8px;
     display: flex;
@@ -114,9 +382,9 @@
     gap: 8px;
     font-size: 11px;
     font-weight: 600;
-    color: #6b7280;
+    color: var(--rg-muted);
     opacity: 0;
-    transition: opacity 0.2s ease;
+    transition: opacity .2s ease;
   }
   .pw-strength.is-visible { opacity: 1; }
   .pw-strength__bars {
@@ -128,28 +396,161 @@
     width: 26px;
     height: 5px;
     border-radius: 999px;
-    background: #e5e7eb;
-    transition: background 0.2s ease;
+    background: var(--rg-bar-off);
+    transition: background .2s ease;
   }
-  .pw-strength[data-score="1"] .pw-strength__bar:nth-child(1) { background: #ef4444; }
+  .pw-strength[data-score="1"] .pw-strength__bar:nth-child(1) { background: var(--rg-bar-weak); }
   .pw-strength[data-score="2"] .pw-strength__bar:nth-child(1),
-  .pw-strength[data-score="2"] .pw-strength__bar:nth-child(2) { background: #f59e0b; }
+  .pw-strength[data-score="2"] .pw-strength__bar:nth-child(2) { background: var(--rg-bar-fair); }
   .pw-strength[data-score="3"] .pw-strength__bar:nth-child(1),
   .pw-strength[data-score="3"] .pw-strength__bar:nth-child(2),
-  .pw-strength[data-score="3"] .pw-strength__bar:nth-child(3) { background: #10b981; }
-  .pw-strength[data-score="1"] .pw-strength__label { color: #b91c1c; }
-  .pw-strength[data-score="2"] .pw-strength__label { color: #b45309; }
-  .pw-strength[data-score="3"] .pw-strength__label { color: #047857; }
+  .pw-strength[data-score="3"] .pw-strength__bar:nth-child(3) { background: var(--rg-bar-strong); }
+  .pw-strength[data-score="1"] .pw-strength__label { color: var(--rg-lbl-weak); }
+  .pw-strength[data-score="2"] .pw-strength__label { color: var(--rg-lbl-fair); }
+  .pw-strength[data-score="3"] .pw-strength__label { color: var(--rg-lbl-strong); }
   .pw-strength__label { white-space: nowrap; }
-  .pw-strength__note { color: #9ca3af; font-weight: 500; }
+  .pw-strength__note { color: var(--rg-faint); font-weight: 500; }
+
+  /* ---------- Referral section ---------- */
+  .rg-ref-wrap {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 2px dashed var(--rg-ref-divider);
+  }
+
+  .rg-ref-box {
+    background: var(--rg-ref-bg);
+    border: 1px solid var(--rg-ref-border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .rg-ref-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .rg-ref-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .rg-ref-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rg-ref-title {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--rg-ref-title);
+  }
+
+  .rg-ref-text {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--rg-ref-text);
+  }
+
+  .rg-ref-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: var(--rg-text);
+  }
+
+  .rg-ref-error {
+    margin: 8px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--rg-error);
+  }
+
+  .ref-status {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    display: none;
+  }
+  .ref-status.loading { background: var(--rg-st-load-bg); color: var(--rg-st-load-text); }
+  .ref-status.valid   { background: var(--rg-st-ok-bg); color: var(--rg-st-ok-text); border: 1px solid var(--rg-st-ok-border); }
+  .ref-status.invalid { background: var(--rg-st-bad-bg); color: var(--rg-st-bad-text); border: 1px solid var(--rg-st-bad-border); }
+
+  .ref-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--rg-spin-track);
+    border-top-color: #059669;
+    border-radius: 50%;
+    animation: ref-spin .7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes ref-spin { to { transform: rotate(360deg); } }
+
+  /* ---------- Submit & footer ---------- */
+  /* Stays fixed green in every theme */
+  .rg-submit {
+    width: 100%;
+    margin-top: 24px;
+    padding: 10px 0;
+    background: #059669;
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    font-weight: 600;
+    font-family: inherit;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .rg-submit:hover { background: #047857; }
+  .rg-submit:focus-visible {
+    outline: 2px solid var(--rg-focus);
+    outline-offset: 2px;
+  }
+
+  .rg-foot {
+    margin: 16px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--rg-text);
+  }
+
+  .rg-foot a {
+    color: var(--rg-accent);
+    font-weight: 500;
+    text-decoration: underline;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .password-toggle,
+    .pw-strength,
+    .pw-strength__bar,
+    .rg-submit { transition: none; }
+    .ref-spinner { animation-duration: 1.6s; }
+  }
 </style>
 
-<div class="bg-white rounded-2xl shadow p-6 max-w-md mx-auto">
-  <h1 class="text-2xl font-bold mb-1">Create your account</h1>
-  <p class="text-sm text-gray-600 mb-6">Yamfo College of Health students only.</p>
+<div class="rg">
+<div class="rg-card">
+  <h1 class="rg-title">Create your account</h1>
+  <p class="rg-sub">Yamfo College of Health students only.</p>
 
   {% if form.non_field_errors %}
-    <div class="bg-red-50 border border-red-300 text-red-800 rounded-lg px-4 py-3 mb-4 text-sm">
+    <div class="rg-alert">
       {{ form.non_field_errors|join:" " }}
     </div>
   {% endif %}
@@ -162,87 +563,87 @@
       {# ---- First + Last name ---- #}
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label for="{{ form.first_name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-            {{ form.first_name.label }}<span class="text-red-600">*</span>
+          <label for="{{ form.first_name.id_for_label }}" class="rg-label">
+            {{ form.first_name.label }}<span class="rg-req">*</span>
           </label>
           {{ form.first_name }}
-          {% if form.first_name.errors %}<p class="text-red-600 text-xs mt-1">{{ form.first_name.errors.0 }}</p>{% endif %}
+          {% if form.first_name.errors %}<p class="rg-field-error">{{ form.first_name.errors.0 }}</p>{% endif %}
         </div>
         <div>
-          <label for="{{ form.last_name.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-            {{ form.last_name.label }}<span class="text-red-600">*</span>
+          <label for="{{ form.last_name.id_for_label }}" class="rg-label">
+            {{ form.last_name.label }}<span class="rg-req">*</span>
           </label>
           {{ form.last_name }}
-          {% if form.last_name.errors %}<p class="text-red-600 text-xs mt-1">{{ form.last_name.errors.0 }}</p>{% endif %}
+          {% if form.last_name.errors %}<p class="rg-field-error">{{ form.last_name.errors.0 }}</p>{% endif %}
         </div>
       </div>
 
       {# ---- Username — clarified label, accepts any characters ---- #}
       <div>
-        <label for="{{ form.username.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+        <label for="{{ form.username.id_for_label }}" class="rg-label">
           Username
-          <span class="text-gray-500 font-normal text-xs">(you'll use this to log in)</span>
-          <span class="text-red-600">*</span>
+          <span class="rg-label-note">(you'll use this to log in)</span>
+          <span class="rg-req">*</span>
         </label>
         {{ form.username }}
-        {% if form.username.errors %}<p class="text-red-600 text-xs mt-1">{{ form.username.errors.0 }}</p>{% endif %}
+        {% if form.username.errors %}<p class="rg-field-error">{{ form.username.errors.0 }}</p>{% endif %}
         {% if form.username.help_text %}
-          <p class="text-gray-500 text-xs mt-1">{{ form.username.help_text }}</p>
+          <p class="rg-help">{{ form.username.help_text }}</p>
         {% endif %}
       </div>
 
       {# ---- Email ---- #}
       <div>
-        <label for="{{ form.email.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-          {{ form.email.label }}<span class="text-red-600">*</span>
+        <label for="{{ form.email.id_for_label }}" class="rg-label">
+          {{ form.email.label }}<span class="rg-req">*</span>
         </label>
         {{ form.email }}
-        {% if form.email.errors %}<p class="text-red-600 text-xs mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+        {% if form.email.errors %}<p class="rg-field-error">{{ form.email.errors.0 }}</p>{% endif %}
       </div>
 
       {# ---- Index Number ---- #}
       <div>
-        <label for="{{ form.index_number.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-          {{ form.index_number.label }}<span class="text-red-600">*</span>
+        <label for="{{ form.index_number.id_for_label }}" class="rg-label">
+          {{ form.index_number.label }}<span class="rg-req">*</span>
         </label>
         {{ form.index_number }}
-        {% if form.index_number.errors %}<p class="text-red-600 text-xs mt-1">{{ form.index_number.errors.0 }}</p>{% endif %}
+        {% if form.index_number.errors %}<p class="rg-field-error">{{ form.index_number.errors.0 }}</p>{% endif %}
       </div>
 
       {# ---- Department ---- #}
       <div>
-        <label for="{{ form.department.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+        <label for="{{ form.department.id_for_label }}" class="rg-label">
           {{ form.department.label }}
         </label>
         {{ form.department }}
-        {% if form.department.errors %}<p class="text-red-600 text-xs mt-1">{{ form.department.errors.0 }}</p>{% endif %}
+        {% if form.department.errors %}<p class="rg-field-error">{{ form.department.errors.0 }}</p>{% endif %}
       </div>
 
       {# ---- Level ---- #}
       <div>
-        <label for="{{ form.level.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-          {{ form.level.label }}<span class="text-red-600">*</span>
+        <label for="{{ form.level.id_for_label }}" class="rg-label">
+          {{ form.level.label }}<span class="rg-req">*</span>
         </label>
         {{ form.level }}
-        {% if form.level.errors %}<p class="text-red-600 text-xs mt-1">{{ form.level.errors.0 }}</p>{% endif %}
+        {% if form.level.errors %}<p class="rg-field-error">{{ form.level.errors.0 }}</p>{% endif %}
       </div>
 
       {# ---- Phone ---- #}
       <div>
-        <label for="{{ form.phone_number.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-          {{ form.phone_number.label }}<span class="text-red-600">*</span>
+        <label for="{{ form.phone_number.id_for_label }}" class="rg-label">
+          {{ form.phone_number.label }}<span class="rg-req">*</span>
         </label>
         {{ form.phone_number }}
-        {% if form.phone_number.errors %}<p class="text-red-600 text-xs mt-1">{{ form.phone_number.errors.0 }}</p>{% endif %}
-        {% if form.phone_number.help_text %}<p class="text-gray-500 text-xs mt-1">{{ form.phone_number.help_text }}</p>{% endif %}
+        {% if form.phone_number.errors %}<p class="rg-field-error">{{ form.phone_number.errors.0 }}</p>{% endif %}
+        {% if form.phone_number.help_text %}<p class="rg-help">{{ form.phone_number.help_text }}</p>{% endif %}
       </div>
 
       {# ---- Password 1 — with show/hide toggle + strength meter ---- #}
       <div>
-        <label for="{{ form.password1.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
+        <label for="{{ form.password1.id_for_label }}" class="rg-label">
           {{ form.password1.label }}
-          <span class="text-gray-500 font-normal text-xs">(recommended: strong)</span>
-          <span class="text-red-600">*</span>
+          <span class="rg-label-note">(recommended: strong)</span>
+          <span class="rg-req">*</span>
         </label>
         {{ form.password1 }}
 
@@ -256,16 +657,16 @@
           <span class="pw-strength__note">— suggestion only</span>
         </div>
 
-        {% if form.password1.errors %}<p class="text-red-600 text-xs mt-1">{{ form.password1.errors.0 }}</p>{% endif %}
+        {% if form.password1.errors %}<p class="rg-field-error">{{ form.password1.errors.0 }}</p>{% endif %}
       </div>
 
       {# ---- Password 2 — with show/hide toggle ---- #}
       <div>
-        <label for="{{ form.password2.id_for_label }}" class="block text-sm font-medium text-gray-700 mb-1">
-          {{ form.password2.label }}<span class="text-red-600">*</span>
+        <label for="{{ form.password2.id_for_label }}" class="rg-label">
+          {{ form.password2.label }}<span class="rg-req">*</span>
         </label>
         {{ form.password2 }}
-        {% if form.password2.errors %}<p class="text-red-600 text-xs mt-1">{{ form.password2.errors.0 }}</p>{% endif %}
+        {% if form.password2.errors %}<p class="rg-field-error">{{ form.password2.errors.0 }}</p>{% endif %}
       </div>
 
       {# ---- Strong-password recommendation (non-blocking) ---- #}
@@ -283,42 +684,43 @@
       </div>
 
       {# ---- Referral code — visually distinct section ---- #}
-      <div class="mt-6 pt-6 border-t-2 border-dashed border-gray-200">
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-          <div class="flex items-start gap-3 mb-3">
-            <div class="text-2xl flex-shrink-0">🎁</div>
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-bold text-emerald-900 mb-1">
+      <div class="rg-ref-wrap">
+        <div class="rg-ref-box">
+          <div class="rg-ref-top">
+            <div class="rg-ref-icon">🎁</div>
+            <div class="rg-ref-body">
+              <p class="rg-ref-title">
                 Got a referral code? Save GH₵5
               </p>
-              <p class="text-xs text-emerald-700 leading-relaxed">
+              <p class="rg-ref-text">
                 If an ambassador gave you a code, enter it below and get
                 <strong>GH₵5 off your first subscription</strong>.
                 No code? Just leave this blank — it's completely optional.
               </p>
             </div>
           </div>
-          <label for="{{ form.referral_code.id_for_label }}" class="block text-xs font-semibold text-gray-700 mb-1 uppercase tracking-wide">
+          <label for="{{ form.referral_code.id_for_label }}" class="rg-ref-label">
             Referral code (optional)
           </label>
           {{ form.referral_code }}
           <div id="referral-status" class="ref-status"></div>
           {% if form.referral_code.errors %}
-            <p class="text-red-600 text-xs mt-2 font-semibold">⚠ {{ form.referral_code.errors.0 }}</p>
+            <p class="rg-ref-error">⚠ {{ form.referral_code.errors.0 }}</p>
           {% endif %}
         </div>
       </div>
 
     </div>
 
-    <button type="submit" class="w-full mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5">
+    <button type="submit" class="rg-submit">
       Register
     </button>
   </form>
 
-  <p class="text-sm text-center mt-4">
-    Already registered? <a href="{% url 'login' %}" class="text-emerald-700 font-medium underline">Log in</a>
+  <p class="rg-foot">
+    Already registered? <a href="{% url 'login' %}">Log in</a>
   </p>
+</div>
 </div>
 
 <script>
@@ -407,6 +809,13 @@
     });
   }
 
+  // Input state is a class (not inline colours) so it follows the theme.
+  function setInputState(state) {
+    input.classList.remove('rg-input-valid', 'rg-input-invalid');
+    if (state === 'valid') input.classList.add('rg-input-valid');
+    if (state === 'invalid') input.classList.add('rg-input-invalid');
+  }
+
   function showStatus(type, html) {
     statusDiv.className = 'ref-status ' + type;
     statusDiv.innerHTML = html;
@@ -422,7 +831,7 @@
     if (code === lastChecked) return;
     lastChecked = code;
 
-    if (!code) { hideStatus(); return; }
+    if (!code) { hideStatus(); setInputState(null); return; }
 
     showStatus('loading', '<span class="ref-spinner"></span>Checking code…');
 
@@ -433,13 +842,11 @@
           showStatus('valid',
             '✓ Referral code recognised — referred by <strong>' +
             escapeHtml(data.display_name) + '</strong>. You\'ll get GH₵5 off your first subscription.');
-          input.style.borderColor = '#059669';
-          input.style.background = '#ecfdf5';
+          setInputState('valid');
         } else {
           showStatus('invalid',
             '⚠ This code was not found. Leave blank if you don\'t have one.');
-          input.style.borderColor = '#dc2626';
-          input.style.background = '#fef2f2';
+          setInputState('invalid');
         }
       })
       .catch(function () {
@@ -452,8 +859,7 @@
     var code = input.value.trim().toUpperCase();
 
     if (!code) {
-      input.style.borderColor = '';
-      input.style.background = '';
+      setInputState(null);
       hideStatus();
       lastChecked = '';
       return;

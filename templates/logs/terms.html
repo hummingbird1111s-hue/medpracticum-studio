@@ -1,193 +1,227 @@
-
 {% extends 'base.html' %}
 {% block title %}Terms, Conditions &amp; Privacy Policy · MedPracticum Studio{% endblock %}
 
 {% block content %}
 
 <style>
+  /* ============================================================
+     Terms, Conditions & Privacy Policy — scoped to .mp-terms.
+     Every colour comes from the --t-* tokens below, built from the shared
+     --mp-* tokens in base.html, so the page follows Light / Dark / Auto
+     (clock), High contrast, font family, size and boldness from Settings.
+     The page no longer relies on Tailwind colour utilities (which cannot
+     change with the theme); layout is plain CSS.
+     ============================================================ */
   .mp-terms {
-    --mp-green: #047857;
-    --mp-dark: #064e3b;
-    --mp-light: #ecfdf5;
-    color: #334155;
+    --t-surface: var(--mp-surface, #ffffff);
+    --t-soft:    #f8fafc;
+    --t-line:    #e5e7eb;
+    --t-line-2:  #f1f5f9;
+    --t-ink:     var(--mp-ink, #111827);
+    --t-text:    var(--mp-text, #475569);
+    --t-muted:   var(--mp-muted, #64748b);
+    --t-faint:   #94a3b8;
+    --t-brand:   var(--mp-primary-700, #047857);
+    --t-brand-2: #059669;
+    --t-tint:    var(--mp-primary-50, #ecfdf5);
+    --t-tint-2:  var(--mp-primary-100, #d1fae5);
+    --t-tint-3:  var(--mp-primary-200, #a7f3d0);
+    --t-shadow:  0 4px 15px rgba(15, 23, 42, .035);
+    --t-shadow-h: 0 10px 25px rgba(15, 23, 42, .065);
+
+    --t-warn-bg: #fffbeb;  --t-warn-line: #fde68a;  --t-warn-ink: #78350f;  --t-warn-text: #92400e;  --t-warn-icon: #d97706;
+    --t-red:     #b91c1c;
+    --t-ok-bg:   #ecfdf5;  --t-ok-line:   #d1fae5;  --t-ok-ink:   #064e3b;  --t-ok-text:   #065f46;
+    --t-copy-bg: linear-gradient(135deg, #f8fafc, #ecfdf5);  --t-copy-line: #d1fae5;
+
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 4px 48px;
+    color: var(--t-text);
   }
 
-  .mp-terms .terms-hero {
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .mp-terms {
+    --t-soft:    #0e1a2b;
+    --t-line:    #1e293b;
+    --t-line-2:  #17233a;
+    --t-faint:   #64748b;
+    --t-brand:   #6ee7b7;
+    --t-shadow:  0 4px 15px rgba(0, 0, 0, .35);
+    --t-shadow-h: 0 10px 25px rgba(0, 0, 0, .5);
+
+    --t-warn-bg: #2a1e08;  --t-warn-line: #5c3d0f;  --t-warn-ink: #fde68a;  --t-warn-text: #fcd34d;  --t-warn-icon: #fbbf24;
+    --t-red:     #fca5a5;
+    --t-ok-bg:   #06281d;  --t-ok-line:   #064e3b;  --t-ok-ink:   #a7f3d0;  --t-ok-text:   #6ee7b7;
+    --t-copy-bg: linear-gradient(135deg, #0e1a2b, #06281d);  --t-copy-line: #064e3b;
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .mp-terms {
+    --t-line: var(--mp-line);
+    --t-line-2: var(--mp-line);
+    --t-muted: var(--mp-muted);
+    --t-faint: var(--mp-muted);
+  }
+  :root[data-high-contrast] .mp-terms .terms-card { border-width: 2px; }
+
+  .mp-terms * { box-sizing: border-box; }
+  .mp-terms a { text-decoration: none; }
+  .mp-terms :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+  .mp-terms h1, .mp-terms h2, .mp-terms h3, .mp-terms p { margin: 0; }
+  .mp-terms strong { color: var(--t-ink); }
+  .mp-terms svg { flex-shrink: 0; }
+
+  /* ---------- Hero (stays green in both themes) ---------- */
+  .terms-hero {
     background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%);
-    position: relative;
-    overflow: hidden;
+    position: relative; overflow: hidden; border-radius: 24px;
+    margin: 16px 0 28px; padding: 44px 40px; box-shadow: 0 20px 40px rgba(4, 120, 87, .22);
   }
+  :root[data-theme="dark"] .terms-hero { background: linear-gradient(135deg, #022c22 0%, #064e3b 55%, #047857 100%); box-shadow: 0 20px 40px rgba(0, 0, 0, .5); }
+  .terms-hero::before { content: ""; position: absolute; width: 300px; height: 300px; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; right: -90px; top: -150px; }
+  .terms-hero::after { content: ""; position: absolute; width: 220px; height: 220px; border: 1px solid rgba(255,255,255,.10); border-radius: 50%; right: 80px; bottom: -150px; }
+  .terms-hero-inner { position: relative; z-index: 1; max-width: 760px; }
+  .terms-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 12px; font-weight: 700; margin-bottom: 20px; }
+  .terms-hero h1 { font-size: clamp(28px, 4vw, 38px); font-weight: 800; color: #fff; line-height: 1.2; margin-bottom: 16px; }
+  .terms-hero p { color: #d1fae5; font-size: 15px; line-height: 1.7; max-width: 640px; }
+  .terms-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; }
+  .terms-chip { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15); border-radius: 12px; padding: 10px 16px; color: #fff; font-size: 12px; font-weight: 600; }
 
-  .mp-terms .terms-hero::before {
-    content: "";
-    position: absolute;
-    width: 300px;
-    height: 300px;
-    border: 1px solid rgba(255,255,255,.12);
-    border-radius: 50%;
-    right: -90px;
-    top: -150px;
-  }
+  /* ---------- Cards ---------- */
+  .terms-card { background: var(--t-surface); border: 1px solid var(--t-line); border-radius: 18px; box-shadow: var(--t-shadow); transition: box-shadow .2s ease; }
+  .terms-card:hover { box-shadow: var(--t-shadow-h); }
+  .terms-pad { padding: 32px; }
 
-  .mp-terms .terms-hero::after {
-    content: "";
-    position: absolute;
-    width: 220px;
-    height: 220px;
-    border: 1px solid rgba(255,255,255,.10);
-    border-radius: 50%;
-    right: 80px;
-    bottom: -150px;
-  }
+  .terms-notice { padding: 24px; margin-bottom: 28px; border-left: 4px solid #10b981; }
+  .terms-notice-row { display: flex; align-items: flex-start; gap: 16px; }
+  .terms-notice h2 { font-size: 18px; font-weight: 800; color: var(--t-ink); }
+  .terms-notice-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .terms-tag { background: var(--t-tint-2); color: var(--t-brand); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; padding: 4px 10px; border-radius: 999px; }
+  .terms-notice p { font-size: 14px; line-height: 1.85; color: var(--t-text); }
+  .terms-notice p strong.brand { color: var(--t-brand); }
 
-  .mp-terms .terms-card {
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 18px;
-    box-shadow: 0 4px 15px rgba(15, 23, 42, .035);
-    transition: box-shadow .2s ease, transform .2s ease;
-  }
+  .section-icon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 12px; background: var(--t-tint); color: var(--t-brand); }
+  .section-icon--lg { width: 48px; height: 48px; }
+  .section-icon--copy { background: var(--t-tint-2); }
+  .section-number { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 9px; background: var(--t-tint-2); color: var(--t-brand); font-size: 13px; font-weight: 800; }
 
-  .mp-terms .terms-card:hover {
-    box-shadow: 0 10px 25px rgba(15, 23, 42, .065);
-  }
+  /* ---------- Layout ---------- */
+  .terms-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (min-width: 1024px) { .terms-layout { grid-template-columns: 3fr 9fr; } }
+  .terms-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .terms-aside-card { padding: 20px; }
+  @media (min-width: 1024px) { .terms-aside-card { position: sticky; top: 16px; } }
+  .terms-eyebrow { font-size: 10px; font-weight: 800; color: var(--t-brand-2); text-transform: uppercase; letter-spacing: .15em; margin-bottom: 4px; }
+  :root[data-theme="dark"] .mp-terms .terms-eyebrow { color: #34d399; }
+  .terms-aside-card h2 { font-size: 18px; font-weight: 800; color: var(--t-ink); margin-bottom: 16px; }
 
-  .mp-terms .section-icon {
-    width: 42px;
-    height: 42px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 12px;
-    background: #ecfdf5;
-    color: #047857;
-  }
+  .terms-nav { display: flex; flex-direction: column; gap: 4px; }
+  .terms-nav a { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: 10px; color: var(--t-muted); font-size: 13px; font-weight: 600; transition: .2s ease; }
+  .terms-nav a:hover { background: var(--t-tint); color: var(--t-brand); }
+  .terms-nav a span { color: var(--t-brand-2); font-weight: 800; font-size: 11px; min-width: 18px; }
+  :root[data-theme="dark"] .mp-terms .terms-nav a span { color: #34d399; }
+  .terms-nav-divider { border-top: 1px solid var(--t-line-2); margin: 10px 0; }
+  .terms-help { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--t-line-2); }
+  .terms-help p { font-size: 12px; color: var(--t-muted); line-height: 1.6; }
+  .terms-help a { display: inline-flex; align-items: center; gap: 8px; color: var(--t-brand); font-size: 12px; font-weight: 700; margin-top: 12px; }
+  .terms-help a:hover { text-decoration: underline; }
 
-  .mp-terms .section-number {
-    width: 30px;
-    height: 30px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    border-radius: 9px;
-    background: #d1fae5;
-    color: #065f46;
-    font-size: 13px;
-    font-weight: 800;
-  }
+  .terms-section { scroll-margin-top: 20px; }
 
-  .mp-terms .terms-section {
-    scroll-margin-top: 100px;
-  }
+  .part-heading { border-left: 4px solid #059669; padding-left: 17px; }
+  .part-heading .part-label { font-size: 12px; font-weight: 800; color: var(--t-brand-2); text-transform: uppercase; letter-spacing: .15em; margin-bottom: 4px; }
+  .part-heading h2 { font-size: 24px; font-weight: 800; color: var(--t-ink); }
+  .part-heading p.part-sub { font-size: 14px; color: var(--t-muted); margin-top: 8px; }
 
-  .mp-terms .terms-list {
-    list-style: none;
-    padding: 0;
-    margin: 14px 0 0;
-    display: grid;
-    gap: 11px;
-  }
+  .terms-sec-head { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  .terms-sec-head h3 { font-size: 18px; font-weight: 800; color: var(--t-ink); }
+  .terms-sec-head p { font-size: 12px; color: var(--t-faint); margin-top: 4px; }
 
-  .mp-terms .terms-list li {
-    position: relative;
-    padding-left: 27px;
-    font-size: 14px;
-    line-height: 1.8;
-    color: #475569;
-  }
+  .terms-text { font-size: 14px; color: var(--t-text); line-height: 1.85; }
+  .terms-text + .terms-text { margin-top: 12px; }
 
-  .mp-terms .terms-list li::before {
-    content: "";
-    position: absolute;
-    left: 3px;
-    top: 9px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 0 4px #ecfdf5;
-  }
+  .terms-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 11px; }
+  .terms-list li { position: relative; padding-left: 27px; font-size: 14px; line-height: 1.8; color: var(--t-text); }
+  .terms-list li::before { content: ""; position: absolute; left: 3px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 4px var(--t-tint); }
+  .terms-list li strong.red { color: var(--t-red); }
 
-  .mp-terms .terms-nav a {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    color: #64748b;
-    font-size: 13px;
-    font-weight: 600;
-    transition: .2s ease;
-  }
+  /* Callouts */
+  .terms-callout { margin-top: 20px; border-radius: 12px; padding: 16px; display: flex; align-items: flex-start; gap: 12px; border: 1px solid transparent; }
+  .terms-callout--warn { background: var(--t-warn-bg); border-color: var(--t-warn-line); }
+  .terms-callout--warn svg { color: var(--t-warn-icon); margin-top: 2px; }
+  .terms-callout--warn .callout-title { font-size: 14px; font-weight: 800; color: var(--t-warn-ink); }
+  .terms-callout--warn .callout-text { font-size: 12px; line-height: 1.7; color: var(--t-warn-text); margin-top: 4px; }
+  .terms-callout--ok { background: var(--t-ok-bg); border-color: var(--t-ok-line); }
+  .terms-callout--ok svg { color: var(--t-brand); margin-top: 2px; }
+  .terms-callout--ok .callout-title { font-size: 14px; font-weight: 800; color: var(--t-ok-ink); }
+  .terms-callout--ok .callout-text { font-size: 14px; line-height: 1.8; color: var(--t-ok-text); margin-top: 4px; }
+  .terms-callout--ok .callout-text strong { color: var(--t-ok-ink); }
 
-  .mp-terms .terms-nav a:hover {
-    background: #ecfdf5;
-    color: #047857;
-  }
+  /* Copyright panel */
+  .copyright-panel { background: var(--t-copy-bg); border: 1px solid var(--t-copy-line); border-radius: 18px; padding: 20px; margin-top: 20px; }
+  .copyright-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .copyright-head .copy-title { font-size: 14px; font-weight: 800; color: var(--t-ink); line-height: 1.6; }
+  .copyright-head .copy-tag { font-size: 10px; color: var(--t-brand); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+  .copyright-body { display: grid; gap: 12px; font-size: 14px; color: var(--t-text); line-height: 1.85; }
 
-  .mp-terms .terms-nav a span {
-    color: #059669;
-    font-weight: 800;
-    font-size: 11px;
-  }
-
-  .mp-terms .copyright-panel {
-    background: linear-gradient(135deg, #f8fafc, #ecfdf5);
-    border: 1px solid #d1fae5;
-  }
-
-  .mp-terms .part-heading {
-    border-left: 4px solid #059669;
-    padding-left: 17px;
-  }
+  /* Support footer */
+  .terms-support { overflow: hidden; }
+  .terms-support-top { background: linear-gradient(90deg, #065f46, #059669); padding: 32px; text-align: center; }
+  :root[data-theme="dark"] .terms-support-top { background: linear-gradient(90deg, #064e3b, #047857); }
+  .terms-support-icon { width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+  .terms-support-top h2 { font-size: 24px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+  .terms-support-top p { font-size: 14px; color: #d1fae5; line-height: 1.8; max-width: 560px; margin: 0 auto; }
+  .terms-support-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 24px; background: #fff; color: #065f46; font-weight: 800; font-size: 14px; border-radius: 12px; padding: 12px 24px; transition: background .2s, transform .15s; box-shadow: 0 8px 20px rgba(0, 0, 0, .15); }
+  .terms-support-btn:hover { background: #ecfdf5; transform: translateY(-1px); }
+  .terms-support-bottom { padding: 16px 20px; background: var(--t-surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .terms-support-bottom .l { font-size: 12px; font-weight: 600; color: var(--t-muted); }
+  .terms-support-bottom .r { font-size: 11px; color: var(--t-faint); }
 
   @media (max-width: 640px) {
-    .mp-terms .terms-hero {
-      border-radius: 18px;
-    }
-
-    .mp-terms .terms-card {
-      border-radius: 15px;
-    }
+    .terms-hero { border-radius: 18px; padding: 30px 20px; }
+    .terms-card { border-radius: 15px; }
+    .terms-pad { padding: 22px 18px; }
+    .terms-support-top { padding: 26px 18px; }
+    .terms-support-bottom { justify-content: center; text-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mp-terms *, .mp-terms *::before { transition: none !important; }
   }
 </style>
 
-<div class="mp-terms max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pb-12">
+<div class="mp-terms">
 
   <!-- HERO HEADER -->
-  <div class="terms-hero rounded-3xl shadow-xl mt-4 mb-7 px-6 py-10 md:px-10 md:py-12">
-    <div class="relative z-10 max-w-3xl">
+  <div class="terms-hero">
+    <div class="terms-hero-inner">
 
-      <div class="inline-flex items-center gap-2 bg-white/15 border border-white/20 text-white rounded-full px-4 py-2 text-xs font-bold mb-5">
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="terms-badge">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           <path d="m9 12 2 2 4-4"/>
         </svg>
         PLATFORM POLICIES &amp; LEGAL INFORMATION
       </div>
 
-      <h1 class="text-3xl md:text-4xl font-extrabold text-white leading-tight mb-4">
-        Terms, Conditions <br class="hidden sm:block">&amp; Privacy Policy
-      </h1>
+      <h1>Terms, Conditions <br class="hidden sm:block">&amp; Privacy Policy</h1>
 
-      <p class="text-emerald-50 text-sm md:text-base leading-relaxed max-w-2xl">
+      <p>
         Your trust, privacy and responsible use of MedPracticum Studio matter to us.
         Please review the policies governing your use of this platform.
       </p>
 
-      <div class="flex flex-wrap items-center gap-3 mt-7">
-        <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-semibold">
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="terms-hero-meta">
+        <div class="terms-chip">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="2"/>
             <path d="M16 2v4M8 2v4M3 10h18"/>
           </svg>
           Last Updated: November 2026
         </div>
 
-        <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-xl px-4 py-2.5 text-white text-xs font-semibold">
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <div class="terms-chip">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
           Privacy &amp; Security
@@ -198,30 +232,28 @@
   </div>
 
   <!-- OFFICIAL NOTICE -->
-  <div class="terms-card p-5 md:p-6 mb-7 border-l-4 border-l-emerald-500">
-    <div class="flex items-start gap-4">
+  <div class="terms-card terms-notice">
+    <div class="terms-notice-row">
 
-      <div class="section-icon !w-12 !h-12 rounded-xl">
-        <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <div class="section-icon section-icon--lg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           <path d="m9 12 2 2 4-4"/>
         </svg>
       </div>
 
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2 mb-2">
-          <h2 class="text-lg font-extrabold text-gray-900">Official Platform Notice</h2>
-          <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full">
-            Important
-          </span>
+      <div style="min-width: 0;">
+        <div class="terms-notice-top">
+          <h2>Official Platform Notice</h2>
+          <span class="terms-tag">Important</span>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
-          Welcome to <strong class="text-gray-900">MedPracticum Studio</strong>,
+        <p>
+          Welcome to <strong>MedPracticum Studio</strong>,
           the official digital platform for practicum management used by the
           College of Health, Yamfo (COHY). This platform is designed, developed,
           and exclusively owned by
-          <strong class="text-emerald-800">Hummingbird Digital Solutions &amp; Syntra Digital Solutions</strong>.
+          <strong class="brand">Hummingbird Digital Solutions &amp; Syntra Digital Solutions</strong>.
           You are dealing with a secure, official, and copyrighted system.
         </p>
       </div>
@@ -230,23 +262,17 @@
   </div>
 
   <!-- QUICK NAVIGATION AND CONTENT -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+  <div class="terms-layout">
 
     <!-- SIDE NAVIGATION -->
-    <aside class="lg:col-span-3">
-      <div class="terms-card p-5 lg:sticky lg:top-24">
+    <aside>
+      <div class="terms-card terms-aside-card">
 
-        <div class="mb-4">
-          <p class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-widest mb-1">
-            Navigation
-          </p>
-          <h2 class="text-lg font-extrabold text-gray-900">On this page</h2>
-        </div>
+        <p class="terms-eyebrow">Navigation</p>
+        <h2>On this page</h2>
 
-        <nav class="terms-nav space-y-1">
-          <a href="#terms-and-conditions">
-            <span>A</span> Terms &amp; Conditions
-          </a>
+        <nav class="terms-nav" aria-label="Policy sections">
+          <a href="#terms-and-conditions"><span>A</span> Terms &amp; Conditions</a>
           <a href="#section-1"><span>01</span> Use of Service</a>
           <a href="#section-2"><span>02</span> AI Drafting</a>
           <a href="#section-3"><span>03</span> Data Security</a>
@@ -254,11 +280,9 @@
           <a href="#section-5"><span>05</span> Acceptable Use</a>
           <a href="#section-6"><span>06</span> Changes to Terms</a>
 
-          <div class="border-t border-gray-100 my-3"></div>
+          <div class="terms-nav-divider"></div>
 
-          <a href="#privacy-policy">
-            <span>B</span> Privacy Policy
-          </a>
+          <a href="#privacy-policy"><span>B</span> Privacy Policy</a>
           <a href="#section-7"><span>07</span> Information Collected</a>
           <a href="#section-8"><span>08</span> Data Usage</a>
           <a href="#section-9"><span>09</span> Data Rights</a>
@@ -266,13 +290,11 @@
           <a href="#section-11"><span>11</span> Privacy Contact</a>
         </nav>
 
-        <div class="mt-5 pt-4 border-t border-gray-100">
-          <p class="text-xs text-gray-500 leading-relaxed">
-            Need assistance with any of these policies?
-          </p>
-          <a href="{% url 'contact' %}" class="inline-flex items-center gap-2 text-emerald-700 text-xs font-bold mt-3 hover:text-emerald-900">
+        <div class="terms-help">
+          <p>Need assistance with any of these policies?</p>
+          <a href="{% url 'contact' %}">
             Contact Platform Support
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M7 17 17 7M7 7h10v10"/>
             </svg>
           </a>
@@ -282,34 +304,28 @@
     </aside>
 
     <!-- MAIN POLICY CONTENT -->
-    <main class="lg:col-span-9 space-y-6">
+    <main class="terms-main">
 
       <!-- PART A -->
-      <div id="terms-and-conditions" class="terms-section terms-card p-6 md:p-8">
+      <div id="terms-and-conditions" class="terms-section terms-card terms-pad">
         <div class="part-heading">
-          <p class="text-xs font-extrabold text-emerald-600 uppercase tracking-widest mb-1">
-            PART A
-          </p>
-          <h2 class="text-2xl font-extrabold text-gray-900">
-            Terms &amp; Conditions
-          </h2>
-          <p class="text-sm text-gray-500 mt-2">
-            The rules and responsibilities governing your use of the platform.
-          </p>
+          <p class="part-label">PART A</p>
+          <h2>Terms &amp; Conditions</h2>
+          <p class="part-sub">The rules and responsibilities governing your use of the platform.</p>
         </div>
       </div>
 
       <!-- SECTION 1 -->
-      <section id="section-1" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-1" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">01</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Use of Service</h3>
-            <p class="text-xs text-gray-400 mt-1">Platform access and responsibilities</p>
+            <h3>Use of Service</h3>
+            <p>Platform access and responsibilities</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
+        <p class="terms-text">
           MedPracticum Studio is provided to help you document your clinical attachment,
           synthesize your daily activities, and generate academic reports.
         </p>
@@ -322,104 +338,96 @@
       </section>
 
       <!-- SECTION 2 -->
-      <section id="section-2" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-2" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">02</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">AI Drafting &amp; Capabilities</h3>
-            <p class="text-xs text-gray-400 mt-1">Artificial intelligence and generated content</p>
+            <h3>AI Drafting &amp; Capabilities</h3>
+            <p>Artificial intelligence and generated content</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
+        <p class="terms-text">
           The system utilizes advanced Artificial Intelligence to synthesize your raw
           daily logs into professional academic prose and presentation slides.
         </p>
 
         <ul class="terms-list">
-          <li><strong class="text-gray-800">AI is an assistant, not the author:</strong> The generated text is a draft based on your inputs. You are responsible for reviewing, editing, and approving the final report.</li>
-          <li><strong class="text-gray-800">Data Processing:</strong> Your logs are securely sent to our AI provider solely to generate your report. We do not use your personal data to train public AI models.</li>
-          <li><strong class="text-gray-800">System Limits:</strong> To ensure fair usage for all students, there are daily rate limits on AI generation. If the AI is unavailable, the system will safely fall back to template-based generation.</li>
+          <li><strong>AI is an assistant, not the author:</strong> The generated text is a draft based on your inputs. You are responsible for reviewing, editing, and approving the final report.</li>
+          <li><strong>Data Processing:</strong> Your logs are securely sent to our AI provider solely to generate your report. We do not use your personal data to train public AI models.</li>
+          <li><strong>System Limits:</strong> To ensure fair usage for all students, there are daily rate limits on AI generation. If the AI is unavailable, the system will safely fall back to template-based generation.</li>
         </ul>
       </section>
 
       <!-- SECTION 3 -->
-      <section id="section-3" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-3" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">03</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Data Privacy &amp; Security</h3>
-            <p class="text-xs text-gray-400 mt-1">Confidentiality of academic and clinical information</p>
+            <h3>Data Privacy &amp; Security</h3>
+            <p>Confidentiality of academic and clinical information</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
-          We take the confidentiality of your academic and clinical data seriously.
-        </p>
+        <p class="terms-text">We take the confidentiality of your academic and clinical data seriously.</p>
 
         <ul class="terms-list">
           <li>Your reports and daily logs are stored securely and are only accessible to you and authorized COHY faculty members.</li>
-          <li><strong class="text-red-700">No Patient Data:</strong> You must <strong>never</strong> enter real patient names, ID numbers, or sensitive medical records into your daily logs. Always anonymize your data.</li>
+          <li><strong class="red">No Patient Data:</strong> You must <strong>never</strong> enter real patient names, ID numbers, or sensitive medical records into your daily logs. Always anonymize your data.</li>
           <li>Generated reports include a secure QR verification code to ensure academic integrity.</li>
         </ul>
 
-        <div class="mt-5 bg-amber-50 border border-amber-200 rounded-xl p-4">
-          <div class="flex items-start gap-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="text-amber-600 flex-shrink-0 mt-0.5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-              <path d="M12 9v4m0 4h.01"/>
-            </svg>
-            <div>
-              <p class="text-sm font-extrabold text-amber-900">Clinical Information Reminder</p>
-              <p class="text-xs text-amber-800 leading-6 mt-1">
-                Never enter identifiable patient information into the platform.
-                Use anonymized descriptions when documenting practicum activities.
-              </p>
-            </div>
+        <div class="terms-callout terms-callout--warn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <path d="M12 9v4m0 4h.01"/>
+          </svg>
+          <div>
+            <p class="callout-title">Clinical Information Reminder</p>
+            <p class="callout-text">
+              Never enter identifiable patient information into the platform.
+              Use anonymized descriptions when documenting practicum activities.
+            </p>
           </div>
         </div>
       </section>
 
       <!-- SECTION 4 -->
-      <section id="section-4" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-4" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">04</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Intellectual Property &amp; Copyright</h3>
-            <p class="text-xs text-gray-400 mt-1">Ownership and protection of platform materials</p>
+            <h3>Intellectual Property &amp; Copyright</h3>
+            <p>Ownership and protection of platform materials</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
-          <strong class="text-gray-900">Your Data:</strong> You retain the intellectual
+        <p class="terms-text">
+          <strong>Your Data:</strong> You retain the intellectual
           property rights to the raw data, daily logs, and final generated reports you
           submit. These are considered your academic property.
         </p>
 
-        <div class="copyright-panel rounded-2xl p-5 mt-5">
-          <div class="flex items-start gap-3 mb-4">
-            <div class="section-icon !bg-emerald-100">
-              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <div class="copyright-panel">
+          <div class="copyright-head">
+            <div class="section-icon section-icon--copy">
+              <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/>
                 <path d="M14.83 14.83a4 4 0 1 1 0-5.66"/>
               </svg>
             </div>
             <div>
-              <p class="text-sm font-extrabold text-gray-900 leading-6">
-                Copyright © 2026 Hummingbird Digital Solutions &amp; Syntra Digital Solutions. All Rights Reserved.
-              </p>
-              <span class="text-[10px] text-emerald-700 font-extrabold uppercase tracking-wider">
-                Proprietary Software
-              </span>
+              <p class="copy-title">Copyright © 2026 Hummingbird Digital Solutions &amp; Syntra Digital Solutions. All Rights Reserved.</p>
+              <span class="copy-tag">Proprietary Software</span>
             </div>
           </div>
 
-          <div class="space-y-3 text-sm text-gray-600 leading-7">
+          <div class="copyright-body">
             <p>
               MedPracticum Studio is a proprietary software product. The underlying
               source code, UI/UX design, layout, 16 presentation templates, graphics,
               AI prompting systems, and overall architecture are the
-              <strong class="text-gray-900">exclusive intellectual property</strong>
+              <strong>exclusive intellectual property</strong>
               of Hummingbird Digital Solutions &amp; Syntra Digital Solutions.
             </p>
 
@@ -434,16 +442,16 @@
       </section>
 
       <!-- SECTION 5 -->
-      <section id="section-5" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-5" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">05</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Acceptable Use</h3>
-            <p class="text-xs text-gray-400 mt-1">Responsible platform usage</p>
+            <h3>Acceptable Use</h3>
+            <p>Responsible platform usage</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600">You agree not to:</p>
+        <p class="terms-text">You agree not to:</p>
 
         <ul class="terms-list">
           <li>Attempt to reverse-engineer, scrape, or bypass the AI limits of the platform.</li>
@@ -453,16 +461,16 @@
       </section>
 
       <!-- SECTION 6 -->
-      <section id="section-6" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-6" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">06</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Changes to These Terms</h3>
-            <p class="text-xs text-gray-400 mt-1">Policy updates and revisions</p>
+            <h3>Changes to These Terms</h3>
+            <p>Policy updates and revisions</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
+        <p class="terms-text">
           We may update these Terms from time to time to reflect changes in our
           technology or COHY policies. Continued use of the platform after
           changes are posted constitutes your acceptance of the new Terms.
@@ -470,54 +478,46 @@
       </section>
 
       <!-- PART B -->
-      <div id="privacy-policy" class="terms-section terms-card p-6 md:p-8">
+      <div id="privacy-policy" class="terms-section terms-card terms-pad">
         <div class="part-heading">
-          <p class="text-xs font-extrabold text-emerald-600 uppercase tracking-widest mb-1">
-            PART B
-          </p>
-          <h2 class="text-2xl font-extrabold text-gray-900">Privacy Policy</h2>
-          <p class="text-sm text-gray-500 mt-2">
-            How we collect, use, store, and protect your data.
-          </p>
+          <p class="part-label">PART B</p>
+          <h2>Privacy Policy</h2>
+          <p class="part-sub">How we collect, use, store, and protect your data.</p>
         </div>
       </div>
 
       <!-- SECTION 7 -->
-      <section id="section-7" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-7" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">07</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Information We Collect</h3>
-            <p class="text-xs text-gray-400 mt-1">Types of information handled by the platform</p>
+            <h3>Information We Collect</h3>
+            <p>Types of information handled by the platform</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
-          To run the platform, we collect:
-        </p>
+        <p class="terms-text">To run the platform, we collect:</p>
 
         <ul class="terms-list">
-          <li><strong class="text-gray-800">Account details:</strong> Your name, username, email, student ID, and department as provided during registration.</li>
-          <li><strong class="text-gray-800">Practicum data:</strong> Facility details, daily logs, units, skills, challenges, and workshop records you enter.</li>
-          <li><strong class="text-gray-800">AI conversation data:</strong> Messages, attached files, and images you send to the AI Assistant.</li>
-          <li><strong class="text-gray-800">Technical data:</strong> Browser type, device information, IP address, and timestamps used for security and debugging.</li>
-          <li><strong class="text-gray-800">Session &amp; cookies:</strong> A session cookie to keep you logged in, and a CSRF token to protect against cross-site attacks.</li>
+          <li><strong>Account details:</strong> Your name, username, email, student ID, and department as provided during registration.</li>
+          <li><strong>Practicum data:</strong> Facility details, daily logs, units, skills, challenges, and workshop records you enter.</li>
+          <li><strong>AI conversation data:</strong> Messages, attached files, and images you send to the AI Assistant.</li>
+          <li><strong>Technical data:</strong> Browser type, device information, IP address, and timestamps used for security and debugging.</li>
+          <li><strong>Session &amp; cookies:</strong> A session cookie to keep you logged in, and a CSRF token to protect against cross-site attacks.</li>
         </ul>
       </section>
 
       <!-- SECTION 8 -->
-      <section id="section-8" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-8" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">08</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">How We Use &amp; Share Your Data</h3>
-            <p class="text-xs text-gray-400 mt-1">Purpose of data processing and sharing</p>
+            <h3>How We Use &amp; Share Your Data</h3>
+            <p>Purpose of data processing and sharing</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
-          We use your data only for the following purposes:
-        </p>
+        <p class="terms-text">We use your data only for the following purposes:</p>
 
         <ul class="terms-list">
           <li>To authenticate you and secure your account.</li>
@@ -526,56 +526,54 @@
           <li>To detect abuse, rate-limit AI usage, and prevent fraud.</li>
         </ul>
 
-        <div class="mt-5 bg-emerald-50 border border-emerald-100 rounded-xl p-4">
-          <div class="flex items-start gap-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="text-emerald-700 flex-shrink-0 mt-0.5" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 6 9 17l-5-5"/>
-              <circle cx="12" cy="12" r="10"/>
-            </svg>
-            <div>
-              <p class="text-sm font-extrabold text-emerald-900">Our Data-Sharing Commitment</p>
-              <p class="text-sm text-emerald-800 leading-7 mt-1">
-                <strong>We do not sell your data.</strong> Your logs and conversations
-                are never used to train public AI models. We share data only with our
-                AI provider (for the sole purpose of generating your response) and
-                with authorized COHY faculty as required for your practicum.
-              </p>
-            </div>
+        <div class="terms-callout terms-callout--ok">
+          <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5"/>
+            <circle cx="12" cy="12" r="10"/>
+          </svg>
+          <div>
+            <p class="callout-title">Our Data-Sharing Commitment</p>
+            <p class="callout-text">
+              <strong>We do not sell your data.</strong> Your logs and conversations
+              are never used to train public AI models. We share data only with our
+              AI provider (for the sole purpose of generating your response) and
+              with authorized COHY faculty as required for your practicum.
+            </p>
           </div>
         </div>
       </section>
 
       <!-- SECTION 9 -->
-      <section id="section-9" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-9" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">09</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Data Retention &amp; Your Rights</h3>
-            <p class="text-xs text-gray-400 mt-1">Access, retention, deletion and export</p>
+            <h3>Data Retention &amp; Your Rights</h3>
+            <p>Access, retention, deletion and export</p>
           </div>
         </div>
 
         <ul class="terms-list">
-          <li><strong class="text-gray-800">Retention:</strong> Your practicum data is kept for the duration of your course and archived thereafter as required by COHY policy. AI chat history can be deleted at any time from the History panel.</li>
-          <li><strong class="text-gray-800">Access:</strong> You can view, download, and edit all data you have entered.</li>
-          <li><strong class="text-gray-800">Deletion:</strong> You can delete individual AI chats or all chat history from the History panel. To delete your account or permanent records, contact platform support.</li>
-          <li><strong class="text-gray-800">Export:</strong> You can export your reports and logs as PDF or Word documents at any time.</li>
+          <li><strong>Retention:</strong> Your practicum data is kept for the duration of your course and archived thereafter as required by COHY policy. AI chat history can be deleted at any time from the History panel.</li>
+          <li><strong>Access:</strong> You can view, download, and edit all data you have entered.</li>
+          <li><strong>Deletion:</strong> You can delete individual AI chats or all chat history from the History panel. To delete your account or permanent records, contact platform support.</li>
+          <li><strong>Export:</strong> You can export your reports and logs as PDF or Word documents at any time.</li>
         </ul>
       </section>
 
       <!-- SECTION 10 -->
-      <section id="section-10" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-10" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">10</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Cookies &amp; Session Data</h3>
-            <p class="text-xs text-gray-400 mt-1">Login sessions and essential security cookies</p>
+            <h3>Cookies &amp; Session Data</h3>
+            <p>Login sessions and essential security cookies</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
+        <p class="terms-text">
           MedPracticum Studio uses only
-          <strong class="text-gray-900">strictly necessary cookies</strong> —
+          <strong>strictly necessary cookies</strong> —
           a session cookie to keep you logged in, and a CSRF token for security.
           We do not use advertising or tracking cookies. Clearing your browser
           cookies will log you out.
@@ -583,16 +581,16 @@
       </section>
 
       <!-- SECTION 11 -->
-      <section id="section-11" class="terms-section terms-card p-6 md:p-8">
-        <div class="flex items-start gap-4 mb-4">
+      <section id="section-11" class="terms-section terms-card terms-pad">
+        <div class="terms-sec-head">
           <span class="section-number">11</span>
           <div>
-            <h3 class="text-lg font-extrabold text-gray-900">Contact for Privacy Concerns</h3>
-            <p class="text-xs text-gray-400 mt-1">Questions, requests and privacy support</p>
+            <h3>Contact for Privacy Concerns</h3>
+            <p>Questions, requests and privacy support</p>
           </div>
         </div>
 
-        <p class="text-sm text-gray-600 leading-7">
+        <p class="terms-text">
           If you have questions about how your data is handled, want to exercise
           your data rights, or believe your privacy has been compromised,
           contact platform support using the button below. We aim to respond
@@ -601,38 +599,32 @@
       </section>
 
       <!-- SUPPORT FOOTER -->
-      <div class="terms-card overflow-hidden">
-        <div class="bg-gradient-to-r from-emerald-800 to-emerald-600 p-6 md:p-8 text-center">
-          <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mx-auto mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+      <div class="terms-card terms-support">
+        <div class="terms-support-top">
+          <div class="terms-support-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" aria-hidden="true">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/>
             </svg>
           </div>
 
-          <h2 class="text-xl md:text-2xl font-extrabold text-white mb-2">
-            We're Here to Help
-          </h2>
+          <h2>We're Here to Help</h2>
 
-          <p class="text-sm text-emerald-50 leading-7 max-w-xl mx-auto">
+          <p>
             If you have any questions regarding these Terms, the Privacy Policy,
             or need technical support, please contact the platform providers.
           </p>
 
-          <a href="{% url 'contact' %}" class="inline-flex items-center justify-center gap-2 mt-6 bg-white hover:bg-emerald-50 text-emerald-800 font-extrabold text-sm rounded-xl px-6 py-3 transition shadow-lg">
+          <a href="{% url 'contact' %}" class="terms-support-btn">
             Contact Platform Support
-            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="M7 17 17 7M7 7h10v10"/>
             </svg>
           </a>
         </div>
 
-        <div class="px-5 py-4 bg-white flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p class="text-xs font-semibold text-gray-500">
-            MedPracticum Studio
-          </p>
-          <p class="text-[11px] text-gray-400 text-center">
-            Copyright © 2026 Hummingbird Digital Solutions &amp; Syntra Digital Solutions.
-          </p>
+        <div class="terms-support-bottom">
+          <p class="l">MedPracticum Studio</p>
+          <p class="r">Copyright © 2026 Hummingbird Digital Solutions &amp; Syntra Digital Solutions.</p>
         </div>
       </div>
 

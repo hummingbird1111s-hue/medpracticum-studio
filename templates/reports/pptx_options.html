@@ -4,113 +4,435 @@
 {% block content %}
 <style>
   /* ============================================================
-     PRESENTATION BUILDER — modern look, scoped to .rp so the shared
-     app shell is untouched. Same tokens/design language as base.html,
-     the dashboard and the report settings page.
+     PRESENTATION BUILDER — scoped to .pb (plus the overlays).
+
+     Every colour comes from the --pb-* tokens below, which are built from
+     the shared --mp-* tokens in base.html. The page therefore follows
+     Light / Dark / Auto (clock), High contrast, font family, size and
+     boldness from the Settings page, like the rest of the app.
+
+     Stays the same in both themes on purpose:
+       - the green "Your presentation is ready" hero and the green build card
+       - the live cover preview and the sample slides (they show a slide,
+         so they keep the template's own colours / white paper with dark text)
+
+     Hooks preserved: .pb, #gen-overlay, #switch-overlay, #download-toast,
+     #pptx-preview-overlay, .pptx-download-btn, .pptx-card, #pptx-grid,
+     #live-preview, #gen-official-form, #gen-custom-form, #regen-form,
+     #gen-official-btn, #gen-custom-btn, #regen-btn, #official-box
      ============================================================ */
-  .rp {
-    --rp-line: #e8efec;
-    --rp-ink: var(--mp-ink, #0f172a);
+  .pb,
+  #gen-overlay,
+  #pptx-preview-overlay {
+    /* surfaces + text */
+    --pb-green:        var(--mp-primary-600, #059669);
+    --pb-surface:      var(--mp-surface, #ffffff);
+    --pb-ink:          var(--mp-ink, #0f172a);
+    --pb-text:         var(--mp-text, #1e293b);
+    --pb-muted:        var(--mp-muted, #64748b);
+    --pb-line:         #e8efec;
+    --pb-shadow:       0 5px 22px rgba(15, 23, 42, 0.045);
+
+    /* typography tones */
+    --pb-title:        #172b24;
+    --pb-desc:         #819087;
+    --pb-desc-strong:  #4b5c54;
+    --pb-eyebrow:      #059669;
+    --pb-label:        #82948c;
+    --pb-help:         #8a9a92;
+    --pb-help-strong:  #5b6b63;
+    --pb-heading:      #263d33;
+    --pb-field-label:  #42534b;
+
+    /* header */
+    --pb-header-bg:
+      radial-gradient(circle at 92% 0%, rgba(16, 185, 129, 0.12), transparent 34%),
+      linear-gradient(135deg, #ffffff 0%, #f8fffb 100%);
+    --pb-header-line:  #dcefe6;
+    --pb-header-h1:    #102a22;
+    --pb-header-p:     #647b72;
+    --pb-ring:         rgba(5, 150, 105, 0.14);
+
+    /* inputs */
+    --pb-input-bg:     #f9fcfa;
+    --pb-input-line:   #dce9e2;
+    --pb-input-text:   #1e293b;
+    --pb-input-focus:  #ffffff;
+
+    /* alert families: bg / line / text / icon */
+    --pb-amber-bg:   #fffbeb;  --pb-amber-line:   #fde7b0;  --pb-amber-tx:   #92400e;  --pb-amber-icon:   #fef3c7;
+    --pb-blue-bg:    #eff6ff;  --pb-blue-line:    #bfdbfe;  --pb-blue-tx:    #1e40af;  --pb-blue-icon:    #dbeafe;
+    --pb-purple-bg:  #f5f3ff;  --pb-purple-line:  #ddd6fe;  --pb-purple-tx:  #5b21b6;  --pb-purple-icon:  #ede9fe;
+    --pb-green-bg:   #f0fdf4;  --pb-green-line:   #bbf7d0;  --pb-green-tx:   #065f46;
+    --pb-red-bg:     #fef2f2;  --pb-red-line:     #fecaca;  --pb-red-tx:     #991b1b;
+    --pb-ok-bg:      #ecfdf5;  --pb-ok-line:      #a7f3d0;  --pb-ok-tx:      #065f46;
+    --pb-warn-bg:    #fef3c7;  --pb-warn-line:    #fcd34d;  --pb-warn-tx:    #92400e;
+    --pb-status-icon-bg: #ffffff;
+    --pb-overflow-line:  #fbbf24;
+
+    /* regenerate tip (indigo) */
+    --pb-tip-bg:      linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    --pb-tip-line:    #c7d2fe;
+    --pb-tip-icon:    #e0e7ff;
+    --pb-tip-title:   #3730a3;
+    --pb-tip-text:    #4338ca;
+    --pb-tip-strong:  #312e81;
+    --pb-tip-list:    #4f46e5;
+    --pb-tip-ghost-bg: #ffffff;
+    --pb-tip-ghost-tx: #4338ca;
+    --pb-tip-ghost-hv: #eef2ff;
+
+    /* template cards */
+    --pb-card-bg:       #ffffff;
+    --pb-card-line:     #e8efec;
+    --pb-card-hover:    #6ee7b7;
+    --pb-card-name:     #065f46;
+    --pb-card-desc:     #6b7280;
+    --pb-swatch-line:   #e5e7eb;
+    --pb-him-bg:        #fef3c7;
+    --pb-him-tx:        #92400e;
+
+    /* live preview wrapper */
+    --pb-preview-bg:    linear-gradient(180deg, #f8fbf9, #f1f7f4);
+    --pb-preview-line:  #c9dfd3;
+
+    /* official box */
+    --pb-official-bg:    linear-gradient(135deg, #ecfdf5 0%, #f6fffa 100%);
+    --pb-official-line:  #bfe9d2;
+    --pb-official-hover: #8fd9b4;
+    --pb-official-eyebrow: #047857;
+    --pb-official-text:  #064e3b;
+
+    /* checkboxes */
+    --pb-check-bg:      #fbfdfc;
+    --pb-check-line:    #edf2ef;
+    --pb-check-hover:   #f0fbf5;
+    --pb-check-hover-line: #c9ead7;
+
+    /* locked states on white */
+    --pb-lock-bg:       #f1f5f9;
+    --pb-lock-line:     #e2e8f0;
+    --pb-lock-text:     #64748b;
+
+    /* fresh-draft panel */
+    --pb-fresh-bg:      linear-gradient(135deg, #fffbeb, #fffdf5);
+    --pb-fresh-line:    #fde7b0;
+    --pb-fresh-title:   #92400e;
+    --pb-fresh-text:    #a16207;
+
+    /* overlays */
+    --pb-ov-card:       #ffffff;
+    --pb-ov-title:      #065f46;
+    --pb-ov-sub:        #64748b;
+    --pb-track:         #e5f3ec;
+    --pb-hint:          #94a3b8;
+    --pb-pv-head:       #f9fcfa;
+    --pb-pv-line:       #e8efec;
+    --pb-pv-title:      #065f46;
+    --pb-pv-sub:        #6b7280;
+    --pb-pv-banner-bg:  #ecfdf5;
+    --pb-pv-banner-line:#a7f3d0;
+    --pb-pv-banner-tx:  #065f46;
+    --pb-pv-banner-st:  #047857;
+    --pb-pv-stage:      #1f2937;
+    --pb-pv-close-bg:   #ecfdf5;
+    --pb-pv-close-tx:   #047857;
+    --pb-pv-close-hv:   #d1fae5;
+    --pb-pv-dot:        #d1d5db;
+    --pb-pv-hint:       #6b7280;
+  }
+
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .pb,
+  :root[data-theme="dark"] #gen-overlay,
+  :root[data-theme="dark"] #pptx-preview-overlay {
+    --pb-line:         var(--mp-line, #1e293b);
+    --pb-shadow:       0 5px 22px rgba(0, 0, 0, 0.4);
+
+    --pb-title:        #f1f5f9;
+    --pb-desc:         #94a3b8;
+    --pb-desc-strong:  #cbd5e1;
+    --pb-eyebrow:      #6ee7b7;
+    --pb-label:        #94a3b8;
+    --pb-help:         #94a3b8;
+    --pb-help-strong:  #cbd5e1;
+    --pb-heading:      #e2e8f0;
+    --pb-field-label:  #cbd5e1;
+
+    --pb-header-bg:
+      radial-gradient(circle at 92% 0%, rgba(16, 185, 129, 0.16), transparent 36%),
+      linear-gradient(135deg, #111c2e 0%, #0f2a26 100%);
+    --pb-header-line:  #064e3b;
+    --pb-header-h1:    #f1f5f9;
+    --pb-header-p:     #94a3b8;
+    --pb-ring:         rgba(110, 231, 183, 0.16);
+
+    --pb-input-bg:     #0b1220;
+    --pb-input-line:   #334155;
+    --pb-input-text:   #cbd5e1;
+    --pb-input-focus:  #0e1a2b;
+
+    --pb-amber-bg:   #3f2a0a;  --pb-amber-line:   #78350f;  --pb-amber-tx:   #fcd34d;  --pb-amber-icon:   #5c3d0f;
+    --pb-blue-bg:    #0c2547;  --pb-blue-line:    #1e3a8a;  --pb-blue-tx:    #bfdbfe;  --pb-blue-icon:    #12315f;
+    --pb-purple-bg:  #1c1738;  --pb-purple-line:  #4c1d95;  --pb-purple-tx:  #c4b5fd;  --pb-purple-icon:  #2a2150;
+    --pb-green-bg:   #06281d;  --pb-green-line:   #064e3b;  --pb-green-tx:   #6ee7b7;
+    --pb-red-bg:     #3f1d1d;  --pb-red-line:     #7f1d1d;  --pb-red-tx:     #fecaca;
+    --pb-ok-bg:      #052e21;  --pb-ok-line:      #064e3b;  --pb-ok-tx:      #6ee7b7;
+    --pb-warn-bg:    #3f2a0a;  --pb-warn-line:    #78350f;  --pb-warn-tx:    #fcd34d;
+    --pb-status-icon-bg: #0b1220;
+    --pb-overflow-line:  #b45309;
+
+    --pb-tip-bg:      linear-gradient(135deg, #17173a 0%, #1c1738 100%);
+    --pb-tip-line:    #3730a3;
+    --pb-tip-icon:    #312e81;
+    --pb-tip-title:   #c7d2fe;
+    --pb-tip-text:    #a5b4fc;
+    --pb-tip-strong:  #e0e7ff;
+    --pb-tip-list:    #a5b4fc;
+    --pb-tip-ghost-bg: transparent;
+    --pb-tip-ghost-tx: #c7d2fe;
+    --pb-tip-ghost-hv: #1e1b4b;
+
+    --pb-card-bg:       #0e1a2b;
+    --pb-card-line:     #1e293b;
+    --pb-card-hover:    #047857;
+    --pb-card-name:     #6ee7b7;
+    --pb-card-desc:     #94a3b8;
+    --pb-swatch-line:   #334155;
+    --pb-him-bg:        #3f2a0a;
+    --pb-him-tx:        #fcd34d;
+
+    --pb-preview-bg:    linear-gradient(180deg, #0e1a2b, #0b1220);
+    --pb-preview-line:  #1e3a32;
+
+    --pb-official-bg:    linear-gradient(135deg, #06281d 0%, #0b1f18 100%);
+    --pb-official-line:  #064e3b;
+    --pb-official-hover: #047857;
+    --pb-official-eyebrow: #6ee7b7;
+    --pb-official-text:  #a7f3d0;
+
+    --pb-check-bg:      #0e1a2b;
+    --pb-check-line:    #1e293b;
+    --pb-check-hover:   #0f2a26;
+    --pb-check-hover-line: #064e3b;
+
+    --pb-lock-bg:       #0e1a2b;
+    --pb-lock-line:     #1e293b;
+    --pb-lock-text:     #94a3b8;
+
+    --pb-fresh-bg:      linear-gradient(135deg, #2a1d07, #231808);
+    --pb-fresh-line:    #78350f;
+    --pb-fresh-title:   #fcd34d;
+    --pb-fresh-text:    #fbbf24;
+
+    --pb-ov-card:       #111c2e;
+    --pb-ov-title:      #6ee7b7;
+    --pb-ov-sub:        #94a3b8;
+    --pb-track:         #0b1220;
+    --pb-hint:          #64748b;
+    --pb-pv-head:       #0e1a2b;
+    --pb-pv-line:       #1e293b;
+    --pb-pv-title:      #6ee7b7;
+    --pb-pv-sub:        #94a3b8;
+    --pb-pv-banner-bg:  #06281d;
+    --pb-pv-banner-line:#064e3b;
+    --pb-pv-banner-tx:  #a7f3d0;
+    --pb-pv-banner-st:  #6ee7b7;
+    --pb-pv-stage:      #070d19;
+    --pb-pv-close-bg:   #064e3b;
+    --pb-pv-close-tx:   #6ee7b7;
+    --pb-pv-close-hv:   #0a7053;
+    --pb-pv-dot:        #334155;
+    --pb-pv-hint:       #94a3b8;
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .pb,
+  :root[data-high-contrast] #gen-overlay,
+  :root[data-high-contrast] #pptx-preview-overlay {
+    --pb-line:        var(--mp-line);
+    --pb-card-line:   var(--mp-line);
+    --pb-title:       var(--mp-ink);
+    --pb-desc:        var(--mp-muted);
+    --pb-desc-strong: var(--mp-ink);
+    --pb-label:       var(--mp-muted);
+    --pb-help:        var(--mp-muted);
+    --pb-help-strong: var(--mp-ink);
+    --pb-heading:     var(--mp-ink);
+    --pb-field-label: var(--mp-ink);
+    --pb-input-line:  var(--mp-line);
+    --pb-header-line: var(--mp-line);
+    --pb-header-p:    var(--mp-muted);
+    --pb-pv-line:     var(--mp-line);
+    --pb-card-desc:   var(--mp-muted);
+  }
+  :root[data-high-contrast] .pb .pb-panel,
+  :root[data-high-contrast] .pb .pb-header,
+  :root[data-high-contrast] .pb .pb-alert,
+  :root[data-high-contrast] .pb .mp-page-message,
+  :root[data-high-contrast] .pb .mp-ai-status,
+  :root[data-high-contrast] .pb .mp-regen-tip,
+  :root[data-high-contrast] .pb .pb-official,
+  :root[data-high-contrast] .pb .pb-check,
+  :root[data-high-contrast] .pb .pb-fresh,
+  :root[data-high-contrast] .pb .pptx-card,
+  :root[data-high-contrast] .pb .pb-lock { border-width: 2px; }
+
+  .pb * { box-sizing: border-box; }
+  .pb a { text-decoration: none; }
+  .pb :focus-visible,
+  #gen-overlay :focus-visible,
+  #pptx-preview-overlay :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+
+  .pb {
     width: min(100%, 1100px);
     margin: 0 auto;
     padding: 4px 2px 28px;
-    color: var(--rp-ink);
+    color: var(--pb-ink);
     display: flex;
     flex-direction: column;
     gap: 18px;
   }
-  .rp * { box-sizing: border-box; }
-  .rp a { text-decoration: none; }
 
-  .rp-panel {
-    background: #ffffff;
-    border: 1px solid var(--rp-line);
+  .pb-panel {
+    background: var(--pb-surface);
+    border: 1px solid var(--pb-line);
     border-radius: 20px;
-    box-shadow: 0 5px 22px rgba(15, 23, 42, 0.045);
+    box-shadow: var(--pb-shadow);
     padding: 22px;
   }
-  .rp-eyebrow {
-    display: inline-flex; align-items: center; gap: 7px;
-    color: #059669; font-size: 10px; font-weight: 800;
-    letter-spacing: 0.13em; text-transform: uppercase;
+  .pb-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--pb-eyebrow);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
   }
-  .rp-title { margin: 0 0 4px; font-size: 17px; font-weight: 820; letter-spacing: -0.025em; color: #172b24; }
-  .rp-desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: #819087; }
-  .rp-desc strong { color: #4b5c54; }
+  .pb-title {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 820;
+    letter-spacing: -0.025em;
+    color: var(--pb-title);
+  }
+  .pb-title--step { margin-top: 5px; }
+  .pb-desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--pb-desc); }
+  .pb-desc strong { color: var(--pb-desc-strong); }
+  .pb-desc--gap { margin-bottom: 16px; }
+  .pb-desc--gap-lg { margin-bottom: 18px; }
 
   /* ---------- Header ---------- */
-  .rp-header {
-    position: relative; overflow: hidden;
+  .pb-header {
+    position: relative;
+    overflow: hidden;
     padding: 25px 28px;
-    background:
-      radial-gradient(circle at 92% 0%, rgba(16, 185, 129, 0.12), transparent 34%),
-      linear-gradient(135deg, #ffffff 0%, #f8fffb 100%);
-    border: 1px solid #dcefe6; border-radius: 22px;
+    background: var(--pb-header-bg);
+    border: 1px solid var(--pb-header-line);
+    border-radius: 22px;
     box-shadow: 0 8px 28px rgba(6, 95, 70, 0.055);
   }
-  .rp-header::after {
-    content: ""; position: absolute; width: 210px; height: 210px;
-    right: -92px; bottom: -145px; border: 1px solid rgba(5, 150, 105, 0.14);
+  .pb-header::after {
+    content: "";
+    position: absolute;
+    width: 210px;
+    height: 210px;
+    right: -92px;
+    bottom: -145px;
+    border: 1px solid var(--pb-ring);
     border-radius: 50%;
     box-shadow: 0 0 0 22px rgba(5, 150, 105, 0.035), 0 0 0 46px rgba(5, 150, 105, 0.025);
     pointer-events: none;
   }
-  .rp-header h1 {
-    margin: 7px 0 5px; font-size: clamp(23px, 3vw, 30px); line-height: 1.15;
-    font-weight: 850; letter-spacing: -0.045em; color: #102a22;
+  .pb-header h1 {
+    margin: 7px 0 5px;
+    font-size: clamp(23px, 3vw, 30px);
+    line-height: 1.15;
+    font-weight: 850;
+    letter-spacing: -0.045em;
+    color: var(--pb-header-h1);
   }
-  .rp-header p { margin: 0; color: #647b72; font-size: 13px; max-width: 640px; line-height: 1.55; }
+  .pb-header p { margin: 0; color: var(--pb-header-p); font-size: 13px; max-width: 640px; line-height: 1.55; }
 
   /* ---------- Alert cards ---------- */
-  .rp-alert {
-    display: flex; gap: 14px; align-items: flex-start;
-    padding: 16px 18px; border-radius: 18px; border: 1px solid;
+  .pb-alert {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 18px;
+    border-radius: 18px;
+    border: 1px solid;
     box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
   }
-  .rp-alert__icon {
-    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 13px;
-    display: grid; place-items: center; font-size: 19px; line-height: 1;
+  .pb-alert__icon {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    line-height: 1;
   }
-  .rp-alert__body { flex: 1; min-width: 0; font-size: 13px; line-height: 1.6; }
-  .rp-alert__title { margin: 0 0 3px; font-size: 14px; font-weight: 800; }
-  .rp-alert__text { margin: 0; }
-  .rp-alert--amber  { background: #fffbeb; border-color: #fde7b0; color: #92400e; }
-  .rp-alert--amber  .rp-alert__icon { background: #fef3c7; }
-  .rp-alert--blue   { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
-  .rp-alert--blue   .rp-alert__icon { background: #dbeafe; }
-  .rp-alert--purple { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
-  .rp-alert--purple .rp-alert__icon { background: #ede9fe; }
-  .rp-alert__list { margin: 10px 0; padding-left: 18px; list-style: disc; }
-  .rp-alert__list li { margin-bottom: 4px; }
-  .rp-alert__fix { margin: 0; font-size: 12px; opacity: 0.9; }
+  .pb-alert__body { flex: 1; min-width: 0; font-size: 13px; line-height: 1.6; }
+  .pb-alert__title { margin: 0 0 3px; font-size: 14px; font-weight: 800; }
+  .pb-alert__title--lg { font-size: 15px; }
+  .pb-alert__text { margin: 0; }
+  .pb-alert__link { color: inherit; text-decoration: underline !important; font-weight: 800; }
+  .pb-alert--amber  { background: var(--pb-amber-bg);  border-color: var(--pb-amber-line);  color: var(--pb-amber-tx); }
+  .pb-alert--amber  .pb-alert__icon { background: var(--pb-amber-icon); }
+  .pb-alert--blue   { background: var(--pb-blue-bg);   border-color: var(--pb-blue-line);   color: var(--pb-blue-tx); }
+  .pb-alert--blue   .pb-alert__icon { background: var(--pb-blue-icon); }
+  .pb-alert--purple { background: var(--pb-purple-bg); border-color: var(--pb-purple-line); color: var(--pb-purple-tx); }
+  .pb-alert--purple .pb-alert__icon { background: var(--pb-purple-icon); }
+  .pb-alert--strong { border-color: var(--pb-overflow-line); }
+  .pb-alert__list { margin: 10px 0; padding-left: 18px; list-style: disc; }
+  .pb-alert__list li { margin-bottom: 4px; }
+  .pb-alert__fix { margin: 0; font-size: 12px; opacity: 0.9; }
 
-  .rp-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    border: 0; border-radius: 11px; padding: 10px 16px;
-    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+  /* ---------- Buttons ---------- */
+  .pb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 0;
+    border-radius: 11px;
+    padding: 10px 16px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
     transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
   }
-  .rp-btn:hover { transform: translateY(-2px); }
-  .rp-btn--amber  { background: #d97706; color: #ffffff; }
-  .rp-btn--amber:hover  { background: #b45309; }
-  .rp-btn--blue   { background: #2563eb; color: #ffffff; }
-  .rp-btn--blue:hover   { background: #1d4ed8; }
-  .rp-btn--purple { background: #7c3aed; color: #ffffff; }
-  .rp-btn--purple:hover { background: #6d28d9; }
-  .rp-btn--green  { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; box-shadow: 0 5px 14px rgba(5, 150, 105, 0.25); }
-  .rp-btn--green:hover  { box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35); }
-  .rp-btn--light  { background: #ffffff; color: #065f46; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12); }
-  .rp-btn--light:hover { background: #ecfdf5; }
-  .rp-btn--orange { background: #f97316; color: #ffffff; box-shadow: 0 5px 14px rgba(249, 115, 22, 0.3); }
-  .rp-btn--orange:hover { background: #ea580c; }
-  .rp-alert .rp-btn { margin-top: 11px; }
+  .pb-btn:hover { transform: translateY(-2px); }
+  .pb-btn--amber  { background: #d97706; color: #ffffff; }
+  .pb-btn--amber:hover  { background: #b45309; }
+  .pb-btn--blue   { background: #2563eb; color: #ffffff; }
+  .pb-btn--blue:hover   { background: #1d4ed8; }
+  .pb-btn--purple { background: #7c3aed; color: #ffffff; }
+  .pb-btn--purple:hover { background: #6d28d9; }
+  .pb-btn--green  { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; box-shadow: 0 5px 14px rgba(5, 150, 105, 0.25); }
+  .pb-btn--green:hover  { box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35); }
+  .pb-btn--light  { background: #ffffff; color: #065f46; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12); }
+  .pb-btn--light:hover { background: #ecfdf5; }
+  .pb-btn--orange { background: #f97316; color: #ffffff; box-shadow: 0 5px 14px rgba(249, 115, 22, 0.3); }
+  .pb-btn--orange:hover { background: #ea580c; }
+  .pb-alert .pb-btn { margin-top: 11px; }
 
   /* ---------- Page messages ---------- */
   .mp-page-messages { display: flex; flex-direction: column; gap: 10px; }
   .mp-page-message {
-    display: flex; align-items: flex-start; gap: 12px;
-    padding: 14px 16px; border-radius: 16px; border: 1px solid;
-    font-size: 13.5px; line-height: 1.55;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid;
+    font-size: 13.5px;
+    line-height: 1.55;
     box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
     animation: mpPageMessageIn 0.3s ease-out;
     position: relative;
@@ -120,165 +442,284 @@
     to   { opacity: 1; transform: translateY(0); }
   }
   .mp-page-message.is-leaving {
-    opacity: 0; transform: translateY(-6px);
+    opacity: 0;
+    transform: translateY(-6px);
     transition: opacity 1.2s ease, transform 1.2s ease;
   }
-  .mp-page-message--success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
-  .mp-page-message--error   { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-  .mp-page-message--warning { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
-  .mp-page-message--info    { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .mp-page-message--success { background: var(--pb-ok-bg);    border-color: var(--pb-ok-line);    color: var(--pb-ok-tx); }
+  .mp-page-message--error   { background: var(--pb-red-bg);   border-color: var(--pb-red-line);   color: var(--pb-red-tx); }
+  .mp-page-message--warning { background: var(--pb-warn-bg);  border-color: var(--pb-warn-line);  color: var(--pb-warn-tx); }
+  .mp-page-message--info    { background: var(--pb-blue-bg);  border-color: var(--pb-blue-line);  color: var(--pb-blue-tx); }
   .mp-page-message__icon { flex-shrink: 0; font-size: 18px; line-height: 1; margin-top: 1px; }
   .mp-page-message__body { flex: 1; min-width: 0; word-break: break-word; }
   .mp-page-message__body a { color: inherit; text-decoration: underline; font-weight: 600; }
   .mp-page-message__body strong { font-weight: 700; }
   .mp-page-message__close {
-    flex-shrink: 0; background: transparent; border: 0; cursor: pointer;
-    font-size: 20px; line-height: 1; color: currentColor; opacity: 0.45;
-    padding: 0 2px; transition: opacity 0.15s; font-family: inherit;
+    flex-shrink: 0;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    color: currentColor;
+    opacity: 0.45;
+    padding: 0 2px;
+    transition: opacity 0.15s;
+    font-family: inherit;
   }
   .mp-page-message__close:hover { opacity: 1; }
   .mp-page-message__progress {
-    position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
-    background: currentColor; opacity: 0.25; border-radius: 0 0 0 16px;
-    transform-origin: left; animation: mpPageMessageProgress 12s linear forwards;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: currentColor;
+    opacity: 0.25;
+    border-radius: 0 0 0 16px;
+    transform-origin: left;
+    animation: mpPageMessageProgress 12s linear forwards;
   }
   @keyframes mpPageMessageProgress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
   /* ---------- AI status banner + retry ---------- */
   .mp-ai-status {
-    display: flex; gap: 14px; align-items: flex-start;
-    padding: 16px 18px; border-radius: 18px; border: 1px solid;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px 18px;
+    border-radius: 18px;
+    border: 1px solid;
     box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
   }
-  .mp-ai-status--ok      { background: #f0fdf4; border-color: #bbf7d0; }
-  .mp-ai-status--partial { background: #fffbeb; border-color: #fde7b0; }
-  .mp-ai-status--local   { background: #fef2f2; border-color: #fecaca; }
+  .mp-ai-status--ok      { background: var(--pb-green-bg); border-color: var(--pb-green-line); }
+  .mp-ai-status--partial { background: var(--pb-amber-bg); border-color: var(--pb-amber-line); }
+  .mp-ai-status--local   { background: var(--pb-red-bg);   border-color: var(--pb-red-line); }
   .mp-ai-status__icon {
-    flex: 0 0 40px; width: 40px; height: 40px; border-radius: 13px;
-    display: grid; place-items: center; font-size: 20px; line-height: 1; background: #ffffff;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    line-height: 1;
+    background: var(--pb-status-icon-bg);
   }
   .mp-ai-status__body { flex: 1; min-width: 0; }
   .mp-ai-status__note { margin: 0 0 8px; font-size: 13.5px; line-height: 1.55; }
-  .mp-ai-status--ok      .mp-ai-status__note { color: #065f46; }
-  .mp-ai-status--partial .mp-ai-status__note { color: #92400e; }
-  .mp-ai-status--local   .mp-ai-status__note { color: #991b1b; }
+  .mp-ai-status--ok      .mp-ai-status__note { color: var(--pb-green-tx); }
+  .mp-ai-status--partial .mp-ai-status__note { color: var(--pb-amber-tx); }
+  .mp-ai-status--local   .mp-ai-status__note { color: var(--pb-red-tx); }
+  .mp-ai-status form { margin: 0; }
   .mp-ai-retry-btn {
-    border: 0; border-radius: 11px; padding: 9px 16px;
-    font-size: 12.5px; font-weight: 800; color: #ffffff; background: #059669;
-    cursor: wait; opacity: 0.65; font-family: inherit;
+    border: 0;
+    border-radius: 11px;
+    padding: 9px 16px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #ffffff;
+    background: #059669;
+    cursor: wait;
+    opacity: 0.65;
+    font-family: inherit;
     transition: opacity 0.15s, background-color 0.15s;
   }
   .mp-ai-retry-btn:not(:disabled) { cursor: pointer; opacity: 1; }
   .mp-ai-retry-btn:not(:disabled):hover { background: #047857; }
 
-  /* ---------- "Your presentation is ready" hero ---------- */
-  .rp-ready {
-    position: relative; isolation: isolate; overflow: hidden;
-    padding: 24px 26px; color: #ffffff; border-radius: 22px;
+  /* ---------- "Your presentation is ready" hero (stays green in both themes) ---------- */
+  .pb-ready {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 24px 26px;
+    color: #ffffff;
+    border-radius: 22px;
     background:
       radial-gradient(circle at 90% 8%, rgba(110, 231, 183, 0.24), transparent 34%),
       radial-gradient(circle at 10% 100%, rgba(16, 185, 129, 0.22), transparent 40%),
       linear-gradient(130deg, #065f46 0%, #047857 56%, #059669 100%);
     box-shadow: 0 14px 32px rgba(4, 120, 87, 0.2);
   }
-  .rp-ready::before {
-    content: ""; position: absolute; z-index: -1; width: 260px; height: 260px;
-    right: -78px; top: -145px; border: 1px solid rgba(255, 255, 255, 0.15);
+  :root[data-theme="dark"] .pb-ready {
+    background:
+      radial-gradient(circle at 90% 8%, rgba(110, 231, 183, 0.14), transparent 34%),
+      radial-gradient(circle at 10% 100%, rgba(16, 185, 129, 0.14), transparent 40%),
+      linear-gradient(130deg, #022c22 0%, #064e3b 56%, #047857 100%);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  }
+  .pb-ready::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 260px;
+    height: 260px;
+    right: -78px;
+    top: -145px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 50%;
     box-shadow: 0 0 0 24px rgba(255, 255, 255, 0.035), 0 0 0 52px rgba(255, 255, 255, 0.025);
   }
-  .rp-ready__row { display: flex; flex-direction: column; gap: 16px; }
+  .pb-ready__row { display: flex; flex-direction: column; gap: 16px; }
   @media (min-width: 768px) {
-    .rp-ready__row { flex-direction: row; align-items: center; justify-content: space-between; }
+    .pb-ready__row { flex-direction: row; align-items: center; justify-content: space-between; }
   }
-  .rp-ready .rp-eyebrow { color: #a7f3d0; }
-  .rp-ready h2 { margin: 6px 0 4px; font-size: 22px; font-weight: 850; letter-spacing: -0.03em; color: #ffffff; }
-  .rp-ready p { margin: 0; font-size: 12.5px; color: #d1fae5; line-height: 1.6; }
-  .rp-ready p strong { color: #ffffff; }
-  .rp-ready__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; }
-  .rp-ready .rp-btn { padding: 11px 15px; }
+  .pb-ready__main { min-width: 0; }
+  .pb-ready .pb-eyebrow { color: #a7f3d0; }
+  .pb-ready h2 { margin: 6px 0 4px; font-size: 22px; font-weight: 850; letter-spacing: -0.03em; color: #ffffff; }
+  .pb-ready p { margin: 0; font-size: 12.5px; color: #d1fae5; line-height: 1.6; }
+  .pb-ready p strong { color: #ffffff; }
+  .pb-ready__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; }
+  .pb-ready .pb-btn { padding: 11px 15px; }
 
   /* ---------- Rebuild tip ---------- */
   .mp-regen-tip {
-    display: flex; gap: 14px; align-items: flex-start;
-    padding: 18px 20px; border-radius: 20px;
-    border: 1px solid #c7d2fe;
-    background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 18px 20px;
+    border-radius: 20px;
+    border: 1px solid var(--pb-tip-line);
+    background: var(--pb-tip-bg);
     box-shadow: 0 4px 16px rgba(99, 102, 241, 0.09);
     animation: mpPageMessageIn 0.4s ease-out;
   }
   .mp-regen-tip__icon {
-    flex-shrink: 0; width: 42px; height: 42px; border-radius: 14px; background: #e0e7ff;
-    display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    background: var(--pb-tip-icon);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    line-height: 1;
   }
   .mp-regen-tip__body { flex: 1; min-width: 0; }
-  .mp-regen-tip__title { margin: 0 0 4px; font-size: 15px; font-weight: 800; color: #3730a3; }
-  .mp-regen-tip__text { margin: 0; font-size: 13px; line-height: 1.6; color: #4338ca; }
-  .mp-regen-tip__text strong { color: #312e81; }
+  .mp-regen-tip__title { margin: 0 0 4px; font-size: 15px; font-weight: 800; color: var(--pb-tip-title); }
+  .mp-regen-tip__text { margin: 0; font-size: 13px; line-height: 1.6; color: var(--pb-tip-text); }
+  .mp-regen-tip__text strong { color: var(--pb-tip-strong); }
   .mp-regen-tip__list {
-    margin: 12px 0 0; padding: 0; list-style: none;
-    display: grid; grid-template-columns: 1fr; gap: 6px;
-    font-size: 12.5px; line-height: 1.5; color: #4f46e5;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--pb-tip-list);
   }
   @media (min-width: 768px) { .mp-regen-tip__list { grid-template-columns: 1fr 1fr; } }
   .mp-regen-tip__list li { display: flex; gap: 8px; align-items: flex-start; }
   .mp-regen-tip__list li span.dot { flex-shrink: 0; }
   .mp-regen-tip__actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
   .mp-regen-tip__btn {
-    border: 0; border-radius: 11px; padding: 10px 16px; font-size: 12.5px; font-weight: 800;
-    cursor: pointer; font-family: inherit; text-decoration: none;
-    display: inline-flex; align-items: center; gap: 6px;
+    border: 0;
+    border-radius: 11px;
+    padding: 10px 16px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     transition: background-color 0.15s, transform 0.18s;
   }
   .mp-regen-tip__btn:hover { transform: translateY(-2px); }
   .mp-regen-tip__btn--primary { background: #4f46e5; color: #ffffff; }
   .mp-regen-tip__btn--primary:hover { background: #4338ca; }
-  .mp-regen-tip__btn--ghost { background: #ffffff; color: #4338ca; border: 1px solid #c7d2fe; }
-  .mp-regen-tip__btn--ghost:hover { background: #eef2ff; }
+  .mp-regen-tip__btn--ghost {
+    background: var(--pb-tip-ghost-bg);
+    color: var(--pb-tip-ghost-tx);
+    border: 1px solid var(--pb-tip-line);
+  }
+  .mp-regen-tip__btn--ghost:hover { background: var(--pb-tip-ghost-hv); }
   @media (max-width: 480px) {
     .mp-regen-tip { padding: 14px; gap: 10px; }
     .mp-regen-tip__icon { width: 34px; height: 34px; font-size: 17px; }
   }
 
   /* ---------- Inputs ---------- */
-  .rp-switch label.rp-label {
-    display: block; margin-bottom: 8px; color: #82948c; font-size: 10px; font-weight: 800;
-    letter-spacing: 0.12em; text-transform: uppercase;
+  .pb-switch label.pb-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--pb-label);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
-  .rp select,
-  .rp input[type="text"],
-  .rp input[type="number"] {
-    width: 100%; padding: 11px 13px; border: 1px solid #dce9e2; border-radius: 12px;
-    background: #f9fcfa; color: #1e293b; font: inherit; font-size: 13.5px; font-weight: 600;
+  .pb-switch form { margin: 0; }
+  .pb select,
+  .pb input[type="text"],
+  .pb input[type="number"] {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--pb-input-line);
+    border-radius: 12px;
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
     transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
   }
-  .rp select { cursor: pointer; }
-  .rp select:focus, .rp input[type="text"]:focus, .rp input[type="number"]:focus {
-    outline: none; background: #ffffff; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  .pb select { cursor: pointer; }
+  .pb select:focus,
+  .pb input[type="text"]:focus,
+  .pb input[type="number"]:focus {
+    outline: none;
+    background: var(--pb-input-focus);
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
   }
-  .rp-field { margin-bottom: 16px; }
-  .rp-field > label, .rp-label-inline {
-    display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: #42534b;
+  /* Base forces its own dark input colours; match its specificity so these
+     fields use the page tokens (same look, but themed here too) */
+  :root[data-theme="dark"] .pb select,
+  :root[data-theme="dark"] .pb input:not([type="checkbox"]):not([type="radio"]) {
+    background: var(--pb-input-bg);
+    color: var(--pb-input-text);
+    border-color: var(--pb-input-line);
   }
-  .rp-help { margin-top: 5px; font-size: 11.5px; color: #8a9a92; line-height: 1.5; }
-  .rp-help strong { color: #5b6b63; }
-  .rp-two { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
-  @media (min-width: 768px) { .rp-two { grid-template-columns: 1fr 1fr; } }
-  .rp-two .rp-field { margin-bottom: 0; }
+  :root[data-theme="dark"] .pb select:focus,
+  :root[data-theme="dark"] .pb input:not([type="checkbox"]):not([type="radio"]):focus {
+    background: var(--pb-input-focus);
+    border-color: #10b981;
+  }
+  .pb-field { margin-bottom: 16px; }
+  .pb-field > label { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: var(--pb-field-label); }
+  .pb-help { margin: 5px 0 0; font-size: 11.5px; color: var(--pb-help); line-height: 1.5; }
+  .pb-help strong { color: var(--pb-help-strong); }
+  .pb-two { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (min-width: 768px) { .pb-two { grid-template-columns: 1fr 1fr; } }
+  .pb-two .pb-field { margin-bottom: 0; }
 
-  .rp-check {
-    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-    border: 1px solid #edf2ef; border-radius: 12px; background: #fbfdfc;
-    font-size: 13px; color: #42534b; font-weight: 600;
+  .pb-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--pb-check-line);
+    border-radius: 12px;
+    background: var(--pb-check-bg);
+    font-size: 13px;
+    color: var(--pb-field-label);
+    font-weight: 600;
     transition: background 0.15s, border-color 0.15s;
   }
-  .rp-check:hover { background: #f0fbf5; border-color: #c9ead7; }
-  .rp-check input[type="checkbox"] { width: 16px; height: 16px; accent-color: #059669; flex-shrink: 0; }
-  .rp-check label { flex: 1; cursor: pointer; margin: 0; }
-  .rp-fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
-  .rp-fieldset legend { margin-bottom: 10px; padding: 0; font-size: 13px; font-weight: 850; color: #263d33; }
-  .rp-check-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
-  @media (min-width: 768px) { .rp-check-grid { grid-template-columns: 1fr 1fr; } }
+  .pb-check:hover { background: var(--pb-check-hover); border-color: var(--pb-check-hover-line); }
+  .pb-check input[type="checkbox"] { width: 16px; height: 16px; accent-color: #059669; flex-shrink: 0; }
+  .pb-check label { flex: 1; cursor: pointer; margin: 0; }
+  .pb-check--gap { margin-bottom: 18px; }
+  .pb-fieldset { border: 0; padding: 0; margin: 0 0 18px; min-width: 0; }
+  .pb-fieldset legend { margin-bottom: 10px; padding: 0; font-size: 13px; font-weight: 850; color: var(--pb-heading); }
+  .pb-check-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 768px) { .pb-check-grid { grid-template-columns: 1fr 1fr; } }
 
   /* ---------- Template cards ---------- */
   .pptx-grid {
@@ -288,170 +729,304 @@
   }
   .pptx-card {
     position: relative;
-    border: 2px solid #e8efec; border-radius: 16px; overflow: hidden;
-    background: #fff; cursor: pointer; padding: 0; text-align: left;
-    font: inherit; color: inherit;
-    transition: border-color .18s, box-shadow .18s, transform .18s;
+    border: 2px solid var(--pb-card-line);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--pb-card-bg);
+    cursor: pointer;
+    padding: 0;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
   }
-  .pptx-card:hover { border-color: #6ee7b7; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09); transform: translateY(-3px); }
+  .pptx-card:hover { border-color: var(--pb-card-hover); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09); transform: translateY(-3px); }
   .pptx-card:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
-  .pptx-card.selected { border-color: #059669; box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.15); }
+  .pptx-card.selected { border-color: #059669; box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18); }
+  :root[data-theme="dark"] .pptx-card.selected { border-color: #10b981; }
   .pptx-card.selected::after {
-    content: "✓"; position: absolute; top: 8px; right: 8px;
-    width: 22px; height: 22px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: #059669; color: #fff; font-size: 12px; font-weight: 900;
+    content: "✓";
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #059669;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 900;
     box-shadow: 0 3px 8px rgba(5, 150, 105, 0.4);
   }
   .pptx-card .swatches { height: 46px; display: flex; }
   .pptx-card .swatches span { flex: 1; display: block; }
-  .pptx-card .swatches .swatch-bg { border-left: 1px solid #e5e7eb; }
+  .pptx-card .swatches .swatch-bg { border-left: 1px solid var(--pb-swatch-line); }
   .pptx-card .body { padding: 11px 13px 13px; }
-  .pptx-card .name { font-weight: 800; font-size: 13px; color: #065f46; }
-  .pptx-card .desc { font-size: 11px; color: #6b7280; margin-top: 3px; line-height: 1.4; }
+  .pptx-card .name { font-weight: 800; font-size: 13px; color: var(--pb-card-name); }
+  .pptx-card .desc { font-size: 11px; color: var(--pb-card-desc); margin-top: 3px; line-height: 1.4; }
   .pptx-card .badge-him {
-    display: inline-block; background: #fef3c7; color: #92400e;
-    font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 8px; margin-left: 4px;
+    display: inline-block;
+    background: var(--pb-him-bg);
+    color: var(--pb-him-tx);
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 1px 8px;
+    margin-left: 4px;
   }
 
+  /* Live cover preview: a slide, so it keeps the template's own colours.
+     Fonts come from the --lp-* variables set by the script, which keeps the
+     template / dropdown fonts even when a Settings font is forced app-wide. */
   .live-preview-wrap {
-    display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px;
-    padding: 18px; background: linear-gradient(180deg, #f8fbf9, #f1f7f4);
-    border: 1px dashed #c9dfd3; border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    padding: 18px;
+    background: var(--pb-preview-bg);
+    border: 1px dashed var(--pb-preview-line);
+    border-radius: 18px;
   }
-  .live-preview-wrap .lp-label { margin: 0; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #82948c; }
+  .live-preview-wrap .lp-label {
+    margin: 0;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--pb-label);
+  }
   .live-preview {
-    width: 100%; max-width: 420px; aspect-ratio: 16/9; border-radius: 10px;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16); position: relative; overflow: hidden;
-    background: #FFFFFF; font-family: 'Calibri', sans-serif;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    font-family: 'Calibri', sans-serif;
   }
   .live-preview .lp-deco { position: absolute; }
   .live-preview .lp-logo {
-    position: absolute; top: 5%; left: 50%; transform: translateX(-50%);
-    width: 14%; aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;
-    background: rgba(0,0,0,0.04); border-radius: 6px; color: #9ca3af; font-size: 9px;
+    position: absolute;
+    top: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 14%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: 6px;
+    color: #9ca3af;
+    font-size: 9px;
   }
-  .live-preview .lp-school { position: absolute; top: 26%; left: 4%; right: 4%; text-align: center;
-                             font-size: 14px; font-weight: 700; line-height: 1.2; }
-  .live-preview .lp-dept { position: absolute; top: 34%; left: 4%; right: 4%; text-align: center;
-                            font-size: 10px; font-weight: 700; }
-  .live-preview .lp-meta { position: absolute; top: 50%; left: 4%; right: 4%; text-align: center;
-                            font-size: 11px; font-weight: 700; line-height: 1.5; color: #808080; }
-  .rp-foot { margin: 0; text-align: center; font-size: 11.5px; color: #8a9a92; }
+  .live-preview .lp-school { position: absolute; top: 26%; left: 4%; right: 4%; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.2; }
+  .live-preview .lp-dept { position: absolute; top: 34%; left: 4%; right: 4%; text-align: center; font-size: 10px; font-weight: 700; }
+  .live-preview .lp-meta { position: absolute; top: 50%; left: 4%; right: 4%; text-align: center; font-size: 11px; font-weight: 700; line-height: 1.5; color: #808080; }
+  :root[data-font-family] .live-preview .lp-school,
+  :root[data-font-family] .live-preview .lp-dept { font-family: var(--lp-heading, 'Calibri', serif) !important; -webkit-text-stroke: 0 !important; }
+  :root[data-font-family] .live-preview .lp-meta,
+  :root[data-font-family] .live-preview .lp-logo { font-family: var(--lp-body, 'Calibri', sans-serif) !important; -webkit-text-stroke: 0 !important; }
+  .pb-foot { margin: 0; text-align: center; font-size: 11.5px; color: var(--pb-help); line-height: 1.6; }
 
   /* ---------- Official box ---------- */
-  .rp-official {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    padding: 18px 20px; cursor: pointer;
-    background: linear-gradient(135deg, #ecfdf5 0%, #f6fffa 100%);
-    border: 1px solid #bfe9d2; border-radius: 20px;
+  .pb-official {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 20px;
+    cursor: pointer;
+    background: var(--pb-official-bg);
+    border: 1px solid var(--pb-official-line);
+    border-radius: 20px;
     box-shadow: 0 4px 16px rgba(5, 150, 105, 0.06);
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
   }
-  .rp-official:hover { transform: translateY(-2px); border-color: #8fd9b4; box-shadow: 0 10px 24px rgba(5, 150, 105, 0.12); }
-  .rp-official .rp-eyebrow { color: #047857; }
-  .rp-official p { margin: 5px 0 0; font-size: 13px; color: #064e3b; line-height: 1.5; }
-  .rp-official .rp-btn { flex-shrink: 0; white-space: nowrap; }
-  @media (max-width: 560px) { .rp-official { flex-direction: column; align-items: stretch; } }
+  .pb-official:hover {
+    transform: translateY(-2px);
+    border-color: var(--pb-official-hover);
+    box-shadow: 0 10px 24px rgba(5, 150, 105, 0.12);
+  }
+  .pb-official .pb-eyebrow { color: var(--pb-official-eyebrow); }
+  .pb-official p { margin: 5px 0 0; font-size: 13px; color: var(--pb-official-text); line-height: 1.5; }
+  .pb-official .pb-btn { flex-shrink: 0; white-space: nowrap; }
+  @media (max-width: 560px) { .pb-official { flex-direction: column; align-items: stretch; } }
 
   /* ---------- Build cards ---------- */
   .mp-action-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  .rp-gen {
-    position: relative; isolation: isolate; overflow: hidden;
-    padding: 24px; color: #ffffff; border-radius: 22px; margin: 0;
+  .pb-gen {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 24px;
+    color: #ffffff;
+    border-radius: 22px;
+    margin: 0;
     background:
       radial-gradient(circle at 92% 0%, rgba(110, 231, 183, 0.22), transparent 36%),
       linear-gradient(130deg, #065f46 0%, #047857 56%, #059669 100%);
     box-shadow: 0 14px 30px rgba(4, 120, 87, 0.2);
   }
-  .rp-gen h2 { margin: 0 0 5px; font-size: 18px; font-weight: 850; letter-spacing: -0.025em; color: #ffffff; }
-  .rp-gen p { margin: 0 0 16px; font-size: 12.5px; line-height: 1.6; color: #d1fae5; }
-  .rp-gen .rp-hint { margin: 10px 0 0; text-align: center; font-size: 11.5px; color: #a7f3d0; }
-  .rp-gen__btn {
-    display: block; width: 100%; text-align: center; border: 0; border-radius: 13px;
-    padding: 13px 16px; font-family: inherit; font-size: 13.5px; font-weight: 850;
-    cursor: pointer; transition: transform 0.18s ease, background 0.18s ease;
+  :root[data-theme="dark"] .pb-gen {
+    background:
+      radial-gradient(circle at 92% 0%, rgba(110, 231, 183, 0.14), transparent 36%),
+      linear-gradient(130deg, #022c22 0%, #064e3b 56%, #047857 100%);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
   }
-  .rp-gen__btn:hover:not(:disabled) { transform: translateY(-2px); }
-  .rp-gen__btn--primary { background: #ffffff; color: #065f46; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14); }
-  .rp-gen__btn--primary:hover:not(:disabled) { background: #ecfdf5; }
-  .rp-gen__btn--primary:disabled { opacity: 0.7; cursor: wait; }
-  .rp-locked {
-    padding: 13px 14px; border-radius: 13px; text-align: center; font-size: 13px; font-weight: 700;
+  .pb-gen h2 { margin: 0 0 5px; font-size: 18px; font-weight: 850; letter-spacing: -0.025em; color: #ffffff; }
+  .pb-gen p { margin: 0 0 16px; font-size: 12.5px; line-height: 1.6; color: #d1fae5; }
+  .pb-gen .pb-hint { margin: 10px 0 0; text-align: center; font-size: 11.5px; color: #a7f3d0; }
+  .pb-gen__btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    border: 0;
+    border-radius: 13px;
+    padding: 13px 16px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 850;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .pb-gen__btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .pb-gen__btn--primary { background: #ffffff; color: #065f46; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14); }
+  .pb-gen__btn--primary:hover:not(:disabled) { background: #ecfdf5; }
+  .pb-gen__btn--primary:disabled { opacity: 0.7; cursor: wait; }
+
+  .pb-lock {
+    padding: 13px 14px;
+    border-radius: 13px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
     cursor: not-allowed;
   }
-  .rp-locked--on-green { background: rgba(4, 78, 59, 0.5); color: #ecfdf5; border: 2px dashed rgba(110, 231, 183, 0.55); }
-  .rp-locked--on-white { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+  .pb-lock--on-green { background: rgba(4, 78, 59, 0.5); color: #ecfdf5; border: 2px dashed rgba(110, 231, 183, 0.55); }
+  .pb-lock--on-white { background: var(--pb-lock-bg); color: var(--pb-lock-text); border: 1px solid var(--pb-lock-line); }
 
-  .rp-submit {
-    width: 100%; margin-top: 6px; padding: 13px 16px; border: 0; border-radius: 13px;
-    background: linear-gradient(135deg, #059669, #10b981); color: #ffffff;
-    font-family: inherit; font-size: 13.5px; font-weight: 850; cursor: pointer;
+  .pb-submit {
+    width: 100%;
+    margin-top: 6px;
+    padding: 13px 16px;
+    border: 0;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #059669, #10b981);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 850;
+    cursor: pointer;
     box-shadow: 0 6px 16px rgba(5, 150, 105, 0.28);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
   }
-  .rp-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(5, 150, 105, 0.36); }
-  .rp-submit:disabled { opacity: 0.7; cursor: wait; }
+  .pb-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(5, 150, 105, 0.36); }
+  .pb-submit:disabled { opacity: 0.7; cursor: wait; }
 
   /* ---------- Fresh draft panel ---------- */
-  .rp-fresh {
-    display: flex; flex-direction: column; gap: 14px; padding: 18px 20px;
-    background: linear-gradient(135deg, #fffbeb, #fffdf5);
-    border: 1px solid #fde7b0; border-radius: 20px;
+  .pb-fresh {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+    background: var(--pb-fresh-bg);
+    border: 1px solid var(--pb-fresh-line);
+    border-radius: 20px;
   }
-  @media (min-width: 768px) { .rp-fresh { flex-direction: row; align-items: center; justify-content: space-between; } }
-  .rp-fresh h3 { margin: 0; font-size: 14px; font-weight: 850; color: #92400e; }
-  .rp-fresh p { margin: 3px 0 0; font-size: 12px; line-height: 1.55; color: #a16207; }
-  .rp-fresh form { flex-shrink: 0; margin: 0; }
-  .rp-fresh .rp-btn { padding: 11px 18px; }
-  .rp-fresh .rp-locked { padding: 10px 16px; font-size: 12.5px; }
+  @media (min-width: 768px) { .pb-fresh { flex-direction: row; align-items: center; justify-content: space-between; } }
+  .pb-fresh h3 { margin: 0; font-size: 14px; font-weight: 850; color: var(--pb-fresh-title); }
+  .pb-fresh p { margin: 3px 0 0; font-size: 12px; line-height: 1.55; color: var(--pb-fresh-text); }
+  .pb-fresh form { flex-shrink: 0; margin: 0; }
+  .pb-fresh .pb-btn { padding: 11px 18px; }
+  .pb-fresh .pb-lock { padding: 10px 16px; font-size: 12.5px; }
 
-  /* ---------- Overlays ---------- */
+  /* ---------- Generating overlay ---------- */
   #gen-overlay {
-    display: none; position: fixed; inset: 0; z-index: 999999;
-    background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(5px);
-    align-items: center; justify-content: center; padding: 16px;
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(5px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
   }
   #gen-overlay.show { display: flex; }
   #gen-overlay .gen-card {
-    background: #fff; border-radius: 24px; padding: 32px 28px 28px;
-    max-width: 480px; width: 100%; box-shadow: 0 18px 50px rgba(15, 23, 42, 0.3); text-align: center;
+    background: var(--pb-ov-card);
+    border-radius: 24px;
+    padding: 32px 28px 28px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 18px 50px rgba(15, 23, 42, 0.3);
+    text-align: center;
     animation: gen-card-in 0.25s ease-out;
   }
   @keyframes gen-card-in {
     from { opacity: 0; transform: translateY(8px) scale(0.98); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
-  #gen-overlay h3 { margin: 0 0 12px; font-size: 19px; font-weight: 850; color: #065f46; letter-spacing: -0.02em; }
-  #gen-overlay .gen-status { margin: 0 0 20px; font-size: 14px; color: #64748b; min-height: 42px; line-height: 1.5; }
-  .progress-track { width: 100%; height: 12px; background: #e5f3ec; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
-  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#059669,#10b981); border-radius: 999px; transition: width .5s ease-out; }
-  #gen-overlay .gen-hint { font-size: 12px; color: #94a3b8; margin: 0; line-height: 1.5; }
+  #gen-overlay h3 { margin: 0 0 12px; font-size: 19px; font-weight: 850; color: var(--pb-ov-title); letter-spacing: -0.02em; }
+  #gen-overlay .gen-status { margin: 0 0 20px; font-size: 14px; color: var(--pb-ov-sub); min-height: 42px; line-height: 1.5; }
+  .progress-track { width: 100%; height: 12px; background: var(--pb-track); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #059669, #10b981); border-radius: 999px; transition: width 0.5s ease-out; }
+  #gen-overlay .gen-hint { font-size: 12px; color: var(--pb-hint); margin: 0; line-height: 1.5; }
 
+  /* ---------- Switch overlay ---------- */
   #switch-overlay {
-    display: none; position: fixed; inset: 0; z-index: 999999;
-    background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(5px);
-    align-items: center; justify-content: center; padding: 16px; flex-direction: column;
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(5px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    flex-direction: column;
   }
   #switch-overlay.show { display: flex; }
   #switch-overlay .spinner {
-    width: 48px; height: 48px; border: 4px solid #a7f3d0;
-    border-top-color: #10b981; border-radius: 50%;
-    animation: spin 1s linear infinite; margin-bottom: 16px;
+    width: 48px;
+    height: 48px;
+    border: 4px solid #a7f3d0;
+    border-top-color: #10b981;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 16px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  #switch-overlay p { color: #fff; font-size: 16px; font-weight: 500; text-align: center; }
+  #switch-overlay p { color: #ffffff; font-size: 16px; font-weight: 500; text-align: center; }
 
+  /* ---------- Download toast ---------- */
   #download-toast {
-    position: fixed; bottom: 24px; left: 50%; z-index: 1000001;
-    background: linear-gradient(135deg, #047857, #059669); color: #ffffff;
-    border-radius: 999px; padding: 12px 22px 12px 18px;
-    display: flex; align-items: center; gap: 10px;
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 1000001;
+    background: linear-gradient(135deg, #047857, #059669);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 12px 22px 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     box-shadow: 0 12px 32px rgba(5, 150, 105, 0.35);
-    font-size: 14px; font-weight: 600;
-    opacity: 0; transform: translateX(-50%) translateY(24px);
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateX(-50%) translateY(24px);
     transition: opacity 0.3s ease, transform 0.3s ease;
-    pointer-events: none; max-width: calc(100vw - 32px);
+    pointer-events: none;
+    max-width: calc(100vw - 32px);
   }
   #download-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #download-toast .toast-icon { font-size: 18px; line-height: 1; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -463,16 +1038,27 @@
 
   /* ---------- Sample presentation preview ---------- */
   #pptx-preview-overlay {
-    display: none; position: fixed; inset: 0; z-index: 1000000;
-    background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(5px);
-    align-items: center; justify-content: center; padding: 16px;
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    background: rgba(15, 23, 42, 0.92);
+    backdrop-filter: blur(5px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
   }
   #pptx-preview-overlay.show { display: flex; }
   #pptx-preview-overlay .preview-shell {
-    background: #fff; border-radius: 22px; overflow: hidden;
-    width: 100%; max-width: 1100px;
-    display: flex; flex-direction: column;
-    height: 92vh; box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    background: var(--pb-ov-card);
+    border-radius: 22px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    flex-direction: column;
+    height: 92vh;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
     animation: pp-pop 0.25s ease-out;
   }
   @keyframes pp-pop {
@@ -480,120 +1066,223 @@
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
   #pptx-preview-overlay .preview-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 18px; border-bottom: 1px solid #e8efec; background: #f9fcfa;
-    gap: 12px; flex-wrap: wrap; flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--pb-pv-line);
+    background: var(--pb-pv-head);
+    gap: 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
   }
-  #pptx-preview-overlay .preview-header h3 { margin: 0; font-size: 15px; font-weight: 800; color: #065f46; }
-  #pptx-preview-overlay .preview-header p { margin: 2px 0 0; font-size: 12px; color: #6b7280; }
+  #pptx-preview-overlay .preview-header h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--pb-pv-title); }
+  #pptx-preview-overlay .preview-header p { margin: 2px 0 0; font-size: 12px; color: var(--pb-pv-sub); }
   #pptx-preview-overlay .preview-actions { display: flex; gap: 8px; align-items: center; }
   #pptx-preview-overlay .preview-btn {
-    border: 0; border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700;
-    cursor: pointer; text-decoration: none; display: inline-block;
+    border: 0;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
   }
-  #pptx-preview-overlay .preview-btn.close { background: #ecfdf5; color: #047857; }
-  #pptx-preview-overlay .preview-btn.close:hover { background: #d1fae5; }
+  #pptx-preview-overlay .preview-btn.close { background: var(--pb-pv-close-bg); color: var(--pb-pv-close-tx); }
+  #pptx-preview-overlay .preview-btn.close:hover { background: var(--pb-pv-close-hv); }
   #pptx-preview-overlay .preview-info-banner {
-    padding: 10px 18px; background: #ecfdf5; border-bottom: 1px solid #a7f3d0;
-    color: #065f46; font-size: 12px; line-height: 1.5; flex-shrink: 0;
+    padding: 10px 18px;
+    background: var(--pb-pv-banner-bg);
+    border-bottom: 1px solid var(--pb-pv-banner-line);
+    color: var(--pb-pv-banner-tx);
+    font-size: 12px;
+    line-height: 1.5;
+    flex-shrink: 0;
   }
-  #pptx-preview-overlay .preview-info-banner strong { color: #047857; }
-  #pptx-preview-overlay .preview-body { flex: 1; position: relative; background: #1f2937; overflow: hidden; min-height: 0; }
+  #pptx-preview-overlay .preview-info-banner strong { color: var(--pb-pv-banner-st); }
+  #pptx-preview-overlay .preview-body { flex: 1; position: relative; background: var(--pb-pv-stage); overflow: hidden; min-height: 0; }
   #pptx-preview-overlay .pptx-slide-track {
-    display: flex; flex-direction: row; width: 100%; height: 100%;
-    transition: transform 0.55s cubic-bezier(0.4, 0.0, 0.2, 1); will-change: transform;
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
   }
   #pptx-preview-overlay .pptx-slide {
-    flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-    padding: 20px; min-width: 0;
+    flex: 0 0 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    min-width: 0;
   }
 
-  /* SLIDE SHEET (v12 responsive scaling): every size inside is in em and the
-     sheet font-size is set by fitPptxSheets() to width / 55. */
+  /* SLIDE SHEET: a slide is a printed page, so it is always white with dark
+     text and Times New Roman, whatever theme, font family or boldness the
+     user picked in Settings. Every size inside is in em and the sheet
+     font-size is set by fitPptxSheets() to width / 55. */
   #pptx-preview-overlay .pptx-slide-sheet {
-    background: #fff; width: 100%; max-width: 900px; aspect-ratio: 16 / 9;
-    border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.35);
-    position: relative; overflow: hidden;
+    background: #ffffff;
+    width: 100%;
+    max-width: 900px;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    position: relative;
+    overflow: hidden;
     font-family: 'Times New Roman', Times, serif;
-    color: #1a1a1a; font-size: 15px; line-height: 1.4;
+    font-weight: 400;
+    color: #1a1a1a;
+    font-size: 15px;
+    line-height: 1.4;
+    -webkit-text-stroke: 0;
+  }
+  :root[data-font-family] #pptx-preview-overlay .pptx-slide-sheet,
+  :root[data-font-family] #pptx-preview-overlay .pptx-slide-sheet * {
+    font-family: "Times New Roman", Times, "Liberation Serif", serif !important;
+    -webkit-text-stroke: 0 !important;
   }
   #pptx-preview-overlay .slide-deco { position: absolute; left: 0; right: 0; }
   #pptx-preview-overlay .slide-bot-wine  { bottom: 6%; height: 2.67%; background: #800000; }
-  #pptx-preview-overlay .slide-bot-black { bottom: 3.33%; height: 1.33%; background: #000; }
+  #pptx-preview-overlay .slide-bot-black { bottom: 3.33%; height: 1.33%; background: #000000; }
   #pptx-preview-overlay .slide-bot-brown { bottom: 0; height: 4.67%; background: #8B4513; }
   #pptx-preview-overlay .slide-cover-line1 { top: 27%; left: 5%; right: 5%; height: 1.07%; background: #800000; }
   #pptx-preview-overlay .slide-cover-line2 { top: 47%; left: 5%; right: 5%; height: 1.07%; background: #800000; }
   #pptx-preview-overlay .slide-logo {
-    position: absolute; top: 5%; left: 50%; transform: translateX(-50%);
-    width: 12%; aspect-ratio: 1/1;
-    border: 1.5px dashed #d1d5db; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-family: Arial, sans-serif; font-size: 0.6em; color: #9ca3af; letter-spacing: 0.1em;
+    position: absolute;
+    top: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 12%;
+    aspect-ratio: 1 / 1;
+    border: 1.5px dashed #d1d5db;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6em;
+    color: #9ca3af;
+    letter-spacing: 0.1em;
   }
   #pptx-preview-overlay .slide-cover-school {
-    position: absolute; top: 30%; left: 3%; right: 3%; text-align: center;
-    font-weight: 700; font-size: 2.2em; letter-spacing: 0.03em; line-height: 1.1; white-space: nowrap;
+    position: absolute;
+    top: 30%;
+    left: 3%;
+    right: 3%;
+    text-align: center;
+    font-weight: 700;
+    font-size: 2.2em;
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+    white-space: nowrap;
   }
   #pptx-preview-overlay .slide-cover-dept {
-    position: absolute; top: 39%; left: 3%; right: 3%; text-align: center;
-    font-weight: 700; font-size: 1.3em; line-height: 1.1; white-space: nowrap;
+    position: absolute;
+    top: 39%;
+    left: 3%;
+    right: 3%;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.3em;
+    line-height: 1.1;
+    white-space: nowrap;
   }
   #pptx-preview-overlay .slide-cover-meta { position: absolute; top: 53%; left: 5%; right: 5%; text-align: center; color: #808080; }
   #pptx-preview-overlay .slide-cover-name  { font-size: 1.9em; font-weight: 700; margin-bottom: 0.35em; line-height: 1.15; }
   #pptx-preview-overlay .slide-cover-index { font-size: 1.5em; margin-bottom: 0.25em; line-height: 1.15; }
   #pptx-preview-overlay .slide-cover-level { font-size: 1.5em; line-height: 1.15; }
   #pptx-preview-overlay .slide-corner-logo {
-    position: absolute; top: 2%; width: 8%; aspect-ratio: 1/1;
-    border: 1px dashed #d1d5db; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    font-family: Arial, sans-serif; font-size: 0.55em; color: #9ca3af;
+    position: absolute;
+    top: 2%;
+    width: 8%;
+    aspect-ratio: 1 / 1;
+    border: 1px dashed #d1d5db;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55em;
+    color: #9ca3af;
   }
   #pptx-preview-overlay .slide-corner-logo.left  { left: 3%; }
   #pptx-preview-overlay .slide-corner-logo.right { right: 3%; }
   #pptx-preview-overlay .slide-heading {
-    position: absolute; top: 4%; left: 13%; right: 13%;
-    text-align: center; font-weight: 700; font-size: 2.1em; letter-spacing: 0.05em;
-    white-space: nowrap; line-height: 1.2;
+    position: absolute;
+    top: 4%;
+    left: 13%;
+    right: 13%;
+    text-align: center;
+    font-weight: 700;
+    font-size: 2.1em;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    line-height: 1.2;
+    color: #1a1a1a;
   }
   #pptx-preview-overlay .slide-rule { position: absolute; top: 17%; left: 7%; right: 7%; height: 1%; background: #800000; }
   #pptx-preview-overlay .slide-body {
-    position: absolute; top: 21%; left: 8%; right: 8%; bottom: 12%;
-    display: flex; flex-direction: column; justify-content: flex-start; padding-left: 0.4em;
+    position: absolute;
+    top: 21%;
+    left: 8%;
+    right: 8%;
+    bottom: 12%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-left: 0.4em;
   }
   #pptx-preview-overlay .slide-body.v-center { justify-content: center; }
   #pptx-preview-overlay .slide-body ul { list-style: disc; padding-left: 1.1em; margin: 0; }
-  #pptx-preview-overlay .slide-body li { font-size: 1.15em; margin-bottom: 0.5em; line-height: 1.35; }
+  #pptx-preview-overlay .slide-body li { font-size: 1.15em; margin-bottom: 0.5em; line-height: 1.35; color: #1a1a1a; }
 
   #pptx-preview-overlay .preview-footer {
-    padding: 10px 16px; background: #f9fcfa; border-top: 1px solid #e8efec;
-    display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 10px 16px;
+    background: var(--pb-pv-head);
+    border-top: 1px solid var(--pb-pv-line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
   }
   #pptx-preview-overlay .preview-dots { display: flex; gap: 6px; }
   #pptx-preview-overlay .preview-dots span {
-    width: 8px; height: 8px; border-radius: 50%; background: #d1d5db;
-    transition: background 0.2s, transform 0.2s; cursor: pointer;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--pb-pv-dot);
+    transition: background 0.2s, transform 0.2s;
+    cursor: pointer;
   }
   #pptx-preview-overlay .preview-dots span.active { background: #059669; transform: scale(1.25); }
-  #pptx-preview-overlay .preview-hint-text { font-size: 11px; color: #6b7280; text-align: center; margin: 0; }
+  #pptx-preview-overlay .preview-hint-text { font-size: 11px; color: var(--pb-pv-hint); text-align: center; margin: 0; }
 
   @media (max-width: 640px) {
     #pptx-preview-overlay { padding: 0; }
     #pptx-preview-overlay .preview-shell { border-radius: 0; height: 100vh; max-width: 100%; }
     #pptx-preview-overlay .pptx-slide { padding: 8px; }
     #pptx-preview-overlay .pptx-slide-sheet { border-radius: 4px; }
-    .rp-header { padding: 20px; border-radius: 18px; }
-    .rp-panel { padding: 17px; border-radius: 17px; }
+    .pb-header { padding: 20px; border-radius: 18px; }
+    .pb-panel { padding: 17px; border-radius: 17px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .rp *, .rp *::before, .rp *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    .pb *, .pb *::before, .pb *::after,
+    #gen-overlay *, #pptx-preview-overlay *, #download-toast {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 </style>
 
-<div class="rp">
+<div class="pb">
 
   <!-- ===== Header ===== -->
-  <header class="rp-header">
-    <span class="rp-eyebrow"><span aria-hidden="true">✦</span> Practicum presentation</span>
+  <header class="pb-header">
+    <span class="pb-eyebrow"><span aria-hidden="true">✦</span> Practicum presentation</span>
     <h1>Presentation builder</h1>
     <p>
       Choose a template, preview it live, then build. The deck is drafted from
@@ -609,12 +1298,12 @@
   ============================================================
   {% endcomment %}
   {% if not user.first_name and not user.last_name %}
-  <div class="rp-alert rp-alert--amber">
-    <div class="rp-alert__icon" aria-hidden="true">⚠️</div>
-    <div class="rp-alert__body">
-      <p class="rp-alert__title">Your full name is missing</p>
-      <p class="rp-alert__text">
-        You haven't set your first or last name on your profile. The generated presentation cover will display your <strong>username</strong> instead of your real name. To fix this, please <a href="{% url 'profile' %}" style="text-decoration:underline;font-weight:800;color:inherit;">update your profile details</a> before building.
+  <div class="pb-alert pb-alert--amber">
+    <div class="pb-alert__icon" aria-hidden="true">⚠️</div>
+    <div class="pb-alert__body">
+      <p class="pb-alert__title">Your full name is missing</p>
+      <p class="pb-alert__text">
+        You haven't set your first or last name on your profile. The generated presentation cover will display your <strong>username</strong> instead of your real name. To fix this, please <a href="{% url 'profile' %}" class="pb-alert__link">update your profile details</a> before building.
       </p>
     </div>
   </div>
@@ -679,8 +1368,7 @@
         <p class="mp-ai-status__note">{{ pptx_ai_note }}</p>
         {% if pptx_failed_keys %}
           <form method="post"
-                action="{% url 'retry_pptx_sections' %}?attachment_id={{ session.id }}"
-                style="margin:0;">
+                action="{% url 'retry_pptx_sections' %}?attachment_id={{ session.id }}">
             {% csrf_token %}
             {% for k in pptx_failed_keys %}
               <input type="hidden" name="keys" value="{{ k }}">
@@ -719,58 +1407,58 @@
 
   <!-- PHASE 3 GATE: subscription state banner -->
   {% if user_subscription_status == 'partial' %}
-  <div class="rp-alert rp-alert--blue">
-    <div class="rp-alert__icon" aria-hidden="true">🌱</div>
-    <div class="rp-alert__body">
-      <p class="rp-alert__title">Awaiting your next attachment</p>
-      <p class="rp-alert__text">
+  <div class="pb-alert pb-alert--blue">
+    <div class="pb-alert__icon" aria-hidden="true">🌱</div>
+    <div class="pb-alert__body">
+      <p class="pb-alert__title">Awaiting your next attachment</p>
+      <p class="pb-alert__text">
         Your first practicum period is complete and your second period is <strong>already paid for</strong>.
         Presentation generation will resume automatically once you start your next attachment and the admin reactivates your access.
         <strong>No new payment is needed.</strong> You can still download any presentation you already built.
       </p>
-      <a href="{% url 'start_attachment' %}" class="rp-btn rp-btn--blue">Start your next attachment →</a>
+      <a href="{% url 'start_attachment' %}" class="pb-btn pb-btn--blue">Start your next attachment →</a>
     </div>
   </div>
   {% elif user_subscription_status == 'pending' %}
-  <div class="rp-alert rp-alert--purple">
-    <div class="rp-alert__icon" aria-hidden="true">⏳</div>
-    <div class="rp-alert__body">
-      <p class="rp-alert__title">Payment pending verification</p>
-      <p class="rp-alert__text">
+  <div class="pb-alert pb-alert--purple">
+    <div class="pb-alert__icon" aria-hidden="true">⏳</div>
+    <div class="pb-alert__body">
+      <p class="pb-alert__title">Payment pending verification</p>
+      <p class="pb-alert__text">
         Once an admin verifies your payment reference, you'll be able to build and regenerate presentations.
       </p>
-      <a href="{% url 'subscribe' %}" class="rp-btn rp-btn--purple">View pending payment →</a>
+      <a href="{% url 'subscribe' %}" class="pb-btn pb-btn--purple">View pending payment →</a>
     </div>
   </div>
   {% elif user_subscription_status == 'unsubscribed' %}
-  <div class="rp-alert rp-alert--amber">
-    <div class="rp-alert__icon" aria-hidden="true">🔒</div>
-    <div class="rp-alert__body">
-      <p class="rp-alert__title">Generation locked</p>
-      <p class="rp-alert__text">
+  <div class="pb-alert pb-alert--amber">
+    <div class="pb-alert__icon" aria-hidden="true">🔒</div>
+    <div class="pb-alert__body">
+      <p class="pb-alert__title">Generation locked</p>
+      <p class="pb-alert__text">
         You can browse templates and preview the layout — but building and regenerating presentations require an active subscription.
       </p>
-      <a href="{% url 'subscribe' %}" class="rp-btn rp-btn--amber">Subscribe to unlock →</a>
+      <a href="{% url 'subscribe' %}" class="pb-btn pb-btn--amber">Subscribe to unlock →</a>
     </div>
   </div>
   {% endif %}
   <!-- END PHASE 3 GATE -->
 
   {% if has_pptx %}
-  <section class="rp-ready">
-    <div class="rp-ready__row">
-      <div style="min-width:0;">
-        <span class="rp-eyebrow"><span aria-hidden="true">●</span> Deck available</span>
+  <section class="pb-ready">
+    <div class="pb-ready__row">
+      <div class="pb-ready__main">
+        <span class="pb-eyebrow"><span aria-hidden="true">●</span> Deck available</span>
         <h2>Your presentation is ready!</h2>
         <p>
           Template: <strong>{{ report.pptx_template }}</strong> · Last built: {{ report.generated_at|date:"j M Y, H:i" }}
         </p>
       </div>
-      <div class="rp-ready__actions">
-        <a href="{% url 'pptx_content' %}?attachment_id={{ session.id }}" class="rp-btn rp-btn--light">
+      <div class="pb-ready__actions">
+        <a href="{% url 'pptx_content' %}?attachment_id={{ session.id }}" class="pb-btn pb-btn--light">
           ✏️ Edit slide text
         </a>
-        <a href="{% url 'download_pptx' %}?attachment_id={{ session.id }}" data-no-loading class="pptx-download-btn rp-btn rp-btn--orange">
+        <a href="{% url 'download_pptx' %}?attachment_id={{ session.id }}" data-no-loading class="pptx-download-btn pb-btn pb-btn--orange">
           Download PowerPoint
         </a>
       </div>
@@ -813,17 +1501,17 @@
 
   {# PHASE 7: overflow warnings surfaced from the last build #}
   {% if overflow_warnings %}
-  <div class="rp-alert rp-alert--amber" style="border-color:#fbbf24;">
-    <div class="rp-alert__icon" aria-hidden="true">⚠️</div>
-    <div class="rp-alert__body">
-      <p class="rp-alert__title" style="font-size:15px;">
+  <div class="pb-alert pb-alert--amber pb-alert--strong">
+    <div class="pb-alert__icon" aria-hidden="true">⚠️</div>
+    <div class="pb-alert__body">
+      <p class="pb-alert__title pb-alert__title--lg">
         {{ overflow_warnings|length }} slide{{ overflow_warnings|length|pluralize }} may have cut-off text
       </p>
-      <p class="rp-alert__text">
+      <p class="pb-alert__text">
         With your current font size, this content may not fit on the slide.
         The PowerPoint will still build, but text on the slides below may run off the slide edge.
       </p>
-      <ul class="rp-alert__list">
+      <ul class="pb-alert__list">
         {% for w in overflow_warnings %}
         <li>
           <strong>{{ w.slide }}</strong> —
@@ -833,7 +1521,7 @@
         </li>
         {% endfor %}
       </ul>
-      <p class="rp-alert__fix">
+      <p class="pb-alert__fix">
         <strong>Fixes:</strong>
         lower the font size (try {{ overflow_warnings.0.font_size|add:"-6" }}pt or smaller),
         increase <em>Max bullets per slide</em>,
@@ -844,9 +1532,9 @@
   {% endif %}
 
   <!-- ===== Attachment switcher ===== -->
-  <section class="rp-panel rp-switch">
+  <section class="pb-panel pb-switch">
     <form method="get" action="{% url 'pptx_options' %}" id="switch-att-form">
-      <label for="attachment_id" class="rp-label">Select the attachment you're presenting</label>
+      <label for="attachment_id" class="pb-label">Select the attachment you're presenting</label>
       <select name="attachment_id" id="attachment_id" onchange="showSwitchOverlay()">
         {% for att in all_attachments %}
           <option value="{{ att.id }}" {% if att.id == session.id %}selected{% endif %}>
@@ -858,10 +1546,10 @@
   </section>
 
   <!-- ===== Template chooser ===== -->
-  <section class="rp-panel">
-    <span class="rp-eyebrow">Step 1</span>
-    <h2 class="rp-title" style="margin-top:5px;">Choose a template</h2>
-    <p class="rp-desc" style="margin-bottom:16px;">
+  <section class="pb-panel">
+    <span class="pb-eyebrow">Step 1</span>
+    <h2 class="pb-title pb-title--step">Choose a template</h2>
+    <p class="pb-desc pb-desc--gap">
       Click any card to select it. The preview updates live. Only <strong>COHY Classic</strong>
       shows the college logo — all other templates are pure designs.
     </p>
@@ -902,24 +1590,24 @@
     <div class="live-preview-wrap">
       <p class="lp-label">Live preview (cover slide)</p>
       <div class="live-preview" id="live-preview"></div>
-      <p class="rp-foot">This is exactly how the cover page will look.</p>
+      <p class="pb-foot">This is exactly how the cover page will look.</p>
     </div>
   </section>
 
   <!-- ===== Official format box ===== -->
-  <div id="official-box" class="rp-official" onclick="pickOfficialTemplate()">
+  <div id="official-box" class="pb-official" onclick="pickOfficialTemplate()">
     <div>
-      <span class="rp-eyebrow">Official HIM format (recommended)</span>
+      <span class="pb-eyebrow">Official HIM format (recommended)</span>
       <p>
         <strong>COHY Classic</strong> — maroon &amp; gold academic bars, Times New Roman — the department standard.
       </p>
     </div>
-    <button type="button" class="rp-btn rp-btn--green">Auto-fill Settings ↓</button>
+    <button type="button" class="pb-btn pb-btn--green">Auto-fill Settings ↓</button>
   </div>
 
   <!-- ===== Build forms ===== -->
   <div class="mp-action-grid">
-    <form method="post" id="gen-official-form" class="rp-gen"
+    <form method="post" id="gen-official-form" class="pb-gen"
           {% if selected_pptx_template != 'cohy_classic' %}style="display:none;"{% endif %}>
       {% csrf_token %}
       <input type="hidden" name="attachment_id" value="{{ session.id }}">
@@ -930,14 +1618,14 @@
       </p>
       <!-- PHASE 3 GATE: official build button -->
       {% if user_subscription_status == 'subscribed' %}
-        <button type="submit" id="gen-official-btn" class="rp-gen__btn rp-gen__btn--primary">
+        <button type="submit" id="gen-official-btn" class="pb-gen__btn pb-gen__btn--primary">
           {% if has_pptx %}Rebuild Official Presentation{% else %}Build Official Presentation{% endif %}
         </button>
         {% if has_pptx %}
-          <p class="rp-hint">Not satisfied? Rebuild as many times as you need until it looks just right.</p>
+          <p class="pb-hint">Not satisfied? Rebuild as many times as you need until it looks just right.</p>
         {% endif %}
       {% else %}
-        <div class="rp-locked rp-locked--on-green"
+        <div class="pb-lock pb-lock--on-green"
              title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to build presentations{% endif %}">
           🔒
           {% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated
@@ -949,77 +1637,77 @@
       <!-- END PHASE 3 GATE -->
     </form>
 
-    <form method="post" id="gen-custom-form" class="rp-panel">
+    <form method="post" id="gen-custom-form" class="pb-panel">
       {% csrf_token %}
       <input type="hidden" name="attachment_id" value="{{ session.id }}">
       <input type="hidden" name="action" value="build_custom">
 
-      <span class="rp-eyebrow">Step 2</span>
-      <h2 class="rp-title" style="margin-top:5px;">Build Custom Presentation</h2>
-      <p class="rp-desc" style="margin-bottom:18px;">
+      <span class="pb-eyebrow">Step 2</span>
+      <h2 class="pb-title pb-title--step">Build Custom Presentation</h2>
+      <p class="pb-desc pb-desc--gap-lg">
         Choose a template and adjust content settings. Leave fields as-is to keep the defaults.
       </p>
 
-      <div class="rp-field">
+      <div class="pb-field">
         <label for="{{ custom_form.pptx_template.id_for_label }}">{{ custom_form.pptx_template.label }}</label>
         {{ custom_form.pptx_template }}
         {% if custom_form.pptx_template.help_text %}
-          <p class="rp-help">{{ custom_form.pptx_template.help_text }}</p>
+          <p class="pb-help">{{ custom_form.pptx_template.help_text }}</p>
         {% endif %}
       </div>
 
-      <div class="rp-field">
+      <div class="pb-field">
         <label for="{{ custom_form.font_size.id_for_label }}">{{ custom_form.font_size.label }}</label>
         {{ custom_form.font_size }}
-        <p class="rp-help">
+        <p class="pb-help">
           Typical: <strong>18pt</strong> fits ~6 medium bullets · <strong>28pt</strong> fits ~4 bullets · <strong>40pt</strong> fits ~2–3 bullets.
           Sizes above 28pt will often trigger overflow warnings.
         </p>
       </div>
 
       {# PHASE 7: font family dropdowns #}
-      <div class="rp-two">
-        <div class="rp-field">
+      <div class="pb-two">
+        <div class="pb-field">
           <label for="{{ custom_form.heading_font_family.id_for_label }}">{{ custom_form.heading_font_family.label }}</label>
           {{ custom_form.heading_font_family }}
           {% if custom_form.heading_font_family.help_text %}
-            <p class="rp-help">{{ custom_form.heading_font_family.help_text }}</p>
+            <p class="pb-help">{{ custom_form.heading_font_family.help_text }}</p>
           {% endif %}
         </div>
-        <div class="rp-field">
+        <div class="pb-field">
           <label for="{{ custom_form.body_font_family.id_for_label }}">{{ custom_form.body_font_family.label }}</label>
           {{ custom_form.body_font_family }}
           {% if custom_form.body_font_family.help_text %}
-            <p class="rp-help">{{ custom_form.body_font_family.help_text }}</p>
+            <p class="pb-help">{{ custom_form.body_font_family.help_text }}</p>
           {% endif %}
         </div>
       </div>
 
-      <div class="rp-two">
-        <div class="rp-field">
+      <div class="pb-two">
+        <div class="pb-field">
           <label for="{{ custom_form.max_bullets.id_for_label }}">{{ custom_form.max_bullets.label }}</label>
           {{ custom_form.max_bullets }}
           {% if custom_form.max_bullets.help_text %}
-            <p class="rp-help">{{ custom_form.max_bullets.help_text }}</p>
+            <p class="pb-help">{{ custom_form.max_bullets.help_text }}</p>
           {% endif %}
         </div>
-        <div class="rp-field">
+        <div class="pb-field">
           <label for="{{ custom_form.max_chars_per_bullet.id_for_label }}">{{ custom_form.max_chars_per_bullet.label }}</label>
           {{ custom_form.max_chars_per_bullet }}
         </div>
       </div>
 
-      <div class="rp-check" style="margin-bottom:18px;">
+      <div class="pb-check pb-check--gap">
         {{ custom_form.include_speaker_notes }}
         <label for="{{ custom_form.include_speaker_notes.id_for_label }}">{{ custom_form.include_speaker_notes.label }}</label>
       </div>
 
-      <fieldset class="rp-fieldset">
+      <fieldset class="pb-fieldset">
         <legend>Which slides to include</legend>
-        <div class="rp-check-grid">
+        <div class="pb-check-grid">
           {% for field in custom_form %}
             {% if field.name|slice:":6" == "slide_" %}
-              <div class="rp-check">
+              <div class="pb-check">
                 {{ field }}
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               </div>
@@ -1030,11 +1718,11 @@
 
       <!-- PHASE 3 GATE: custom build button -->
       {% if user_subscription_status == 'subscribed' %}
-        <button type="submit" id="gen-custom-btn" class="rp-submit">
+        <button type="submit" id="gen-custom-btn" class="pb-submit">
           {% if has_pptx %}Rebuild Custom Presentation{% else %}Build Custom Presentation{% endif %}
         </button>
       {% else %}
-        <div class="rp-locked rp-locked--on-white"
+        <div class="pb-lock pb-lock--on-white"
              title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to build presentations{% endif %}">
           🔒
           {% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated
@@ -1048,7 +1736,7 @@
   </div>
 
   {% if has_pptx %}
-  <section class="rp-fresh">
+  <section class="pb-fresh">
     <div>
       <h3>Want a fresh AI draft?</h3>
       <p>
@@ -1063,9 +1751,9 @@
       <input type="hidden" name="pptx_template" value="{{ report.pptx_template|default:'cohy_classic' }}">
       <!-- PHASE 3 GATE: regenerate button -->
       {% if user_subscription_status == 'subscribed' %}
-        <button type="submit" id="regen-btn" class="rp-btn rp-btn--amber">Reset AI &amp; Rebuild</button>
+        <button type="submit" id="regen-btn" class="pb-btn pb-btn--amber">Reset AI &amp; Rebuild</button>
       {% else %}
-        <div class="rp-locked rp-locked--on-white"
+        <div class="pb-lock pb-lock--on-white"
              title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to regenerate{% endif %}">
           🔒
           {% if user_subscription_status == 'partial' %}Awaiting next attachment
@@ -1079,7 +1767,7 @@
   </section>
   {% endif %}
 
-  <p class="rp-foot">
+  <p class="pb-foot">
     Building the deck also produces a matching PDF version you can print or share.
     The AI drafts on first use only — subsequent builds reuse the saved content.
   </p>
@@ -1349,6 +2037,11 @@
     const bodyFont    = (bodyFontSelect    && bodyFontSelect.value)    || card.dataset.bodyFont    || 'Calibri';
     const hasLogo     = card.dataset.hasLogo === '1';
 
+    // Fonts go through CSS variables so the template / dropdown fonts survive
+    // the app-wide font from Settings (which is forced with !important).
+    livePreview.style.setProperty('--lp-heading', "'" + headingFont + "', serif");
+    livePreview.style.setProperty('--lp-body', "'" + bodyFont + "', sans-serif");
+
     let decos = '';
     livePreview.style.background = bg;
 
@@ -1383,12 +2076,12 @@
 
     const metaHtml = '<div class="lp-meta" style="color:' +
       (style === 'classic_bar' ? '#808080' : bodyColor) +
-      '; font-family:\'' + bodyFont + '\',sans-serif;">Student Name<br>COHY/HIM/25/001<br>LEVEL 300</div>';
+      '; font-family:var(--lp-body);">Student Name<br>COHY/HIM/25/001<br>LEVEL 300</div>';
 
     livePreview.innerHTML =
       decos + logoHtml +
-      '<div class="lp-school" style="color:' + titleTextColor + '; font-family:\'' + headingFont + '\',serif;">COLLEGE OF HEALTH, YAMFO</div>' +
-      '<div class="lp-dept" style="color:' + bodyColor + '; font-family:\'' + headingFont + '\',serif;">DEPARTMENT OF HEALTH INFORMATION MANAGEMENT</div>' +
+      '<div class="lp-school" style="color:' + titleTextColor + '; font-family:var(--lp-heading);">COLLEGE OF HEALTH, YAMFO</div>' +
+      '<div class="lp-dept" style="color:' + bodyColor + '; font-family:var(--lp-heading);">DEPARTMENT OF HEALTH INFORMATION MANAGEMENT</div>' +
       metaHtml;
   }
 

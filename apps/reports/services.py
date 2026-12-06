@@ -12,7 +12,7 @@ from django.utils.text import slugify
 
 from docx import Document
 from docx.shared import Pt, Inches, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
@@ -435,6 +435,121 @@ def _natural_list(text, lower_first=False):
     if len(items) == 1:
         return items[0]
     return ', '.join(items[:-1]) + ' and ' + items[-1]
+
+
+# ============================================================
+# Word (DOCX) table of contents — pre-filled so it shows everywhere
+# ============================================================
+# A bare TOC field only shows its placeholder until Word updates it, which
+# never happens in Word mobile, WPS, Google Docs or preview panes. So we
+# write the real entries (title + dotted leader + page number) INSIDE the
+# TOC field. Every viewer shows them immediately; desktop Word still
+# refreshes the page numbers when the file opens (w:updateFields).
+#
+# Keep this list in the SAME ORDER as the add_heading(...) calls in
+# build_docx(). Each entry is (heading text, content key used to estimate
+# the page number).
+_TOC_ENTRIES = [
+    ('INTRODUCTION', 'introduction'),
+    ('FACILITY PROFILE', 'facility_profile'),
+    ('ACTIVITIES PERFORMED', 'activities_performed'),
+    ('SKILLS ACQUIRED', 'skills_acquired'),
+    ('WORKSHOPS', 'workshops'),
+    ('LESSONS LEARNT', 'lessons_learnt'),
+    ('OBSERVATIONS', 'observation'),
+    ('CHALLENGES', 'challenges'),
+    ('RECOMMENDATIONS', 'recommendations'),
+    ('CONCLUSION', 'conclusion'),
+    ('SIGNATURE AND DATE', None),
+]
+
+
+def _toc_bookmark_name(index):
+    return f'_TocPrac{index}'
+
+
+def _fld_char(run, kind):
+    el = OxmlElement('w:fldChar')
+    el.set(qn('w:fldCharType'), kind)
+    run._r.append(el)
+
+
+def _fld_instr(run, text):
+    el = OxmlElement('w:instrText')
+    el.set(qn('xml:space'), 'preserve')
+    el.text = text
+    run._r.append(el)
+
+
+def _bookmark_paragraph(paragraph, name, bookmark_id):
+    """Wrap a heading paragraph in a bookmark so PAGEREF can point at it."""
+    start = OxmlElement('w:bookmarkStart')
+    start.set(qn('w:id'), str(bookmark_id))
+    start.set(qn('w:name'), name)
+    end = OxmlElement('w:bookmarkEnd')
+    end.set(qn('w:id'), str(bookmark_id))
+    first_run = paragraph._p.find(qn('w:r'))
+    if first_run is not None:
+        first_run.addprevious(start)
+    else:
+        paragraph._p.append(start)
+    paragraph._p.append(end)
+
+
+def _add_toc(doc, content):
+    """
+    Real Word TOC field, PRE-FILLED with the section titles and estimated
+    page numbers. Word replaces the numbers with exact ones when the file
+    is opened; other viewers keep showing the pre-filled entries.
+    """
+    section = doc.sections[0]
+    text_width = section.page_width - section.left_margin - section.right_margin
+
+    # Rough page estimate: cover = page 1, contents = page 2, body from 3.
+    est_pages, running = [], 0
+    for _, key in _TOC_ENTRIES:
+        est_pages.append(3 + running // 2200)
+        running += len(content.get(key, '') if key else '') + 150
+
+    last_index = len(_TOC_ENTRIES) - 1
+    for i, (title, _key) in enumerate(_TOC_ENTRIES):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.tab_stops.add_tab_stop(
+            text_width, WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS
+        )
+
+        if i == 0:
+            # Open the outer TOC field
+            r = p.add_run()
+            _fld_char(r, 'begin')
+            _fld_instr(r, 'TOC \\o "1-1" \\h \\z \\u')
+            _fld_char(r, 'separate')
+
+        r = p.add_run(title)
+        r.font.name = 'Times New Roman'
+        r.font.size = Pt(12)
+
+        r = p.add_run('\t')
+        r.font.name = 'Times New Roman'
+
+        # Inner PAGEREF field with the estimated page number as its result
+        r = p.add_run()
+        _fld_char(r, 'begin')
+        r = p.add_run()
+        _fld_instr(r, f' PAGEREF {_toc_bookmark_name(i)} \\h ')
+        r = p.add_run()
+        _fld_char(r, 'separate')
+        r = p.add_run(str(est_pages[i]))
+        r.font.name = 'Times New Roman'
+        r.font.size = Pt(12)
+        r = p.add_run()
+        _fld_char(r, 'end')
+
+        if i == last_index:
+            # Close the outer TOC field
+            r = p.add_run()
+            _fld_char(r, 'end')
 
 
 class PracticumReportBuilder:
@@ -1302,8 +1417,7 @@ class PracticumReportBuilder:
             except Exception:
                 pass
 
-        # --- COVER PAGE ---
-                # --- COVER PAGE (styled to match the PDF cover exactly) ---
+        # --- COVER PAGE (styled to match the PDF cover exactly) ---
         school_info = self._school()
 
         title = doc.add_paragraph()
@@ -1378,12 +1492,14 @@ class PracticumReportBuilder:
         spacer.paragraph_format.space_before = Pt(0)
         spacer.paragraph_format.space_after = Pt(48)
 
-                # Resolve the student name — full name first, then username fallback.
+        # Resolve the student name — full name first, then username fallback.
         # Mirrors build_context()'s `d['name']` so the DOCX cover and the PDF
         # cover always show the same value.
-        _d = self._prepare()
+        d = self._prepare()
+        content = self.effective_content()
+
         student_name = (
-            _d.get('name')
+            d.get('name')
             or getattr(self.user, 'full_name', '').strip()
             or self.user.get_full_name().strip()
             or self.user.username
@@ -1395,7 +1511,7 @@ class PracticumReportBuilder:
         run.bold = True
         run.font.size = Pt(12)
         run.font.name = 'Times New Roman'
-        
+
         idx = doc.add_paragraph()
         idx.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = idx.add_run(self.user.index_number or '')
@@ -1406,59 +1522,35 @@ class PracticumReportBuilder:
         doc.add_page_break()
 
         # --- TABLE OF CONTENTS ---
-        # A real Word TOC field (TOC \o "1-1" \h \z \u) that Word populates
-        # from the eleven Heading 1 sections rendered below. We pre-set
-        # w:updateFields=true further down (before doc.save) so the field
-        # is rebuilt automatically the first time the student opens the file.
+        # A real Word TOC field, PRE-FILLED with the section titles and page
+        # numbers (see _add_toc) so it shows in every viewer. Word refreshes
+        # the page numbers when the file opens (w:updateFields below).
         toc_heading = doc.add_paragraph()
         toc_heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        toc_heading.paragraph_format.space_after = Pt(36)
         run = toc_heading.add_run("TABLE OF CONTENTS")
         run.bold = True
         run.font.size = Pt(14)
         run.font.name = 'Times New Roman'
 
-        doc.add_paragraph("\n")
-
-        toc_para = doc.add_paragraph()
-        toc_run = toc_para.add_run()
-        toc_run.font.name = 'Times New Roman'
-        toc_run.font.size = Pt(12)
-
-        toc_begin = OxmlElement('w:fldChar')
-        toc_begin.set(qn('w:fldCharType'), 'begin')
-
-        toc_instr = OxmlElement('w:instrText')
-        toc_instr.set(qn('xml:space'), 'preserve')
-        toc_instr.text = 'TOC \\o "1-1" \\h \\z \\u'
-
-        toc_sep = OxmlElement('w:fldChar')
-        toc_sep.set(qn('w:fldCharType'), 'separate')
-
-        toc_placeholder = OxmlElement('w:t')
-        toc_placeholder.text = (
-            'Right-click and choose "Update Field" to build the Table of Contents.'
-        )
-
-        toc_end = OxmlElement('w:fldChar')
-        toc_end.set(qn('w:fldCharType'), 'end')
-
-        toc_run._r.append(toc_begin)
-        toc_run._r.append(toc_instr)
-        toc_run._r.append(toc_sep)
-        toc_run._r.append(toc_placeholder)
-        toc_run._r.append(toc_end)
+        _add_toc(doc, content)
 
         doc.add_page_break()
 
         # --- BODY SECTIONS ---
-        d = self._prepare()
-        content = self.effective_content()
+        # Headings are bookmarked so the TOC's PAGEREF fields can find them.
+        # The add_heading(...) calls below MUST stay in the same order as
+        # _TOC_ENTRIES.
+        _heading_counter = {'i': 0}
 
         def add_heading(text):
             h = doc.add_heading(text, level=1)
-            for run in h.runs:
-                run.font.name = 'Times New Roman'
-                run.font.color.rgb = RGBColor(0, 0, 0)
+            for r in h.runs:
+                r.font.name = 'Times New Roman'
+                r.font.color.rgb = RGBColor(0, 0, 0)
+            i = _heading_counter['i']
+            _heading_counter['i'] += 1
+            _bookmark_paragraph(h, _toc_bookmark_name(i), 1000 + i)
             return h
 
         add_heading('INTRODUCTION')
@@ -1628,8 +1720,8 @@ class PracticumReportBuilder:
                 for r in list(first_footer.paragraphs[0].runs):
                     r._r.getparent().remove(r._r)
 
-        # Ask Word to rebuild the TOC field the first time the file opens,
-        # so the student never sees the placeholder text.
+        # Ask Word to refresh the TOC page numbers the first time the file
+        # opens. The pre-filled entries stay visible in every other viewer.
         try:
             settings_el = doc.settings.element
             upd = settings_el.find(qn('w:updateFields'))

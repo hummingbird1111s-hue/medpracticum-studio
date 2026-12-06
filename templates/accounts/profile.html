@@ -1,26 +1,250 @@
-
 {% extends 'base.html' %}
 {% block title %}My Profile · MedPracticum Studio{% endblock %}
 
 {% block content %}
 
 <style>
+  /* ============================================================
+     MY PROFILE — scoped to .mp-profile. Every colour comes from
+     --pf-* tokens (light defaults, then dark and high-contrast
+     sets). Colours that used to be Tailwind classes are now
+     token-driven classes; layout utilities are unchanged.
+     ============================================================ */
   .mp-profile {
-    --green: #047857;
-    --dark: #064e3b;
-    --light: #ecfdf5;
-    color: #334155;
+    --pf-text: #334155;
+    --pf-heading: #111827;
+    --pf-muted: #6b7280;
+    --pf-faint: #9ca3af;
+    --pf-label: #475569;
+    --pf-surface: #ffffff;
+    --pf-border: #e5e7eb;
+    --pf-divider: #f3f4f6;
+    --pf-shadow: 0 5px 18px rgba(15, 23, 42, .035);
+
+    --pf-accent: #047857;
+    --pf-accent-hover: #064e3b;
+    --pf-accent-soft: #ecfdf5;
+    --pf-focus: #059669;
+    --pf-focus-ring: rgba(5, 150, 105, .11);
+
+    --pf-item-bg: #fafcfc;
+    --pf-item-border: #edf0f2;
+    --pf-item-dt: #64748b;
+    --pf-item-dd: #0f172a;
+
+    --pf-input-bg: #f8fafc;
+    --pf-input-focus-bg: #ffffff;
+    --pf-input-border: #dbe3e8;
+    --pf-input-text: #0f172a;
+
+    --pf-ok-1: #ecfdf5;   --pf-ok-2: #d1fae5;   --pf-ok-border: #a7f3d0;   --pf-ok-title: #064e3b;   --pf-ok-text: #065f46;
+    --pf-info-1: #eff6ff; --pf-info-2: #dbeafe; --pf-info-border: #bfdbfe; --pf-info-title: #1e3a8a; --pf-info-text: #1e40af;
+    --pf-warn-1: #fffbeb; --pf-warn-2: #fef3c7; --pf-warn-border: #fde68a; --pf-warn-title: #78350f; --pf-warn-text: #92400e;
+    --pf-neu-1: #f8fafc;  --pf-neu-2: #f1f5f9;  --pf-neu-border: #e2e8f0;  --pf-neu-title: #111827;  --pf-neu-text: #4b5563;
+
+    --pf-note-bg: #ecfdf5;
+    --pf-note-border: #d1fae5;
+    --pf-note-text: #064e3b;
+
+    --pf-required: #ef4444;
+    --pf-error: #dc2626;
+    --pf-errbox-bg: #fef2f2;
+    --pf-errbox-border: #fecaca;
+    --pf-errbox-text: #b91c1c;
+
+    --pf-ghost-bg: #ffffff;
+    --pf-ghost-hover: #f9fafb;
+    --pf-ghost-text: #374151;
+    --pf-ghost-border: #e5e7eb;
+    --pf-sec-bg: #f3f4f6;
+    --pf-sec-hover: #e5e7eb;
+    --pf-outline-hover: #ecfdf5;
+
+    --pf-out-border: #fee2e2;
+    --pf-out-icon-bg: #fef2f2;
+    --pf-out-icon: #dc2626;
+
+    color: var(--pf-text);
   }
 
+  html[data-theme="dark"] .mp-profile {
+    --pf-text: #cbd5e1;
+    --pf-heading: #f3f4f6;
+    --pf-muted: #9ca3af;
+    --pf-faint: #8b95a5;
+    --pf-label: #cbd5e1;
+    --pf-surface: #161d27;
+    --pf-border: #2b3645;
+    --pf-divider: #232d3a;
+    --pf-shadow: 0 5px 18px rgba(0, 0, 0, .35);
+
+    --pf-accent: #34d399;
+    --pf-accent-hover: #6ee7b7;
+    --pf-accent-soft: #10291f;
+    --pf-focus: #34d399;
+    --pf-focus-ring: rgba(52, 211, 153, .22);
+
+    --pf-item-bg: #1b2430;
+    --pf-item-border: #2b3645;
+    --pf-item-dt: #94a3b8;
+    --pf-item-dd: #f3f4f6;
+
+    --pf-input-bg: #0f151d;
+    --pf-input-focus-bg: #0b1017;
+    --pf-input-border: #3a4657;
+    --pf-input-text: #f3f4f6;
+
+    --pf-ok-1: #10291f;   --pf-ok-2: #13332a;   --pf-ok-border: #1f4a39;   --pf-ok-title: #a7f3d0;   --pf-ok-text: #6ee7b7;
+    --pf-info-1: #121f38; --pf-info-2: #16294a; --pf-info-border: #25407a; --pf-info-title: #bfdbfe; --pf-info-text: #93c5fd;
+    --pf-warn-1: #2e2410; --pf-warn-2: #382b10; --pf-warn-border: #6b4e12; --pf-warn-title: #fde68a; --pf-warn-text: #fcd34d;
+    --pf-neu-1: #1b2430;  --pf-neu-2: #202a37;  --pf-neu-border: #2b3645;  --pf-neu-title: #f3f4f6;  --pf-neu-text: #9ca3af;
+
+    --pf-note-bg: #10291f;
+    --pf-note-border: #1f4a39;
+    --pf-note-text: #a7f3d0;
+
+    --pf-required: #f87171;
+    --pf-error: #f87171;
+    --pf-errbox-bg: #3b1518;
+    --pf-errbox-border: #7f1d1d;
+    --pf-errbox-text: #fecaca;
+
+    --pf-ghost-bg: #1b2430;
+    --pf-ghost-hover: #232e3d;
+    --pf-ghost-text: #e5e7eb;
+    --pf-ghost-border: #3a4657;
+    --pf-sec-bg: #252d39;
+    --pf-sec-hover: #2f3a49;
+    --pf-outline-hover: #10291f;
+
+    --pf-out-border: #5b1d1d;
+    --pf-out-icon-bg: #3b1518;
+    --pf-out-icon: #f87171;
+  }
+
+  html[data-contrast="high"] .mp-profile {
+    --pf-text: #000000;
+    --pf-heading: #000000;
+    --pf-muted: #1f2937;
+    --pf-faint: #374151;
+    --pf-label: #000000;
+    --pf-border: #000000;
+    --pf-divider: #4b5563;
+    --pf-accent: #004d36;
+    --pf-item-border: #000000;
+    --pf-item-dt: #111827;
+    --pf-item-dd: #000000;
+    --pf-input-border: #000000;
+    --pf-ok-border: #004d36;   --pf-ok-title: #00331f;   --pf-ok-text: #00331f;
+    --pf-info-border: #0a2a6b; --pf-info-title: #0a1f4d; --pf-info-text: #0a1f4d;
+    --pf-warn-border: #5a2a00; --pf-warn-title: #3d1c00; --pf-warn-text: #3d1c00;
+    --pf-neu-border: #000000;  --pf-neu-title: #000000;  --pf-neu-text: #111827;
+    --pf-note-border: #004d36; --pf-note-text: #00331f;
+    --pf-required: #9b0000;
+    --pf-error: #9b0000;
+    --pf-errbox-border: #9b0000;
+    --pf-errbox-text: #5c0000;
+    --pf-ghost-border: #000000;
+    --pf-ghost-text: #000000;
+    --pf-out-border: #9b0000;
+    --pf-out-icon: #9b0000;
+  }
+  html[data-theme="dark"][data-contrast="high"] .mp-profile {
+    --pf-text: #ffffff;
+    --pf-heading: #ffffff;
+    --pf-muted: #e5e7eb;
+    --pf-faint: #d1d5db;
+    --pf-label: #ffffff;
+    --pf-surface: #000000;
+    --pf-border: #ffffff;
+    --pf-divider: #6b7280;
+    --pf-accent: #6ee7b7;
+    --pf-item-bg: #000000;
+    --pf-item-border: #ffffff;
+    --pf-item-dt: #e5e7eb;
+    --pf-item-dd: #ffffff;
+    --pf-input-bg: #000000;
+    --pf-input-focus-bg: #000000;
+    --pf-input-border: #ffffff;
+    --pf-input-text: #ffffff;
+    --pf-ok-1: #000000;   --pf-ok-2: #000000;   --pf-ok-border: #6ee7b7;   --pf-ok-title: #ffffff;   --pf-ok-text: #bbf7d0;
+    --pf-info-1: #000000; --pf-info-2: #000000; --pf-info-border: #93c5fd; --pf-info-title: #ffffff; --pf-info-text: #bfdbfe;
+    --pf-warn-1: #000000; --pf-warn-2: #000000; --pf-warn-border: #fde68a; --pf-warn-title: #ffffff; --pf-warn-text: #fde68a;
+    --pf-neu-1: #000000;  --pf-neu-2: #000000;  --pf-neu-border: #ffffff;  --pf-neu-title: #ffffff;  --pf-neu-text: #e5e7eb;
+    --pf-note-bg: #000000;
+    --pf-note-border: #6ee7b7;
+    --pf-note-text: #ffffff;
+    --pf-required: #ff8a8a;
+    --pf-error: #ff8a8a;
+    --pf-errbox-bg: #000000;
+    --pf-errbox-border: #ff8a8a;
+    --pf-errbox-text: #ffffff;
+    --pf-ghost-bg: #000000;
+    --pf-ghost-border: #ffffff;
+    --pf-ghost-text: #ffffff;
+    --pf-sec-bg: #000000;
+    --pf-out-border: #ff8a8a;
+    --pf-out-icon-bg: #000000;
+    --pf-out-icon: #ff8a8a;
+  }
+
+  /* ---------- Page intro ---------- */
+  .mp-profile .pf-eyebrow {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--pf-accent);
+  }
+
+  .mp-profile .pf-title {
+    margin: 0;
+    color: var(--pf-heading);
+  }
+
+  .mp-profile .pf-sub {
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--pf-muted);
+  }
+
+  .mp-profile .pf-h {
+    margin: 0;
+    font-weight: 800;
+    color: var(--pf-heading);
+  }
+
+  .mp-profile .pf-h-sub {
+    margin: 0;
+    font-size: 12px;
+    color: var(--pf-muted);
+  }
+
+  .mp-profile .pf-link {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--pf-accent);
+    text-decoration: none;
+  }
+
+  .mp-profile .pf-link:hover { text-decoration: underline; }
+
+  /* ---------- Cards ---------- */
   .mp-profile .profile-card {
-    background: #fff;
-    border: 1px solid #e5e7eb;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border);
     border-radius: 20px;
-    box-shadow: 0 5px 18px rgba(15,23,42,.035);
+    box-shadow: var(--pf-shadow);
   }
 
+  .mp-profile .profile-card.is-signout {
+    border-color: var(--pf-out-border);
+  }
+
+  /* Hero stays fixed green in every theme */
   .mp-profile .profile-hero {
-    background: linear-gradient(135deg,#064e3b,#047857 58%,#059669);
+    background: linear-gradient(135deg, #064e3b, #047857 58%, #059669);
     position: relative;
     overflow: hidden;
   }
@@ -30,7 +254,7 @@
     position: absolute;
     width: 280px;
     height: 280px;
-    border: 1px solid rgba(255,255,255,.12);
+    border: 1px solid rgba(255, 255, 255, .12);
     border-radius: 50%;
     right: -100px;
     top: -150px;
@@ -41,7 +265,7 @@
     position: absolute;
     width: 190px;
     height: 190px;
-    border: 1px solid rgba(255,255,255,.1);
+    border: 1px solid rgba(255, 255, 255, .1);
     border-radius: 50%;
     right: 65px;
     bottom: -130px;
@@ -55,8 +279,8 @@
     align-items: center;
     justify-content: center;
     border-radius: 22px;
-    background: rgba(255,255,255,.18);
-    border: 2px solid rgba(255,255,255,.35);
+    background: rgba(255, 255, 255, .18);
+    border: 2px solid rgba(255, 255, 255, .35);
     color: #fff;
     font-size: 25px;
     font-weight: 900;
@@ -71,39 +295,88 @@
     align-items: center;
     justify-content: center;
     border-radius: 13px;
-    color: #047857;
-    background: #ecfdf5;
+    color: var(--pf-accent);
+    background: var(--pf-accent-soft);
   }
 
+  /* ---------- Form ---------- */
   .mp-profile .field-label {
     display: block;
     font-size: 12px;
     font-weight: 700;
-    color: #475569;
+    color: var(--pf-label);
     margin-bottom: 7px;
   }
 
-  .mp-profile input,
+  .mp-profile .pf-req { color: var(--pf-required); }
+
+  .mp-profile .pf-help {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--pf-muted);
+  }
+
+  .mp-profile .pf-field-error {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--pf-error);
+  }
+
+  .mp-profile .pf-errbox {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--pf-errbox-bg);
+    border: 1px solid var(--pf-errbox-border);
+    color: var(--pf-errbox-text);
+    border-radius: 12px;
+    font-size: 14px;
+  }
+
+  .mp-profile .pf-note {
+    margin-bottom: 20px;
+    padding: 16px;
+    background: var(--pf-note-bg);
+    border: 1px solid var(--pf-note-border);
+    border-radius: 12px;
+  }
+
+  .mp-profile .pf-note p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5rem;
+    color: var(--pf-note-text);
+  }
+
+  /* Specificity + !important so base.html's forced dark input
+     colours don't fight the page tokens. */
+  .mp-profile input:not([type="checkbox"]):not([type="radio"]),
   .mp-profile select,
   .mp-profile textarea {
     width: 100%;
     max-width: 100%;
-    border: 1px solid #dbe3e8;
+    border: 1px solid var(--pf-input-border) !important;
     border-radius: 11px;
-    background: #f8fafc;
-    color: #0f172a;
+    background: var(--pf-input-bg) !important;
+    color: var(--pf-input-text) !important;
     padding: 11px 13px;
     font-size: 14px;
+    font-family: inherit;
     outline: none;
     transition: border-color .2s, box-shadow .2s, background .2s;
   }
 
-  .mp-profile input:focus,
+  .mp-profile input::placeholder,
+  .mp-profile textarea::placeholder {
+    color: var(--pf-faint) !important;
+    opacity: 1;
+  }
+
+  .mp-profile input:not([type="checkbox"]):not([type="radio"]):focus,
   .mp-profile select:focus,
   .mp-profile textarea:focus {
-    background: #fff;
-    border-color: #059669;
-    box-shadow: 0 0 0 3px rgba(5,150,105,.11);
+    background: var(--pf-input-focus-bg) !important;
+    border-color: var(--pf-focus) !important;
+    box-shadow: 0 0 0 3px var(--pf-focus-ring);
   }
 
   .mp-profile input[type="checkbox"],
@@ -111,6 +384,11 @@
     width: auto;
   }
 
+  .mp-profile .pf-divider {
+    border-top: 1px solid var(--pf-divider);
+  }
+
+  /* ---------- Status pills (sit on the green hero, fixed in every theme) ---------- */
   .mp-profile .status-pill {
     display: inline-flex;
     align-items: center;
@@ -123,48 +401,37 @@
     text-transform: uppercase;
   }
 
-  .mp-profile .status-active {
-    color: #065f46;
-    background: #d1fae5;
-  }
+  .mp-profile .status-active   { color: #065f46; background: #d1fae5; }
+  .mp-profile .status-partial  { color: #1d4ed8; background: #dbeafe; }
+  .mp-profile .status-pending  { color: #92400e; background: #fef3c7; }
+  .mp-profile .status-inactive { color: #475569; background: #e2e8f0; }
 
-  .mp-profile .status-partial {
-    color: #1d4ed8;
-    background: #dbeafe;
-  }
-
-  .mp-profile .status-pending {
-    color: #92400e;
-    background: #fef3c7;
-  }
-
-  .mp-profile .status-inactive {
-    color: #475569;
-    background: #e2e8f0;
-  }
-
+  /* ---------- Info items ---------- */
   .mp-profile .info-item {
     min-width: 0;
     padding: 14px;
-    border: 1px solid #edf0f2;
+    border: 1px solid var(--pf-item-border);
     border-radius: 13px;
-    background: #fafcfc;
+    background: var(--pf-item-bg);
+    margin: 0;
   }
 
   .mp-profile .info-item dt {
-    color: #64748b;
+    color: var(--pf-item-dt);
     font-size: 11px;
     font-weight: 700;
     margin-bottom: 6px;
   }
 
   .mp-profile .info-item dd {
-    color: #0f172a;
+    margin: 0;
+    color: var(--pf-item-dd);
     font-size: 14px;
     font-weight: 800;
     overflow-wrap: anywhere;
   }
 
+  /* ---------- Buttons ---------- */
   .mp-profile .profile-action {
     display: inline-flex;
     justify-content: center;
@@ -174,51 +441,139 @@
     padding: 11px 17px;
     font-size: 13px;
     font-weight: 800;
+    font-family: inherit;
+    text-decoration: none;
+    cursor: pointer;
     transition: .2s ease;
   }
 
-  .mp-profile .profile-action:hover {
-    transform: translateY(-1px);
+  .mp-profile .profile-action:hover { transform: translateY(-1px); }
+
+  .mp-profile .profile-action:focus-visible,
+  .mp-profile .pf-link:focus-visible {
+    outline: 2px solid var(--pf-focus);
+    outline-offset: 2px;
   }
 
+  /* Primary and danger stay fixed in every theme */
+  .mp-profile .pf-btn-primary {
+    background: #059669;
+    color: #fff;
+    border: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+  }
+  .mp-profile .pf-btn-primary:hover { background: #047857; }
+
+  .mp-profile .pf-btn-danger {
+    background: #dc2626;
+    color: #fff;
+    border: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+  }
+  .mp-profile .pf-btn-danger:hover { background: #b91c1c; }
+
+  .mp-profile .pf-btn-ghost {
+    background: var(--pf-ghost-bg);
+    color: var(--pf-ghost-text);
+    border: 1px solid var(--pf-ghost-border);
+  }
+  .mp-profile .pf-btn-ghost:hover { background: var(--pf-ghost-hover); }
+
+  .mp-profile .pf-btn-secondary {
+    background: var(--pf-sec-bg);
+    color: var(--pf-ghost-text);
+    border: 1px solid transparent;
+  }
+  .mp-profile .pf-btn-secondary:hover { background: var(--pf-sec-hover); }
+
+  .mp-profile .pf-btn-outline {
+    background: transparent;
+    color: var(--pf-accent);
+    border: 1px solid #059669;
+  }
+  .mp-profile .pf-btn-outline:hover { background: var(--pf-outline-hover); }
+
+  /* ---------- Subscription banners ---------- */
   .mp-profile .subscription-banner {
     border-radius: 16px;
     padding: 17px;
   }
 
   .mp-profile .subscription-banner.active {
-    background: linear-gradient(135deg,#ecfdf5,#d1fae5);
-    border: 1px solid #a7f3d0;
+    background: linear-gradient(135deg, var(--pf-ok-1), var(--pf-ok-2));
+    border: 1px solid var(--pf-ok-border);
   }
-
   .mp-profile .subscription-banner.partial {
-    background: linear-gradient(135deg,#eff6ff,#dbeafe);
-    border: 1px solid #bfdbfe;
+    background: linear-gradient(135deg, var(--pf-info-1), var(--pf-info-2));
+    border: 1px solid var(--pf-info-border);
   }
-
   .mp-profile .subscription-banner.pending {
-    background: linear-gradient(135deg,#fffbeb,#fef3c7);
-    border: 1px solid #fde68a;
+    background: linear-gradient(135deg, var(--pf-warn-1), var(--pf-warn-2));
+    border: 1px solid var(--pf-warn-border);
   }
-
   .mp-profile .subscription-banner.inactive {
-    background: linear-gradient(135deg,#f8fafc,#f1f5f9);
-    border: 1px solid #e2e8f0;
+    background: linear-gradient(135deg, var(--pf-neu-1), var(--pf-neu-2));
+    border: 1px solid var(--pf-neu-border);
   }
 
-  @media(max-width:640px) {
-    .mp-profile .profile-hero {
-      border-radius: 17px;
-    }
-    .mp-profile .profile-card {
-      border-radius: 16px;
-    }
+  .mp-profile .sb-title { margin: 0; font-weight: 800; }
+  .mp-profile .sb-text  { margin: 4px 0 0; font-size: 14px; line-height: 1.5rem; }
+  .mp-profile .sb-icon  { font-size: 1.5rem; line-height: 1; }
+
+  .mp-profile .subscription-banner.active .sb-title,
+  .mp-profile .subscription-banner.active .sb-icon    { color: var(--pf-ok-title); }
+  .mp-profile .subscription-banner.active .sb-text    { color: var(--pf-ok-text); }
+  .mp-profile .subscription-banner.partial .sb-title,
+  .mp-profile .subscription-banner.partial .sb-icon   { color: var(--pf-info-title); }
+  .mp-profile .subscription-banner.partial .sb-text   { color: var(--pf-info-text); }
+  .mp-profile .subscription-banner.pending .sb-title,
+  .mp-profile .subscription-banner.pending .sb-icon   { color: var(--pf-warn-title); }
+  .mp-profile .subscription-banner.pending .sb-text   { color: var(--pf-warn-text); }
+  .mp-profile .subscription-banner.inactive .sb-title,
+  .mp-profile .subscription-banner.inactive .sb-icon  { color: var(--pf-neu-title); }
+  .mp-profile .subscription-banner.inactive .sb-text  { color: var(--pf-neu-text); }
+
+  /* ---------- Sign out & footer ---------- */
+  .mp-profile .pf-out-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--pf-out-icon-bg);
+    color: var(--pf-out-icon);
+  }
+
+  .mp-profile .pf-foot {
+    margin: 0;
+    font-size: 12px;
+    color: var(--pf-faint);
+  }
+
+  .mp-profile .pf-foot.is-small {
+    margin-top: 4px;
+    font-size: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .mp-profile .profile-hero { border-radius: 17px; }
+    .mp-profile .profile-card { border-radius: 16px; }
     .mp-profile .profile-avatar {
       width: 62px;
       height: 62px;
       border-radius: 18px;
       font-size: 21px;
     }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mp-profile .profile-action,
+    .mp-profile input,
+    .mp-profile select,
+    .mp-profile textarea { transition: none; }
+    .mp-profile .profile-action:hover { transform: none; }
   }
 </style>
 
@@ -227,18 +582,15 @@
   <!-- PAGE INTRO -->
   <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pt-2">
     <div>
-      <p class="text-xs font-extrabold text-emerald-700 uppercase tracking-widest mb-1">
-        Account centre
-      </p>
-      <h1 class="text-2xl md:text-3xl font-extrabold text-gray-900">
+      <p class="pf-eyebrow">Account centre</p>
+      <h1 class="pf-title text-2xl md:text-3xl font-extrabold">
         My Profile
       </h1>
-      <p class="text-sm text-gray-500 mt-1">
+      <p class="pf-sub">
         Manage your personal details, subscription and account security.
       </p>
     </div>
-    <a href="{% url 'dashboard' %}"
-       class="profile-action bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">
+    <a href="{% url 'dashboard' %}" class="profile-action pf-btn-ghost">
       ← Back to dashboard
     </a>
   </div>
@@ -313,13 +665,12 @@
           </svg>
         </div>
         <div>
-          <h2 class="font-extrabold text-gray-900">My Subscription</h2>
-          <p class="text-xs text-gray-500">Payment and access information</p>
+          <h2 class="pf-h">My Subscription</h2>
+          <p class="pf-h-sub">Payment and access information</p>
         </div>
       </div>
 
-      <a href="{% url 'subscribe' %}"
-         class="text-xs font-extrabold text-emerald-700 hover:text-emerald-900">
+      <a href="{% url 'subscribe' %}" class="pf-link">
         View plans →
       </a>
     </div>
@@ -328,12 +679,10 @@
 
       <div class="subscription-banner active mb-5">
         <div class="flex items-start gap-3">
-          <div class="text-2xl">✓</div>
+          <div class="sb-icon">✓</div>
           <div class="min-w-0">
-            <h3 class="font-extrabold text-emerald-900">
-              Your subscription is active
-            </h3>
-            <p class="text-sm text-emerald-800 mt-1 leading-6">
+            <h3 class="sb-title">Your subscription is active</h3>
+            <p class="sb-text">
               Your account has an activated subscription. You can access the
               subscription features covered by your plan.
             </p>
@@ -345,12 +694,10 @@
 
       <div class="subscription-banner partial mb-5">
         <div class="flex items-start gap-3">
-          <div class="text-2xl">◈</div>
+          <div class="sb-icon">◈</div>
           <div>
-            <h3 class="font-extrabold text-blue-900">
-              Your next practicum period is covered
-            </h3>
-            <p class="text-sm text-blue-800 mt-1 leading-6">
+            <h3 class="sb-title">Your next practicum period is covered</h3>
+            <p class="sb-text">
               Your subscription record indicates partial coverage. Start your
               next attachment when you are ready to continue.
             </p>
@@ -362,12 +709,10 @@
 
       <div class="subscription-banner pending mb-5">
         <div class="flex items-start gap-3">
-          <div class="text-2xl">◷</div>
+          <div class="sb-icon">◷</div>
           <div>
-            <h3 class="font-extrabold text-amber-900">
-              Payment awaiting verification
-            </h3>
-            <p class="text-sm text-amber-800 mt-1 leading-6">
+            <h3 class="sb-title">Payment awaiting verification</h3>
+            <p class="sb-text">
               Your payment submission has been received. Your subscription
               will be activated after the admin team verifies it.
             </p>
@@ -379,12 +724,10 @@
 
       <div class="subscription-banner inactive mb-5">
         <div class="flex items-start gap-3">
-          <div class="text-2xl">○</div>
+          <div class="sb-icon">○</div>
           <div>
-            <h3 class="font-extrabold text-gray-900">
-              No active subscription
-            </h3>
-            <p class="text-sm text-gray-600 mt-1 leading-6">
+            <h3 class="sb-title">No active subscription</h3>
+            <p class="sb-text">
               You do not currently have an active subscription. Visit the
               subscription page to review the available plans and payment process.
             </p>
@@ -494,13 +837,11 @@
     {% endif %}
 
     <div class="mt-5 flex flex-wrap gap-3">
-      <a href="{% url 'subscribe' %}"
-         class="profile-action bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+      <a href="{% url 'subscribe' %}" class="profile-action pf-btn-primary">
         Manage subscription →
       </a>
 
-      <a href="{% url 'contact' %}"
-         class="profile-action bg-white border border-gray-200 hover:bg-gray-50 text-gray-700">
+      <a href="{% url 'contact' %}" class="profile-action pf-btn-ghost">
         Contact support
       </a>
     </div>
@@ -518,13 +859,13 @@
         </svg>
       </div>
       <div>
-        <h2 class="font-extrabold text-gray-900">Personal Information</h2>
-        <p class="text-xs text-gray-500">Update your account details</p>
+        <h2 class="pf-h">Personal Information</h2>
+        <p class="pf-h-sub">Update your account details</p>
       </div>
     </div>
 
-    <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 mb-5">
-      <p class="text-xs text-emerald-900 leading-6">
+    <div class="pf-note">
+      <p>
         <strong>Keep your information accurate.</strong>
         Your details may be used for account identification and practicum records.
         Changes are saved when you submit this form.
@@ -535,21 +876,21 @@
       {% csrf_token %}
 
       {% if form.non_field_errors %}
-        <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">
+        <div class="pf-errbox">
           {{ form.non_field_errors }}
         </div>
       {% endif %}
 
       <div class="mb-5">
         <label for="{{ form.username.id_for_label }}" class="field-label">
-          Username <span class="text-red-500">*</span>
+          Username <span class="pf-req">*</span>
         </label>
         {{ form.username }}
-        <p class="text-xs text-gray-500 mt-2">
+        <p class="pf-help">
           This is the username you use to log in.
         </p>
         {% for error in form.username.errors %}
-          <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+          <p class="pf-field-error">{{ error }}</p>
         {% endfor %}
       </div>
 
@@ -560,27 +901,26 @@
               <label for="{{ field.id_for_label }}" class="field-label">
                 {{ field.label }}
                 {% if field.field.required %}
-                  <span class="text-red-500">*</span>
+                  <span class="pf-req">*</span>
                 {% endif %}
               </label>
 
               {{ field }}
 
               {% if field.help_text %}
-                <p class="text-xs text-gray-500 mt-2">{{ field.help_text }}</p>
+                <p class="pf-help">{{ field.help_text }}</p>
               {% endif %}
 
               {% for error in field.errors %}
-                <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                <p class="pf-field-error">{{ error }}</p>
               {% endfor %}
             </div>
           {% endif %}
         {% endfor %}
       </div>
 
-      <div class="flex flex-col sm:flex-row gap-3 border-t border-gray-100 pt-5 mt-6">
-        <button type="submit"
-                class="profile-action flex-1 bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
+      <div class="pf-divider flex flex-col sm:flex-row gap-3 pt-5 mt-6">
+        <button type="submit" class="profile-action pf-btn-primary flex-1">
           <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/>
             <path d="M17 21v-8H7v8M7 3v5h8"/>
@@ -588,8 +928,7 @@
           Save profile changes
         </button>
 
-        <a href="{% url 'dashboard' %}"
-           class="profile-action flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700">
+        <a href="{% url 'dashboard' %}" class="profile-action pf-btn-secondary flex-1">
           Cancel
         </a>
       </div>
@@ -610,15 +949,14 @@
           </svg>
         </div>
         <div>
-          <h2 class="font-extrabold text-gray-900">Password &amp; Security</h2>
-          <p class="text-xs text-gray-500 mt-1">
+          <h2 class="pf-h">Password &amp; Security</h2>
+          <p class="pf-h-sub mt-1">
             Keep your account protected with a secure password.
           </p>
         </div>
       </div>
 
-      <a href="{% url 'password_change' %}"
-         class="profile-action border border-emerald-600 text-emerald-700 hover:bg-emerald-50">
+      <a href="{% url 'password_change' %}" class="profile-action pf-btn-outline">
         Change password →
       </a>
 
@@ -636,8 +974,8 @@
         </svg>
       </div>
       <div>
-        <h2 class="font-extrabold text-gray-900">Account Information</h2>
-        <p class="text-xs text-gray-500">Your account registration details</p>
+        <h2 class="pf-h">Account Information</h2>
+        <p class="pf-h-sub">Your account registration details</p>
       </div>
     </div>
 
@@ -666,11 +1004,11 @@
   </section>
 
   <!-- LOGOUT -->
-  <section class="profile-card border border-red-100 p-5 md:p-7">
+  <section class="profile-card is-signout p-5 md:p-7">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
 
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 flex items-center justify-center rounded-xl bg-red-50 text-red-600 flex-shrink-0">
+        <div class="pf-out-icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M10 17l5-5-5-5"/>
             <path d="M15 12H3"/>
@@ -679,8 +1017,8 @@
         </div>
 
         <div>
-          <h2 class="font-extrabold text-gray-900">Sign out of your account</h2>
-          <p class="text-xs text-gray-500 mt-1">
+          <h2 class="pf-h">Sign out of your account</h2>
+          <p class="pf-h-sub mt-1">
             End your current MedPracticum session on this device.
           </p>
         </div>
@@ -688,8 +1026,7 @@
 
       <form method="post" action="{% url 'logout' %}" data-logout>
         {% csrf_token %}
-        <button type="submit"
-                class="profile-action bg-red-600 hover:bg-red-700 text-white shadow-sm w-full sm:w-auto">
+        <button type="submit" class="profile-action pf-btn-danger w-full sm:w-auto">
           <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M10 17l5-5-5-5"/>
             <path d="M15 12H3"/>
@@ -704,10 +1041,10 @@
 
   <!-- FOOTER -->
   <div class="text-center py-3">
-    <p class="text-xs text-gray-400">
+    <p class="pf-foot">
       MedPracticum Studio · Your practicum, organised.
     </p>
-    <p class="text-[10px] text-gray-400 mt-1">
+    <p class="pf-foot is-small">
       Secure account management
     </p>
   </div>

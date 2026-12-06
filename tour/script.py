@@ -12,8 +12,7 @@ HOW TO EDIT
   - "do" is the name of an action implemented in record_tour.py. Do not rename it
     unless you rename it there too.
   - Say money as words ("five cedis"), never with symbols. The voice reads symbols badly.
-  - Never put prices in the narration. The landing page and the subscribe page
-    currently show different prices (see the note at the bottom of this file).
+  - Never put prices in the narration.
 
 Each chapter: id, title, summary (shown in the player list), scenes.
 Each scene:   id, say (narration and caption), do (recorder action).
@@ -135,11 +134,16 @@ CHAPTERS = [
     },
     # ------------------------------------------------------------------ 5
     {
-        "id": "profile", "title": "Your Profile", "summary": "Manage your account and subscription",
+        "id": "profile",
+        "title": "Your Profile",
+        "summary": "Manage your account and subscription",
         "scenes": [
-            {"id": "open", "do": "profile_open", "say": "Tap your profile avatar in the top right to view your account details."},
-            {"id": "view", "do": "profile_view", "say": "Here you can see your personal information, update your details, and check your subscription status. You can also log out from here."}
-        ]
+            {"id": "open", "do": "profile_open",
+             "say": "Tap your profile avatar in the top right to view your account details."},
+            {"id": "view", "do": "profile_view",
+             "say": "Here you can see your personal information, update your details, and check "
+                    "your subscription status. You can also log out from here."},
+        ],
     },
     {
         "id": "attachment",
@@ -188,14 +192,17 @@ CHAPTERS = [
             {
                 "id": "fill",
                 "do": "log_fill",
-                "say": "Describe what you did, the skills you practised, and any challenges you faced. "
-                       "Notice that your challenges will reflect in your report, and your solutions will "
-                       "be saved as recommendations. Never enter real patient names or numbers.",
+                "say": "Keep the activity short — here we just wrote, registered twelve patients. "
+                       "Then use the skills box to explain in detail: patient registration, NHIS "
+                       "card verification, appointment scheduling. The more detail you put into "
+                       "skills, the better your report will be. Your challenges also appear in the "
+                       "report, and your solutions become recommendations. Never enter real patient "
+                       "names or numbers.",
             },
             {
                 "id": "save",
                 "do": "log_save",
-                "say": "Tap Save log entry. The more detail you give, the better your report will be.",
+                "say": "Tap Save log entry. Short activity, detailed skills — that is the pattern.",
             },
             {
                 "id": "view",
@@ -338,7 +345,7 @@ CHAPTERS = [
         "id": "ambassador",
         "title": "Ambassador programme",
         "summary": "Earn by inviting classmates",
-        "needs_admin": True,   # recorder runs this chapter only if admin credentials are provided
+        "needs_admin": True,
         "scenes": [
             {
                 "id": "invite",
@@ -366,14 +373,14 @@ CHAPTERS = [
     {
         "id": "settings",
         "title": "App settings",
-        "summary": "Theme, fonts, app version and storage",
+        "summary": "Theme, fonts, boldness, app version",
         "scenes": [
             {
                 "id": "open",
                 "do": "settings_page",
-                "say": "Open Settings from the sidebar to personalise the app. You can switch "
-                       "between light and dark themes, change the font, and check the version of "
-                       "the app you are running.",
+                "say": "Open Settings from the sidebar to personalise the app. Switch between light "
+                       "and dark themes, change the font family and size, adjust text boldness, and "
+                       "check the version of the app you are running.",
             },
         ],
     },
@@ -395,11 +402,7 @@ CHAPTERS = [
 ]
 
 
-# ----------------------------------------------------------------------
-# Helpers used by the recorder and the manifest builder
-# ----------------------------------------------------------------------
 def all_scenes(include_admin_chapters=False):
-    """Yield (chapter, scene) pairs in order."""
     for ch in CHAPTERS:
         if ch.get("needs_admin") and not include_admin_chapters:
             continue
@@ -412,20 +415,9 @@ def chapter_ids(include_admin_chapters=False):
 
 
 if __name__ == "__main__":
-    # Quick self-check: python script.py
     total_words = 0
     for ch in CHAPTERS:
         words = sum(len(s["say"].split()) for s in ch["scenes"])
         total_words += words
-        # about 150 spoken words per minute
         print(f'{ch["id"]:<13} {len(ch["scenes"])} scenes  {words:>4} words  ~{words / 150 * 60:>3.0f}s')
     print(f"TOTAL {total_words} words  ~{total_words / 150:.1f} min")
-
-
-# ----------------------------------------------------------------------
-# NOTE FOR THE OWNER: price mismatch to fix before the tour goes live
-# ----------------------------------------------------------------------
-# landing.html says 50 and 95 cedis, paid through Paystack.
-# subscribe.html defaults to 35 and 65 cedis, paid by manual mobile money.
-# Students will notice. Pick one flow and align both pages. The narration above
-# stays correct either way because it names no prices.

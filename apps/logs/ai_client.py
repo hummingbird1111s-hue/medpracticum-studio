@@ -6,7 +6,7 @@ Shared AI client with three-provider fallback:
 - Rate-limit memory: once Gemini 429s, skipped for the requested duration
 - Per-model blacklist: 404'd models skipped for 5 minutes (avoids 6+ wasted API calls per request)
 
-Attachment handling (✅ FIX v2):
+Attachment handling (FIX v2):
 - Gemini's Part.from_bytes only accepts image/* + application/pdf.
 - get_ai_reply_with_image() refuses unsupported MIME types with a clear log.
 - extract_text_from_attachment() handles .txt, .docx AND .pdf locally
@@ -14,21 +14,29 @@ Attachment handling (✅ FIX v2):
 - Scanned PDFs (no text layer) fall back to Gemini vision automatically.
 - get_ai_reply_with_attachment() is the unified entry point for views.
 
-Hybrid transcription (✅ FIX v3):
+Hybrid transcription (FIX v3):
 - _tesseract_extract() extracts text via local Tesseract binary — no AI, no API.
 - get_ai_reply_with_image_or_ocr() tries AI first (better on handwriting) then
   falls back to Tesseract. Used by the competency upload endpoint.
 
-General-purpose chat (✅ FIX v4):
-- The chat assistant is no longer limited to practicum topics. It now behaves
-  like a general assistant (any subject), and uses the student's practicum
-  data only when the question is actually about it.
-- get_ai_reply() and friends accept optional `system`, `history` and
-  `max_tokens` arguments (all keyword-only, so existing callers such as the
-  report generator keep working unchanged).
-- get_ai_chat_reply() is the new one-call entry point for the chat endpoint:
-  it adds the system prompt, conversation history, optional student context
-  and an optional attachment, with a much larger output limit.
+General-purpose chat (FIX v4):
+- The chat assistant answers any topic and uses the student's practicum data
+  only when the question is about it.
+- get_ai_chat_reply() is the one-call entry point for the chat endpoint.
+
+SPEED (FIX v5):
+- Chat uses a "fast" path (fast=True):
+    * text providers are tried in CHAT_TEXT_PROVIDER_ORDER (default Groq first,
+      because it is by far the quickest), then Gemini, then OpenRouter.
+      Override in settings:  AI_CHAT_TEXT_ORDER = 'gemini,groq,openrouter'
+    * Gemini uses the lite/fast models first, with "thinking" switched off
+      (automatically retried without it if the API rejects that setting).
+    * at most 2 Gemini models are tried before moving to the next provider.
+    * Groq runs with low reasoning effort and a short timeout.
+- Shorter prompts: only the last 10 history turns and 6,000 chars of student
+  notes are sent; the assistant is told to be concise by default.
+- Images are downscaled on the server before they go to Gemini (the browser
+  already shrinks them before upload, see base.html).
 """
 
 import logging
@@ -118,14 +126,32 @@ PREFERRED_MODELS = [
     'gemini-3.5-flash-lite',   # fast, cheap, good for OCR
     'gemini-3.1-flash-lite',   # cheapest, still supports vision
 ]
+# Tried first by the chat (fast=True). Only models that exist for your key are used.
+FAST_MODELS = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+    'gemini-3.5-flash',
+]
 GROQ_MODEL = 'openai/gpt-oss-120b'
 GROQ_FALLBACK_MODEL = 'openai/gpt-oss-20b'
 OPENROUTER_MODEL = 'openrouter/free'
 
 # Output limits. Legacy callers (reports etc.) keep the old 1024-token cap;
-# the chat uses a much larger limit so answers are no longer cut short.
+# the chat uses a larger limit so long answers are not cut short.
+# (Reply speed depends on how much is written, not on this cap.)
 DEFAULT_MAX_TOKENS = 1024
 CHAT_MAX_TOKENS = 4096
+
+# Which provider answers plain text chat first. Groq is the quickest.
+_order_raw = getattr(settings, 'AI_CHAT_TEXT_ORDER', 'groq,gemini,openrouter')
+CHAT_TEXT_PROVIDER_ORDER = [
+    p.strip() for p in str(_order_raw).split(',')
+    if p.strip() in ('groq', 'gemini', 'openrouter')
+] or ['groq', 'gemini', 'openrouter']
+
+# Image downscaling (longest side, pixels)
+CHAT_IMAGE_MAX_SIDE = 1600
+OCR_IMAGE_MAX_SIDE = 2000
 
 
 # ---------- MIME whitelist for Gemini vision ----------
@@ -142,7 +168,7 @@ SUPPORTED_VISION_MIMES = {
 TEXT_EXTRACTABLE_MIMES = {
     'text/plain',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',  # .docx
-    'application/pdf',  # ✅ FIX v2: try text layer first
+    'application/pdf',  # try text layer first
 }
 
 
@@ -185,6 +211,23 @@ def _discover_live_models():
 
 _AVAILABLE_MODELS = _discover_live_models()
 DEFAULT_MODEL = getattr(settings, 'GEMINI_MODEL', _AVAILABLE_MODELS[0])
+
+
+def _model_candidates(primary=None, fast=False):
+    """
+    Ordered list of Gemini models to try.
+    fast=True puts the quick lite models first; otherwise strongest first.
+    An explicit `primary` always goes first.
+    """
+    base = list(_AVAILABLE_MODELS)
+    if fast:
+        quick = [m for m in FAST_MODELS if m in base]
+        ordered = quick + [m for m in base if m not in quick]
+    else:
+        ordered = base
+    if primary:
+        ordered = [primary] + [m for m in ordered if m != primary]
+    return ordered
 
 
 # ---------- Gemini rate-limit memory ----------
@@ -267,11 +310,12 @@ def _is_transient(exc):
 _BOT_ROLES = {'bot', 'assistant', 'model', 'ai'}
 
 
-def _clean_history(history, max_turns=20, max_chars=4000):
+def _clean_history(history, max_turns=10, max_chars=2500):
     """
     Normalise history into [{'role': 'user'|'assistant', 'content': str}, ...].
     Accepts dicts with 'role' + 'content' (or 'text'). Drops empty turns,
     keeps only the most recent turns and trims very long messages.
+    (Fewer / shorter turns = fewer input tokens = faster replies.)
     """
     cleaned = []
     for h in (history or []):
@@ -328,19 +372,60 @@ def _gemini_history_contents(history):
     return out
 
 
-def _gemini_config(system=None, max_tokens=None):
-    if genai_types is None or not (system or max_tokens):
+# "Thinking" makes Gemini 3.x slower. The fast path switches it off. If the API
+# ever rejects that setting we remember it and stop sending it.
+_thinking_ok = True
+
+
+def _fast_thinking_config():
+    if genai_types is None or not hasattr(genai_types, 'ThinkingConfig'):
+        return None
+    try:
+        return genai_types.ThinkingConfig(thinking_budget=0)
+    except Exception:
+        return None
+
+
+def _gemini_config(system=None, max_tokens=None, fast=False):
+    if genai_types is None:
         return None
     kwargs = {}
     if system:
         kwargs['system_instruction'] = system
     if max_tokens:
         kwargs['max_output_tokens'] = int(max_tokens)
+    if fast:
+        tc = _fast_thinking_config()
+        if tc is not None:
+            kwargs['thinking_config'] = tc
+    if not kwargs:
+        return None
     try:
         return genai_types.GenerateContentConfig(**kwargs)
     except Exception as exc:
         logger.warning('Could not build Gemini config: %s', exc)
         return None
+
+
+def _gemini_generate(model_name, contents, system=None, max_tokens=None, fast=False):
+    """One Gemini call. On the fast path, retries once without the thinking
+    setting if the API says it is not supported for this model."""
+    global _thinking_ok
+    use_fast = bool(fast and _thinking_ok)
+    config = _gemini_config(system, max_tokens, fast=use_fast)
+    try:
+        if config is not None:
+            return ai_client.models.generate_content(model=model_name, contents=contents, config=config)
+        return ai_client.models.generate_content(model=model_name, contents=contents)
+    except Exception as exc:
+        if use_fast and 'think' in str(exc).lower():
+            _thinking_ok = False
+            logger.warning('Gemini rejected the thinking setting — disabled for this process: %s', str(exc)[:200])
+            config = _gemini_config(system, max_tokens, fast=False)
+            if config is not None:
+                return ai_client.models.generate_content(model=model_name, contents=contents, config=config)
+            return ai_client.models.generate_content(model=model_name, contents=contents)
+        raise
 
 
 # ============================================================
@@ -356,7 +441,7 @@ SCOPE
 
 HOW TO ANSWER
 - Answer the actual question directly and fully. Give real, useful detail; do not give vague or watered-down answers.
-- Match the length to the question: short and conversational for simple questions, thorough and structured for complex ones.
+- Be concise by default: simple questions get a short, direct answer (a few sentences); only go long when the question is complex or the student asks for an essay, report, detailed explanation or step-by-step guide.
 - For writing tasks (essays, letters, emails, reports, summaries, abstracts) produce the finished text, not advice about how to write it.
 - Explain step by step for maths, science, coding and how-to questions. Give examples when helpful.
 - If a request is ambiguous, make a sensible assumption and answer, then briefly say what you assumed. Ask a short clarifying question only when you truly cannot proceed.
@@ -382,8 +467,8 @@ def build_chat_system_prompt(context=''):
     prompt = f'{GENERAL_ASSISTANT_PROMPT}\n\nToday\'s date: {today}.'
     context = (context or '').strip()
     if context:
-        if len(context) > 12000:
-            context = context[:12000] + '\n[... truncated ...]'
+        if len(context) > 6000:
+            context = context[:6000] + '\n[... truncated ...]'
         prompt += (
             '\n\n=== STUDENT BACKGROUND NOTES (use only when relevant) ===\n'
             f'{context}\n'
@@ -393,7 +478,7 @@ def build_chat_system_prompt(context=''):
 
 
 # ---------- Calls ----------
-def _try_gemini(model_name, prompt, system=None, history=None, max_tokens=None):
+def _try_gemini(model_name, prompt, system=None, history=None, max_tokens=None, fast=False):
     if genai_types is None:
         plain = _flatten_for_plain_prompt(prompt, system, history) if (system or history) else prompt
         return ai_client.models.generate_content(model=model_name, contents=plain)
@@ -405,33 +490,64 @@ def _try_gemini(model_name, prompt, system=None, history=None, max_tokens=None):
     else:
         contents = prompt
 
-    config = _gemini_config(system, max_tokens)
-    if config is not None:
-        return ai_client.models.generate_content(model=model_name, contents=contents, config=config)
-    return ai_client.models.generate_content(model=model_name, contents=contents)
+    return _gemini_generate(model_name, contents, system, max_tokens, fast)
 
 
-def _try_groq(prompt, model=GROQ_MODEL, system=None, history=None, max_tokens=None):
+def _try_groq(prompt, model=GROQ_MODEL, system=None, history=None, max_tokens=None, fast=False):
     if not groq_client:
         return None
+
+    kwargs = dict(
+        model=model,
+        messages=_openai_messages(prompt, system, history),
+        temperature=0.7,
+        max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
+    )
+
+    client = groq_client
+    if fast:
+        # Quick answers: short timeout, low reasoning effort (gpt-oss models)
+        try:
+            client = groq_client.with_options(timeout=8.0)
+        except Exception:
+            client = groq_client
+        kwargs['reasoning_effort'] = 'low'
+
     try:
-        response = groq_client.chat.completions.create(
-            model=model,
-            messages=_openai_messages(prompt, system, history),
-            temperature=0.7,
-            max_tokens=max_tokens or DEFAULT_MAX_TOKENS,
-        )
+        response = client.chat.completions.create(**kwargs)
+    except Exception as exc:
+        # Older SDKs / models may not accept reasoning_effort: retry once without it
+        if fast and 'reasoning_effort' in kwargs and (
+            isinstance(exc, TypeError) or 'reasoning' in str(exc).lower()
+        ):
+            kwargs.pop('reasoning_effort', None)
+            try:
+                response = client.chat.completions.create(**kwargs)
+            except Exception as exc2:
+                logger.warning('Groq %s failed: %s', model, str(exc2)[:250])
+                return None
+        else:
+            logger.warning('Groq %s failed: %s', model, str(exc)[:250])
+            return None
+
+    try:
         return (response.choices[0].message.content or '').strip() or None
     except Exception as exc:
-        logger.warning('Groq %s failed: %s', model, str(exc)[:250])
+        logger.warning('Groq %s bad response: %s', model, str(exc)[:250])
         return None
 
 
-def _try_openrouter(prompt, model=OPENROUTER_MODEL, system=None, history=None, max_tokens=None):
+def _try_openrouter(prompt, model=OPENROUTER_MODEL, system=None, history=None, max_tokens=None, fast=False):
     if not openrouter_client:
         return None
+    client = openrouter_client
+    if fast:
+        try:
+            client = openrouter_client.with_options(timeout=10.0)
+        except Exception:
+            client = openrouter_client
     try:
-        response = openrouter_client.chat.completions.create(
+        response = client.chat.completions.create(
             model=model,
             messages=_openai_messages(prompt, system, history),
             temperature=0.7,
@@ -443,12 +559,13 @@ def _try_openrouter(prompt, model=OPENROUTER_MODEL, system=None, history=None, m
         return None
 
 
-def get_ai_reply(prompt, model=None, *, system=None, history=None, max_tokens=None):
+def get_ai_reply(prompt, model=None, *, system=None, history=None, max_tokens=None, fast=False):
     """
     Text reply with provider fallback.
 
     Existing callers pass just `prompt` (and optionally `model`) and behave
-    exactly as before. The chat passes `system`, `history` and `max_tokens`.
+    as before (Gemini -> Groq -> OpenRouter). The chat passes fast=True for the
+    quicker provider order and lighter Gemini settings.
     """
     if not prompt or not prompt.strip():
         return None
@@ -456,23 +573,29 @@ def get_ai_reply(prompt, model=None, *, system=None, history=None, max_tokens=No
         logger.warning('get_ai_reply: no AI provider configured')
         return None
 
-    primary = model or DEFAULT_MODEL
-    candidates = [primary] + [m for m in _AVAILABLE_MODELS if m != primary]
+    def via_gemini():
+        if not ai_client:
+            return None
+        if not _gemini_available():
+            remaining = int(_gemini_down_until - time.time())
+            logger.info('Skipping Gemini (cooling down for %ss)', max(0, remaining))
+            return None
 
-    if ai_client and _gemini_available():
+        primary = model if model else (None if fast else DEFAULT_MODEL)
+        max_models = 2 if fast else 3
         tried_models = []
-        for m in candidates:
-            if len(tried_models) >= 3:
+        for m in _model_candidates(primary, fast):
+            if len(tried_models) >= max_models:
                 break
             if not _model_available(m):
                 logger.debug('Skipping %s (in blacklist)', m)
                 continue
             tried_models.append(m)
             try:
-                response = _try_gemini(m, prompt, system, history, max_tokens)
+                response = _try_gemini(m, prompt, system, history, max_tokens, fast)
                 text = (response.text or '').strip()
                 if text:
-                    logger.info('Gemini succeeded (model=%s)', m)
+                    logger.info('Gemini succeeded (model=%s, fast=%s)', m, fast)
                     return text
             except Exception as exc:
                 code = _exc_code(exc)
@@ -490,39 +613,75 @@ def get_ai_reply(prompt, model=None, *, system=None, history=None, max_tokens=No
                     continue
                 logger.error('Gemini %s hard error (code=%s): %s', m, code, snippet)
                 break
-        if tried_models:
-            logger.info('Gemini failed (tried: %s) — falling back to Groq', tried_models)
-        else:
-            logger.info('Gemini skipped (all models blacklisted) — falling back to Groq')
-    elif not _gemini_available():
-        remaining = int(_gemini_down_until - time.time())
-        logger.info('Skipping Gemini (cooling down for %ss) — using Groq', max(0, remaining))
+        logger.info('Gemini gave no answer (tried: %s)', tried_models or 'none')
+        return None
 
-    groq_text = _try_groq(prompt, GROQ_MODEL, system, history, max_tokens)
-    if groq_text:
-        logger.info('Groq succeeded (model=%s)', GROQ_MODEL)
-        return groq_text
+    def via_groq():
+        for mdl in (GROQ_MODEL, GROQ_FALLBACK_MODEL):
+            text = _try_groq(prompt, mdl, system, history, max_tokens, fast)
+            if text:
+                logger.info('Groq succeeded (model=%s, fast=%s)', mdl, fast)
+                return text
+        return None
 
-    groq_text = _try_groq(prompt, GROQ_FALLBACK_MODEL, system, history, max_tokens)
-    if groq_text:
-        logger.info('Groq fallback succeeded (%s)', GROQ_FALLBACK_MODEL)
-        return groq_text
+    def via_openrouter():
+        text = _try_openrouter(prompt, OPENROUTER_MODEL, system, history, max_tokens, fast)
+        if text:
+            logger.info('OpenRouter succeeded (model=%s)', OPENROUTER_MODEL)
+        return text
 
-    logger.info('Groq failed — falling back to OpenRouter')
-    openrouter_text = _try_openrouter(prompt, OPENROUTER_MODEL, system, history, max_tokens)
-    if openrouter_text:
-        logger.info('OpenRouter succeeded (model=%s)', OPENROUTER_MODEL)
-        return openrouter_text
+    providers = {'gemini': via_gemini, 'groq': via_groq, 'openrouter': via_openrouter}
+    order = CHAT_TEXT_PROVIDER_ORDER if fast else ['gemini', 'groq', 'openrouter']
+
+    for name in order:
+        text = providers[name]()
+        if text:
+            return text
+        logger.info('Provider "%s" had no answer — trying next', name)
 
     logger.error('All AI providers failed for this prompt')
     return None
 
 
 # ============================================================
+# Image preparation (smaller image = faster upload to Gemini + fewer tokens)
+# ============================================================
+
+def _shrink_image(data, mime, max_side=CHAT_IMAGE_MAX_SIDE):
+    """
+    Downscale big photos and re-encode as JPEG. Returns (bytes, mime).
+    Leaves PDFs, HEIC/HEIF and small images untouched; never raises.
+    """
+    mime = _normalize_mime(mime)
+    if mime not in ('image/jpeg', 'image/png', 'image/webp'):
+        return data, mime
+    if len(data) < 350 * 1024:
+        return data, mime
+    try:
+        from io import BytesIO
+        from PIL import Image, ImageOps
+        img = Image.open(BytesIO(data))
+        img = ImageOps.exif_transpose(img)
+        if max(img.size) > max_side:
+            img.thumbnail((max_side, max_side))
+        if img.mode not in ('RGB', 'L'):
+            img = img.convert('RGB')
+        out = BytesIO()
+        img.save(out, 'JPEG', quality=82, optimize=True)
+        new = out.getvalue()
+        if len(new) < len(data):
+            logger.info('Image shrunk %d KB -> %d KB', len(data) // 1024, len(new) // 1024)
+            return new, 'image/jpeg'
+    except Exception as exc:
+        logger.debug('Image shrink skipped: %s', exc)
+    return data, mime
+
+
+# ============================================================
 # Vision OCR (Gemini only)
 # ============================================================
 
-def _try_gemini_vision(model_name, prompt, image_bytes, mime, system=None, history=None, max_tokens=None):
+def _try_gemini_vision(model_name, prompt, image_bytes, mime, system=None, history=None, max_tokens=None, fast=False):
     if genai_types is not None:
         final_content = genai_types.Content(
             role='user',
@@ -539,10 +698,7 @@ def _try_gemini_vision(model_name, prompt, image_bytes, mime, system=None, histo
                 genai_types.Part.from_text(text=prompt),
                 genai_types.Part.from_bytes(data=image_bytes, mime_type=mime),
             ]
-        config = _gemini_config(system, max_tokens)
-        if config is not None:
-            return ai_client.models.generate_content(model=model_name, contents=contents, config=config)
-        return ai_client.models.generate_content(model=model_name, contents=contents)
+        return _gemini_generate(model_name, contents, system, max_tokens, fast)
 
     full_prompt = f'{system}\n\n{prompt}' if system else prompt
     contents = [
@@ -552,7 +708,8 @@ def _try_gemini_vision(model_name, prompt, image_bytes, mime, system=None, histo
     return ai_client.models.generate_content(model=model_name, contents=contents)
 
 
-def get_ai_reply_with_image(prompt, image_bytes, mime='image/jpeg', *, system=None, history=None, max_tokens=None):
+def get_ai_reply_with_image(prompt, image_bytes, mime='image/jpeg', *, system=None, history=None,
+                            max_tokens=None, fast=False):
     if not ai_client:
         logger.warning('get_ai_reply_with_image: no Gemini client configured')
         return None
@@ -573,18 +730,27 @@ def get_ai_reply_with_image(prompt, image_bytes, mime='image/jpeg', *, system=No
         logger.warning('Gemini cooling down (%ss left) — vision unavailable', max(0, remaining))
         return None
 
-    primary = DEFAULT_MODEL
-    candidates = [primary] + [m for m in _AVAILABLE_MODELS if m != primary]
+    # Smaller image = faster. Chat uses a smaller size than transcription (OCR).
+    image_bytes, mime = _shrink_image(
+        image_bytes, mime, CHAT_IMAGE_MAX_SIDE if fast else OCR_IMAGE_MAX_SIDE,
+    )
 
-    for m in candidates:
+    primary = None if fast else DEFAULT_MODEL
+    max_models = 3 if fast else len(_AVAILABLE_MODELS)
+    tried = 0
+
+    for m in _model_candidates(primary, fast):
+        if tried >= max_models:
+            break
         if not _model_available(m):
             logger.debug('Skipping vision model %s (in blacklist)', m)
             continue
+        tried += 1
         try:
-            response = _try_gemini_vision(m, prompt, image_bytes, mime, system, history, max_tokens)
+            response = _try_gemini_vision(m, prompt, image_bytes, mime, system, history, max_tokens, fast)
             text = (response.text or '').strip()
             if text:
-                logger.info('Vision succeeded (model=%s, mime=%s)', m, mime)
+                logger.info('Vision succeeded (model=%s, mime=%s, fast=%s)', m, mime, fast)
                 return text
         except Exception as exc:
             code = _exc_code(exc)
@@ -649,7 +815,7 @@ def _extract_docx(data):
 
 def _extract_pdf(data):
     """
-    ✅ FIX v2: try local pdfplumber extraction first — free and instant.
+    Try local pdfplumber extraction first — free and instant.
     Returns:
       (text, None)      → text found, use it
       (None, None)      → no text layer (scanned PDF) — caller should use vision
@@ -721,7 +887,8 @@ def extract_text_from_attachment(mime, data):
     return None, f'Unsupported file type: {mime or "unknown"}. Please attach an image, PDF, .txt, or .docx.'
 
 
-def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *, system=None, history=None, max_tokens=None):
+def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *, system=None, history=None,
+                                 max_tokens=None, fast=False):
     """
     Unified entry point for AI chat and competency capture.
 
@@ -734,12 +901,12 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *,
       - .doc                       → clear error
       - unknown                    → clear error
 
-    `system`, `history` and `max_tokens` are optional (used by the chat).
+    `system`, `history`, `max_tokens` and `fast` are optional (used by the chat).
     Returns (reply_text, error_message). Exactly one is non-None.
     """
     # No attachment — plain text prompt
     if not attachment_bytes:
-        text = get_ai_reply(prompt, system=system, history=history, max_tokens=max_tokens)
+        text = get_ai_reply(prompt, system=system, history=history, max_tokens=max_tokens, fast=fast)
         if text is None:
             return None, 'All AI providers are busy or unavailable. Please try again in a moment.'
         return text, None
@@ -750,7 +917,7 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *,
     if m in SUPPORTED_VISION_MIMES and m != 'application/pdf':
         text = get_ai_reply_with_image(
             prompt, attachment_bytes, mime=m,
-            system=system, history=history, max_tokens=max_tokens,
+            system=system, history=history, max_tokens=max_tokens, fast=fast,
         )
         if text is None:
             return None, (
@@ -772,7 +939,7 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *,
                 f"ATTACHED FILE CONTENT ({filename or 'attachment'}):\n"
                 f"{extracted}"
             )
-            text = get_ai_reply(combined, system=system, history=history, max_tokens=max_tokens)
+            text = get_ai_reply(combined, system=system, history=history, max_tokens=max_tokens, fast=fast)
             if text is None:
                 return None, 'All AI providers are busy or unavailable. Please try again in a moment.'
             return text, None
@@ -782,7 +949,7 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *,
             logger.info('PDF has no text layer — trying Gemini vision')
             text = get_ai_reply_with_image(
                 prompt, attachment_bytes, mime=m,
-                system=system, history=history, max_tokens=max_tokens,
+                system=system, history=history, max_tokens=max_tokens, fast=fast,
             )
             if text is None:
                 return None, (
@@ -796,14 +963,15 @@ def get_ai_reply_with_attachment(prompt, attachment_bytes, mime, filename='', *,
 
 
 # ============================================================
-# ✅ FIX v4 — General-purpose chat entry point
+# General-purpose chat entry point (fast path)
 # ============================================================
 
 def get_ai_chat_reply(message, history=None, context='', attachment_bytes=None, mime='', filename=''):
     """
     One call for the chat endpoint. Behaves like a general assistant that can
     answer anything, and only draws on the student's practicum data when the
-    question is about it.
+    question is about it. Uses the fast path (quicker provider order, lighter
+    Gemini settings, shorter prompts, smaller images).
 
     message          the student's new message
     history          previous turns: [{'role': 'user'|'assistant', 'content': '...'}, ...]
@@ -827,11 +995,12 @@ def get_ai_chat_reply(message, history=None, context='', attachment_bytes=None, 
         system=build_chat_system_prompt(context),
         history=history,
         max_tokens=CHAT_MAX_TOKENS,
+        fast=True,
     )
 
 
 # ============================================================
-# ✅ FIX v3 — Hybrid transcription: AI first, Tesseract fallback
+# Hybrid transcription: AI first, Tesseract fallback
 # Used by the competency-area upload endpoint.
 # ============================================================
 

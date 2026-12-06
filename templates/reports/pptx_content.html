@@ -2,11 +2,336 @@
 {% block title %}Edit presentation slides · MedPracticum Studio{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto space-y-4">
+<style>
+  /* ============================================================
+     EDIT PRESENTATION SLIDES — scoped to .pc
 
-  <div>
-    <h1 class="text-2xl font-bold mb-1">Edit presentation slides</h1>
-    <p class="text-sm text-gray-600">
+     Every colour comes from the --pc-* tokens below, which are built from
+     the shared --mp-* tokens in base.html. The page therefore follows
+     Light / Dark / Auto (clock), High contrast, font family, size and
+     boldness from the Settings page, like the rest of the app.
+
+     The old page used Tailwind colour classes (bg-white, text-gray-600,
+     bg-blue-50 ...). Those are fixed colours that can never switch to dark
+     mode, so they are replaced here by themed CSS. The layout no longer
+     depends on which Tailwind classes your build includes.
+
+     Form fields come from Django ({{ field }}), so they are styled by tag
+     inside .pc-card instead of by a widget class.
+     ============================================================ */
+  .pc {
+    /* surfaces + text */
+    --pc-surface:   var(--mp-surface, #ffffff);
+    --pc-ink:       var(--mp-ink, #111827);
+    --pc-text:      var(--mp-text, #1e293b);
+    --pc-muted:     var(--mp-muted, #6b7280);
+    --pc-line:      #e5e7eb;
+    --pc-soft-line: #f1f5f9;
+    --pc-shadow:    0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 14px rgba(15, 23, 42, 0.05);
+
+    /* form fields */
+    --pc-label:     #1f2937;
+    --pc-help:      #6b7280;
+    --pc-error:     #dc2626;
+    --pc-input-bg:  #ffffff;
+    --pc-input-line:#d1d5db;
+    --pc-input-text:#111827;
+    --pc-focus:     #059669;
+    --pc-focus-ring:rgba(5, 150, 105, 0.15);
+
+    /* notes + alerts: bg / line / text */
+    --pc-ok-bg:      #ecfdf5;  --pc-ok-line:     #a7f3d0;  --pc-ok-tx:     #047857;
+    --pc-red-bg:     #fef2f2;  --pc-red-line:    #fecaca;  --pc-red-tx:    #b91c1c;
+    --pc-blue-bg:    #eff6ff;  --pc-blue-line:   #93c5fd;  --pc-blue-tx:   #1e40af;
+    --pc-purple-bg:  #f5f3ff;  --pc-purple-line: #c4b5fd;  --pc-purple-tx: #5b21b6;
+    --pc-amber-bg:   #fffbeb;  --pc-amber-line:  #fcd34d;  --pc-amber-tx:  #92400e;
+    --pc-amber-soft-line: #fde68a;
+    --pc-amber-sub:  #a16207;
+
+    /* buttons */
+    --pc-save-bg:    #059669;  --pc-save-hv:   #047857;
+    --pc-rebuild-bg: #f97316;  --pc-rebuild-hv:#ea580c;
+    --pc-reset-bg:   #d97706;  --pc-reset-hv:  #b45309;
+    --pc-cancel-bg:  #f3f4f6;  --pc-cancel-tx: #374151;  --pc-cancel-hv: #e5e7eb;
+    --pc-locked-bg:  #f3f4f6;  --pc-locked-tx: #6b7280;  --pc-locked-line: #d1d5db;
+  }
+
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .pc {
+    --pc-line:      var(--mp-line, #1e293b);
+    --pc-soft-line: #1e293b;
+    --pc-shadow:    0 1px 3px rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.35);
+
+    --pc-label:     #e2e8f0;
+    --pc-help:      #94a3b8;
+    --pc-error:     #f87171;
+    --pc-input-bg:  #0b1220;
+    --pc-input-line:#334155;
+    --pc-input-text:#e2e8f0;
+    --pc-focus:     #10b981;
+    --pc-focus-ring:rgba(16, 185, 129, 0.22);
+
+    --pc-ok-bg:      #052e21;  --pc-ok-line:     #064e3b;  --pc-ok-tx:     #6ee7b7;
+    --pc-red-bg:     #3f1d1d;  --pc-red-line:    #7f1d1d;  --pc-red-tx:    #fecaca;
+    --pc-blue-bg:    #0c2547;  --pc-blue-line:   #1e3a8a;  --pc-blue-tx:   #bfdbfe;
+    --pc-purple-bg:  #1c1738;  --pc-purple-line: #4c1d95;  --pc-purple-tx: #c4b5fd;
+    --pc-amber-bg:   #3f2a0a;  --pc-amber-line:  #78350f;  --pc-amber-tx:  #fcd34d;
+    --pc-amber-soft-line: #78350f;
+    --pc-amber-sub:  #fbbf24;
+
+    --pc-cancel-bg:  #1e293b;  --pc-cancel-tx: #cbd5e1;  --pc-cancel-hv: #334155;
+    --pc-locked-bg:  #1e293b;  --pc-locked-tx: #64748b;  --pc-locked-line: #334155;
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .pc {
+    --pc-line:       var(--mp-line);
+    --pc-soft-line:  var(--mp-line);
+    --pc-input-line: var(--mp-line);
+    --pc-muted:      var(--mp-muted);
+    --pc-help:       var(--mp-muted);
+  }
+  :root[data-high-contrast] .pc .pc-card,
+  :root[data-high-contrast] .pc .pc-msg,
+  :root[data-high-contrast] .pc .pc-alert,
+  :root[data-high-contrast] .pc .pc-fresh,
+  :root[data-high-contrast] .pc .pc-card textarea,
+  :root[data-high-contrast] .pc .pc-card input,
+  :root[data-high-contrast] .pc .pc-card select { border-width: 2px; }
+
+  .pc {
+    max-width: 768px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    color: var(--pc-text);
+  }
+  .pc * { box-sizing: border-box; }
+  .pc :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+
+  /* ---------- Header ---------- */
+  .pc-head h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--pc-ink);
+  }
+  .pc-head p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--pc-muted); }
+
+  /* ---------- Messages ---------- */
+  .pc-msg {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .pc-msg--ok    { background: var(--pc-ok-bg);  border-color: var(--pc-ok-line);  color: var(--pc-ok-tx); }
+  .pc-msg--error { background: var(--pc-red-bg); border-color: var(--pc-red-line); color: var(--pc-red-tx); }
+
+  /* ---------- Subscription alerts ---------- */
+  .pc-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 2px solid;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+  .pc-alert--blue   { background: var(--pc-blue-bg);   border-color: var(--pc-blue-line);   color: var(--pc-blue-tx); }
+  .pc-alert--purple { background: var(--pc-purple-bg); border-color: var(--pc-purple-line); color: var(--pc-purple-tx); }
+  .pc-alert--amber  { background: var(--pc-amber-bg);  border-color: var(--pc-amber-line);  color: var(--pc-amber-tx); }
+  .pc-alert__icon { font-size: 24px; flex-shrink: 0; line-height: 1.2; }
+  .pc-alert__body { flex: 1; min-width: 0; }
+  .pc-alert__title { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+  .pc-alert__text { margin: 0; font-size: 13.5px; line-height: 1.55; }
+  .pc-alert__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    transition: background 0.15s ease;
+  }
+  .pc-alert__btn--blue   { background: #2563eb; }
+  .pc-alert__btn--blue:hover   { background: #1d4ed8; }
+  .pc-alert__btn--purple { background: #7c3aed; }
+  .pc-alert__btn--purple:hover { background: #6d28d9; }
+  .pc-alert__btn--amber  { background: #d97706; }
+  .pc-alert__btn--amber:hover  { background: #b45309; }
+
+  /* ---------- Form card ---------- */
+  .pc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: var(--pc-surface);
+    border: 1px solid var(--pc-line);
+    border-radius: 16px;
+    box-shadow: var(--pc-shadow);
+    padding: 24px;
+  }
+  .pc-errors {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--pc-red-line);
+    background: var(--pc-red-bg);
+    color: var(--pc-red-tx);
+    font-size: 14px;
+  }
+  .pc-errors ul { margin: 0; padding-left: 18px; }
+  .pc-field label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--pc-label);
+  }
+  .pc-help { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--pc-help); }
+  .pc-error { margin: 4px 0 0; font-size: 12px; color: var(--pc-error); }
+
+  .pc-card textarea,
+  .pc-card input[type="text"],
+  .pc-card input[type="number"],
+  .pc-card select {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--pc-input-line);
+    border-radius: 8px;
+    background: var(--pc-input-bg);
+    color: var(--pc-input-text);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .pc-card textarea { min-height: 110px; resize: vertical; }
+  .pc-card textarea:focus,
+  .pc-card input[type="text"]:focus,
+  .pc-card input[type="number"]:focus,
+  .pc-card select:focus {
+    outline: none;
+    border-color: var(--pc-focus);
+    box-shadow: 0 0 0 3px var(--pc-focus-ring);
+  }
+  /* Base forces its own dark field colours; match its specificity so the
+     slide fields keep the page tokens */
+  :root[data-theme="dark"] .pc .pc-card textarea,
+  :root[data-theme="dark"] .pc .pc-card select,
+  :root[data-theme="dark"] .pc .pc-card input:not([type="checkbox"]):not([type="radio"]) {
+    background: var(--pc-input-bg);
+    color: var(--pc-input-text);
+    border-color: var(--pc-input-line);
+  }
+  :root[data-theme="dark"] .pc .pc-card textarea:focus,
+  :root[data-theme="dark"] .pc .pc-card select:focus,
+  :root[data-theme="dark"] .pc .pc-card input:not([type="checkbox"]):not([type="radio"]):focus {
+    border-color: var(--pc-focus);
+  }
+
+  /* ---------- Actions ---------- */
+  .pc-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--pc-soft-line);
+  }
+  @media (min-width: 768px) {
+    .pc-actions { flex-direction: row; }
+  }
+  .pc-btn {
+    flex: 1;
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .pc-btn--save    { background: var(--pc-save-bg);    color: #ffffff; }
+  .pc-btn--save:hover    { background: var(--pc-save-hv); }
+  .pc-btn--rebuild { background: var(--pc-rebuild-bg); color: #ffffff; }
+  .pc-btn--rebuild:hover { background: var(--pc-rebuild-hv); }
+  .pc-btn--cancel  { background: var(--pc-cancel-bg);  color: var(--pc-cancel-tx); }
+  .pc-btn--cancel:hover  { background: var(--pc-cancel-hv); }
+  .pc-locked {
+    background: var(--pc-locked-bg);
+    color: var(--pc-locked-tx);
+    border: 1px solid var(--pc-locked-line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-align: center;
+    cursor: not-allowed;
+  }
+  .pc-actions .pc-locked { flex: 1; }
+
+  /* ---------- Fresh draft panel ---------- */
+  .pc-fresh {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--pc-amber-soft-line);
+    border-radius: 16px;
+    background: var(--pc-amber-bg);
+  }
+  @media (min-width: 768px) {
+    .pc-fresh { flex-direction: row; align-items: center; justify-content: space-between; }
+  }
+  .pc-fresh h3 { margin: 0; font-size: 14px; font-weight: 800; color: var(--pc-amber-tx); }
+  .pc-fresh p { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--pc-amber-sub); }
+  .pc-fresh form { flex-shrink: 0; margin: 0; }
+  .pc-reset-btn {
+    background: var(--pc-reset-bg);
+    color: #ffffff;
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    transition: background 0.15s ease;
+  }
+  .pc-reset-btn:hover { background: var(--pc-reset-hv); }
+  .pc-fresh .pc-locked { flex-shrink: 0; padding: 8px 16px; }
+
+  @media (max-width: 640px) {
+    .pc-card { padding: 18px 16px; }
+    .pc-alert { padding: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pc *, .pc *::before, .pc *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+
+<div class="pc">
+
+  <div class="pc-head">
+    <h1>Edit presentation slides</h1>
+    <p>
       Adjust the bullets that appear on each slide. Leave a field blank to fall back to the AI draft for that slide.
       One bullet per line.
     </p>
@@ -14,9 +339,7 @@
 
   {% if messages %}
     {% for m in messages %}
-      <div class="rounded-lg px-4 py-3 text-sm
-                  {% if m.tags == 'error' %}bg-red-50 border border-red-200 text-red-700
-                  {% else %}bg-emerald-50 border border-emerald-200 text-emerald-700{% endif %}">
+      <div class="pc-msg {% if m.tags == 'error' %}pc-msg--error{% else %}pc-msg--ok{% endif %}">
         {{ m }}
       </div>
     {% endfor %}
@@ -24,98 +347,87 @@
 
   <!-- PHASE 3 GATE: subscription state banner -->
   {% if user_subscription_status == 'partial' %}
-  <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-4 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-2xl flex-shrink-0">🌱</div>
-      <div class="flex-1 min-w-0">
-        <p class="font-semibold text-blue-900 mb-1">Awaiting your next attachment</p>
-        <p class="text-sm text-blue-800">
-          You can still <strong>edit and save your slide text</strong>.
-          AI rebuild and reset will resume once you start your next attachment and the admin reactivates your access.
-          <strong>No new payment is needed.</strong>
-        </p>
-        <a href="{% url 'start_attachment' %}"
-           class="inline-flex items-center gap-2 mt-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          Start your next attachment →
-        </a>
-      </div>
+  <div class="pc-alert pc-alert--blue">
+    <div class="pc-alert__icon" aria-hidden="true">🌱</div>
+    <div class="pc-alert__body">
+      <p class="pc-alert__title">Awaiting your next attachment</p>
+      <p class="pc-alert__text">
+        You can still <strong>edit and save your slide text</strong>.
+        AI rebuild and reset will resume once you start your next attachment and the admin reactivates your access.
+        <strong>No new payment is needed.</strong>
+      </p>
+      <a href="{% url 'start_attachment' %}" class="pc-alert__btn pc-alert__btn--blue">
+        Start your next attachment →
+      </a>
     </div>
   </div>
   {% elif user_subscription_status == 'pending' %}
-  <div class="bg-purple-50 border-2 border-purple-300 rounded-2xl p-4 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-2xl flex-shrink-0">⏳</div>
-      <div class="flex-1 min-w-0">
-        <p class="font-semibold text-purple-900 mb-1">Payment pending verification</p>
-        <p class="text-sm text-purple-800">
-          You can still <strong>edit and save your slide text</strong>.
-          AI rebuild and reset will be available once an admin verifies your payment reference.
-        </p>
-        <a href="{% url 'subscribe' %}"
-           class="inline-flex items-center gap-2 mt-3 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          View pending payment →
-        </a>
-      </div>
+  <div class="pc-alert pc-alert--purple">
+    <div class="pc-alert__icon" aria-hidden="true">⏳</div>
+    <div class="pc-alert__body">
+      <p class="pc-alert__title">Payment pending verification</p>
+      <p class="pc-alert__text">
+        You can still <strong>edit and save your slide text</strong>.
+        AI rebuild and reset will be available once an admin verifies your payment reference.
+      </p>
+      <a href="{% url 'subscribe' %}" class="pc-alert__btn pc-alert__btn--purple">
+        View pending payment →
+      </a>
     </div>
   </div>
   {% elif user_subscription_status == 'unsubscribed' %}
-  <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 shadow-sm">
-    <div class="flex items-start gap-3">
-      <div class="text-2xl flex-shrink-0">🔒</div>
-      <div class="flex-1 min-w-0">
-        <p class="font-semibold text-amber-900 mb-1">AI rebuild locked</p>
-        <p class="text-sm text-amber-800">
-          You can still <strong>edit and save your slide text</strong>.
-          Only AI rebuild (<em>Save &amp; Rebuild slides</em>) and AI reset (<em>Reset AI &amp; Rebuild</em>) require an active subscription.
-        </p>
-        <a href="{% url 'subscribe' %}"
-           class="inline-flex items-center gap-2 mt-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors">
-          Subscribe to unlock AI features →
-        </a>
-      </div>
+  <div class="pc-alert pc-alert--amber">
+    <div class="pc-alert__icon" aria-hidden="true">🔒</div>
+    <div class="pc-alert__body">
+      <p class="pc-alert__title">AI rebuild locked</p>
+      <p class="pc-alert__text">
+        You can still <strong>edit and save your slide text</strong>.
+        Only AI rebuild (<em>Save &amp; Rebuild slides</em>) and AI reset (<em>Reset AI &amp; Rebuild</em>) require an active subscription.
+      </p>
+      <a href="{% url 'subscribe' %}" class="pc-alert__btn pc-alert__btn--amber">
+        Subscribe to unlock AI features →
+      </a>
     </div>
   </div>
   {% endif %}
   <!-- END PHASE 3 GATE -->
 
-  <form method="post" class="bg-white rounded-2xl shadow p-6 space-y-5">
+  <form method="post" class="pc-card">
     {% csrf_token %}
     <input type="hidden" name="attachment_id" value="{{ session.id }}">
 
     {% if form.non_field_errors %}
-      <div class="bg-red-50 border border-red-200 text-red-700 rounded-lg px-4 py-3 text-sm">
+      <div class="pc-errors">
         {{ form.non_field_errors }}
       </div>
     {% endif %}
 
     {% for field in form %}
-      <div>
-        <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-gray-800 mb-1">
+      <div class="pc-field">
+        <label for="{{ field.id_for_label }}">
           {{ field.label }}
         </label>
         {{ field }}
         {% if field.help_text %}
-          <p class="text-xs text-gray-500 mt-1">{{ field.help_text }}</p>
+          <p class="pc-help">{{ field.help_text }}</p>
         {% endif %}
         {% for error in field.errors %}
-          <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+          <p class="pc-error">{{ error }}</p>
         {% endfor %}
       </div>
     {% endfor %}
 
-    <div class="pt-4 border-t border-gray-100 flex flex-col md:flex-row gap-2">
-      <button type="submit" name="action" value="save"
-              class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5">
+    <div class="pc-actions">
+      <button type="submit" name="action" value="save" class="pc-btn pc-btn--save">
         Save changes
       </button>
       <!-- PHASE 3 GATE: Save & Rebuild slides button (AI path) -->
       {% if user_subscription_status == 'subscribed' %}
-        <button type="submit" name="action" value="regenerate"
-                class="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg py-2.5">
+        <button type="submit" name="action" value="regenerate" class="pc-btn pc-btn--rebuild">
           Save &amp; Rebuild slides
         </button>
       {% else %}
-        <div class="flex-1 bg-gray-100 text-gray-500 font-semibold rounded-lg py-2.5 px-3 text-center text-sm border border-gray-300 cursor-not-allowed"
+        <div class="pc-locked"
              title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to rebuild slides{% endif %}">
           🔒
           {% if user_subscription_status == 'partial' %}Awaiting next attachment
@@ -125,43 +437,39 @@
         </div>
       {% endif %}
       <!-- END PHASE 3 GATE -->
-      <a href="{% url 'pptx_options' %}?attachment_id={{ session.id }}"
-         class="flex-1 text-center bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-lg py-2.5">
+      <a href="{% url 'pptx_options' %}?attachment_id={{ session.id }}" class="pc-btn pc-btn--cancel">
         Cancel
       </a>
     </div>
   </form>
 
-  <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div>
-        <p class="text-sm font-semibold text-amber-900">Want a fresh AI draft?</p>
-        <p class="text-xs text-amber-800 mt-0.5">
-          Clears saved slide text and re-runs the AI. Takes 1–3 minutes.
-        </p>
-      </div>
-      <!-- PHASE 3 GATE: Reset AI & Rebuild button (AI path) -->
-      {% if user_subscription_status == 'subscribed' %}
-        <form method="post" class="flex-shrink-0">
-          {% csrf_token %}
-          <input type="hidden" name="attachment_id" value="{{ session.id }}">
-          <button type="submit" name="action" value="reset_ai"
-                  class="bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg px-4 py-2 text-sm shadow-sm">
-            Reset AI &amp; Rebuild
-          </button>
-        </form>
-      {% else %}
-        <div class="flex-shrink-0 bg-gray-100 text-gray-500 font-semibold rounded-lg px-4 py-2 text-sm text-center border border-gray-300 cursor-not-allowed"
-             title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to reset with AI{% endif %}">
-          🔒
-          {% if user_subscription_status == 'partial' %}Awaiting next attachment
-          {% elif user_subscription_status == 'pending' %}Payment pending
-          {% else %}Subscribe for AI reset
-          {% endif %}
-        </div>
-      {% endif %}
-      <!-- END PHASE 3 GATE -->
+  <div class="pc-fresh">
+    <div>
+      <h3>Want a fresh AI draft?</h3>
+      <p>
+        Clears saved slide text and re-runs the AI. Takes 1–3 minutes.
+      </p>
     </div>
+    <!-- PHASE 3 GATE: Reset AI & Rebuild button (AI path) -->
+    {% if user_subscription_status == 'subscribed' %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="attachment_id" value="{{ session.id }}">
+        <button type="submit" name="action" value="reset_ai" class="pc-reset-btn">
+          Reset AI &amp; Rebuild
+        </button>
+      </form>
+    {% else %}
+      <div class="pc-locked"
+           title="{% if user_subscription_status == 'partial' %}Resumes when your next attachment is activated{% elif user_subscription_status == 'pending' %}Awaiting payment verification{% else %}Subscribe to reset with AI{% endif %}">
+        🔒
+        {% if user_subscription_status == 'partial' %}Awaiting next attachment
+        {% elif user_subscription_status == 'pending' %}Payment pending
+        {% else %}Subscribe for AI reset
+        {% endif %}
+      </div>
+    {% endif %}
+    <!-- END PHASE 3 GATE -->
   </div>
 
 </div>

@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 
 {% block title %}Log in · MedPracticum Studio{% endblock %}
@@ -6,18 +5,110 @@
 {% block content %}
 
 <style>
+/* ============================================================
+   LOG IN — scoped to #mp-login. Every colour comes from --lg-*
+   tokens (light defaults, then dark and high-contrast sets).
+   The form fields come from partials/form_fields.html, so the
+   rules below target elements (label, input, .errorlist) and
+   catch the Tailwind text colours that partial may emit.
+   ============================================================ */
 #mp-login {
-    --green: #087f5b;
-    --green-dark: #065f46;
-    --text: #172b25;
-    --muted: #718078;
-    --border: #e5ece8;
+    --lg-surface: #ffffff;
+    --lg-border: #e5ece8;
+    --lg-shadow: 0 12px 40px rgba(20, 55, 38, .07);
+    --lg-text: #172b25;
+    --lg-muted: #718078;
+    --lg-faint: #98a49c;
+    --lg-label: #344a3e;
+
+    --lg-accent: #087f5b;
+    --lg-accent-dark: #065f46;
+    --lg-icon-bg: #e8f7f0;
+    --lg-focus-ring: rgba(8, 127, 91, .09);
+
+    --lg-methods-bg: #f5faf7;
+    --lg-methods-border: #e2eee6;
+    --lg-methods-text: #52675b;
+
+    --lg-input-bg: #ffffff;
+    --lg-input-text: #172b25;
+    --lg-input-border: #dce6df;
+    --lg-placeholder: #a0aaa3;
+
+    --lg-error: #c0392b;
+    --lg-errbox-bg: #fef2f2;
+    --lg-errbox-border: #fecaca;
 
     min-height: 75vh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 35px 16px;
+}
+
+html[data-theme="dark"] #mp-login {
+    --lg-surface: #161d27;
+    --lg-border: #2b3645;
+    --lg-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+    --lg-text: #f3f4f6;
+    --lg-muted: #9ca3af;
+    --lg-faint: #8b95a5;
+    --lg-label: #d1d5db;
+
+    --lg-accent: #34d399;
+    --lg-accent-dark: #6ee7b7;
+    --lg-icon-bg: #10291f;
+    --lg-focus-ring: rgba(52, 211, 153, .22);
+
+    --lg-methods-bg: #10291f;
+    --lg-methods-border: #1f4a39;
+    --lg-methods-text: #9fd9c0;
+
+    --lg-input-bg: #0f151d;
+    --lg-input-text: #f3f4f6;
+    --lg-input-border: #3a4657;
+    --lg-placeholder: #8b95a5;
+
+    --lg-error: #f87171;
+    --lg-errbox-bg: #3b1518;
+    --lg-errbox-border: #7f1d1d;
+}
+
+html[data-contrast="high"] #mp-login {
+    --lg-border: #000000;
+    --lg-text: #000000;
+    --lg-muted: #1f2937;
+    --lg-faint: #374151;
+    --lg-label: #000000;
+    --lg-accent: #004d36;
+    --lg-accent-dark: #00331f;
+    --lg-methods-border: #004d36;
+    --lg-methods-text: #00331f;
+    --lg-input-border: #000000;
+    --lg-placeholder: #374151;
+    --lg-error: #9b0000;
+    --lg-errbox-border: #9b0000;
+}
+html[data-theme="dark"][data-contrast="high"] #mp-login {
+    --lg-surface: #000000;
+    --lg-border: #ffffff;
+    --lg-text: #ffffff;
+    --lg-muted: #e5e7eb;
+    --lg-faint: #d1d5db;
+    --lg-label: #ffffff;
+    --lg-accent: #6ee7b7;
+    --lg-accent-dark: #bbf7d0;
+    --lg-icon-bg: #000000;
+    --lg-methods-bg: #000000;
+    --lg-methods-border: #6ee7b7;
+    --lg-methods-text: #ffffff;
+    --lg-input-bg: #000000;
+    --lg-input-text: #ffffff;
+    --lg-input-border: #ffffff;
+    --lg-placeholder: #d1d5db;
+    --lg-error: #ff8a8a;
+    --lg-errbox-bg: #000000;
+    --lg-errbox-border: #ff8a8a;
 }
 
 #mp-login * {
@@ -27,11 +118,12 @@
 #mp-login .login-card {
     width: 100%;
     max-width: 445px;
-    background: #fff;
-    border: 1px solid var(--border);
+    background: var(--lg-surface);
+    color: var(--lg-text);
+    border: 1px solid var(--lg-border);
     border-radius: 22px;
     padding: 34px;
-    box-shadow: 0 12px 40px rgba(20, 55, 38, .07);
+    box-shadow: var(--lg-shadow);
 }
 
 #mp-login .login-brand {
@@ -44,8 +136,8 @@
 #mp-login .brand-icon {
     width: 48px;
     height: 48px;
-    background: #e8f7f0;
-    color: var(--green);
+    background: var(--lg-icon-bg);
+    color: var(--lg-accent);
     border-radius: 15px;
     display: flex;
     align-items: center;
@@ -56,13 +148,13 @@
 #mp-login .brand-name {
     font-size: 15px;
     font-weight: 850;
-    color: var(--text);
+    color: var(--lg-text);
     letter-spacing: -.3px;
 }
 
 #mp-login .brand-caption {
     font-size: 11px;
-    color: var(--muted);
+    color: var(--lg-muted);
     margin-top: 3px;
 }
 
@@ -71,7 +163,7 @@
     text-transform: uppercase;
     letter-spacing: 1.5px;
     font-weight: 850;
-    color: var(--green);
+    color: var(--lg-accent);
     margin-bottom: 9px;
 }
 
@@ -80,30 +172,30 @@
     font-weight: 900;
     letter-spacing: -1px;
     line-height: 1.2;
-    color: var(--text);
+    color: var(--lg-text);
     margin: 0 0 9px;
 }
 
 #mp-login .login-description {
     font-size: 13px;
-    color: var(--muted);
+    color: var(--lg-muted);
     line-height: 1.7;
     margin: 0 0 8px;
 }
 
 #mp-login .login-methods {
-    background: #f5faf7;
-    border: 1px solid #e2eee6;
+    background: var(--lg-methods-bg);
+    border: 1px solid var(--lg-methods-border);
     border-radius: 11px;
     padding: 12px 14px;
     margin: 18px 0 23px;
-    color: #52675b;
+    color: var(--lg-methods-text);
     font-size: 12px;
     line-height: 1.7;
 }
 
 #mp-login .login-methods strong {
-    color: var(--green-dark);
+    color: var(--lg-accent);
     font-weight: 800;
 }
 
@@ -117,47 +209,63 @@
 
 #mp-login form label {
     display: block;
-    color: #344a3e;
+    color: var(--lg-label);
     font-size: 12px;
     font-weight: 800;
     margin-bottom: 7px;
 }
 
-#mp-login form input,
+/* Higher specificity + !important so base.html's forced dark
+   input colours and the partial's own classes don't fight the tokens. */
+#mp-login form input:not([type="checkbox"]):not([type="radio"]),
 #mp-login form select,
 #mp-login form textarea {
     display: block;
     width: 100%;
     min-height: 45px;
-    border: 1px solid #dce6df;
-    background: #fff;
+    border: 1px solid var(--lg-input-border) !important;
+    background: var(--lg-input-bg) !important;
+    color: var(--lg-input-text) !important;
     border-radius: 10px;
     padding: 11px 13px;
-    color: var(--text);
     font-size: 13px;
+    font-family: inherit;
     outline: none;
     transition: border-color .2s, box-shadow .2s;
 }
 
-#mp-login form input:focus,
+#mp-login form input:not([type="checkbox"]):not([type="radio"]):focus,
 #mp-login form select:focus,
 #mp-login form textarea:focus {
-    border-color: var(--green);
-    box-shadow: 0 0 0 3px rgba(8,127,91,.09);
+    border-color: var(--lg-accent) !important;
+    box-shadow: 0 0 0 3px var(--lg-focus-ring);
 }
 
 #mp-login form input::placeholder {
-    color: #a0aaa3;
+    color: var(--lg-placeholder) !important;
+    opacity: 1;
 }
 
 #mp-login form .errorlist {
     list-style: none;
     padding: 0;
     margin: 6px 0 0;
-    color: #c0392b;
+    color: var(--lg-error);
     font-size: 11px;
 }
 
+/* Catch Tailwind colour classes emitted by partials/form_fields.html */
+#mp-login form label[class*="text-gray-"] { color: var(--lg-label) !important; }
+#mp-login form p[class*="text-gray-"],
+#mp-login form small[class*="text-gray-"],
+#mp-login form span[class*="text-gray-"] { color: var(--lg-muted) !important; }
+#mp-login form [class*="text-red-"] { color: var(--lg-error) !important; }
+#mp-login form div[class*="bg-red-"] {
+    background: var(--lg-errbox-bg) !important;
+    border-color: var(--lg-errbox-border) !important;
+}
+
+/* Fixed green in every theme */
 #mp-login .login-submit {
     display: flex;
     align-items: center;
@@ -165,10 +273,11 @@
     width: 100%;
     border: 0;
     border-radius: 11px;
-    background: var(--green);
+    background: #087f5b;
     color: #fff;
     font-size: 14px;
     font-weight: 850;
+    font-family: inherit;
     padding: 14px;
     margin-top: 7px;
     cursor: pointer;
@@ -176,13 +285,23 @@
 }
 
 #mp-login .login-submit:hover {
-    background: var(--green-dark);
+    background: #065f46;
     transform: translateY(-1px);
+}
+
+#mp-login .login-submit:focus-visible,
+#mp-login .login-links a:focus-visible {
+    outline: 2px solid var(--lg-accent);
+    outline-offset: 2px;
+}
+
+#mp-login .login-submit .arrow {
+    margin-left: 8px;
 }
 
 #mp-login .login-divider {
     height: 1px;
-    background: var(--border);
+    background: var(--lg-border);
     margin: 23px 0;
 }
 
@@ -193,25 +312,25 @@
 }
 
 #mp-login .login-links p {
-    color: var(--muted);
+    color: var(--lg-muted);
     font-size: 12px;
     margin: 0;
 }
 
 #mp-login .login-links a {
-    color: var(--green);
+    color: var(--lg-accent);
     font-weight: 800;
     text-decoration: none;
 }
 
 #mp-login .login-links a:hover {
-    color: var(--green-dark);
+    color: var(--lg-accent-dark);
     text-decoration: underline;
 }
 
 #mp-login .login-footer {
     text-align: center;
-    color: #98a49c;
+    color: var(--lg-faint);
     font-size: 10px;
     margin-top: 25px;
 }
@@ -230,6 +349,14 @@
     #mp-login h1 {
         font-size: 27px;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #mp-login .login-submit,
+    #mp-login form input,
+    #mp-login form select,
+    #mp-login form textarea { transition: none; }
+    #mp-login .login-submit:hover { transform: none; }
 }
 </style>
 
@@ -267,7 +394,7 @@
             {% include 'partials/form_fields.html' %}
 
             <button type="submit" class="login-submit">
-                Log in to MedPracticum <span style="margin-left:8px;">→</span>
+                Log in to MedPracticum <span class="arrow">→</span>
             </button>
         </form>
 

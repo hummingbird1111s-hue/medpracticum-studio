@@ -1,103 +1,231 @@
 {% extends 'base.html' %}
-{% block title %}Start attachment · MedPracticum Studio{% endblock %}
+{% block title %}{% if editing %}Edit attachment{% else %}Start attachment{% endif %} · MedPracticum Studio{% endblock %}
 
 {% block content %}
 <style>
-  .field-label { display: block; font-size: 14px; font-weight: 500; color: #374151; margin-bottom: 4px; }
-  .req-star { color: #dc2626; font-weight: bold; margin-left: 2px; }
+/* ============================================================
+   Start / Edit attachment. Colours come from tokens built on the shared
+   --mp-* values in base.html, so the page follows Light / Dark / Auto,
+   High contrast, font family, size and boldness from Settings.
+   Overlays live outside #mp-start, so tokens are set on all of them.
+   ============================================================ */
+#mp-start, #cmp-info-overlay, #save-overlay {
+    --s-surface: var(--mp-surface, #ffffff);
+    --s-soft:    #f8fbf9;
+    --s-soft-2:  #f3f6f5;
+    --s-hover:   #ecfdf5;
+    --s-line:    #e5ece8;
+    --s-line-2:  #d1d5db;
+    --s-ink:     var(--mp-ink, #0f172a);
+    --s-text:    var(--mp-text, #1e293b);
+    --s-muted:   var(--mp-muted, #64748b);
+    --s-brand:   var(--mp-primary-700, #047857);
+    --s-tint:    var(--mp-primary-50, #ecfdf5);
+    --s-tint-2:  var(--mp-primary-100, #d1fae5);
+    --s-green:   #059669;
+    --s-green-d: #047857;
+    --s-err-bg:  #fef2f2;  --s-err-fg:  #b91c1c;  --s-err-line:  #fecaca;
+    --s-warn-bg: #fffbeb;  --s-warn-fg: #92400e;  --s-warn-line: #fcd34d;
+    --s-shadow:  0 4px 18px rgba(22,55,40,.06);
+}
+:root[data-theme="dark"] #mp-start,
+:root[data-theme="dark"] #cmp-info-overlay,
+:root[data-theme="dark"] #save-overlay {
+    --s-soft:    #0e1a2b;
+    --s-soft-2:  #14233a;
+    --s-hover:   #0f2a26;
+    --s-line:    #1e293b;
+    --s-line-2:  #334155;
+    --s-brand:   #6ee7b7;
+    --s-err-bg:  #3f1d1d;  --s-err-fg:  #fecaca;  --s-err-line:  #7f1d1d;
+    --s-warn-bg: #3f2a0a;  --s-warn-fg: #fcd34d;  --s-warn-line: #78350f;
+    --s-shadow:  0 4px 18px rgba(0,0,0,.35);
+}
+:root[data-high-contrast] #mp-start,
+:root[data-high-contrast] #cmp-info-overlay,
+:root[data-high-contrast] #save-overlay {
+    --s-line: var(--mp-line);
+    --s-line-2: var(--mp-line);
+    --s-muted: var(--mp-muted);
+}
 
-  .cmp-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
-  .cmp-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
-  .cmp-input-wrap .cmp-input {
-    flex: 1; min-width: 0; padding: 8px 42px 8px 10px;
-    border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; width: 100%; box-sizing: border-box;
-  }
-  .cmp-mic {
+#mp-start { max-width: 720px; margin: 0 auto; padding: 4px 0 40px; color: var(--s-text); }
+#mp-start * { box-sizing: border-box; }
+
+#mp-start .st-card {
+    background: var(--s-surface); border: 1px solid var(--s-line);
+    border-radius: 20px; box-shadow: var(--s-shadow); padding: 24px;
+}
+#mp-start .st-card + .st-card { margin-top: 16px; }
+#mp-start .st-stack > * + * { margin-top: 16px; }
+
+#mp-start .st-eyebrow { color: var(--s-brand); font-size: 11px; font-weight: 850; letter-spacing: 1.4px; text-transform: uppercase; margin-bottom: 8px; }
+#mp-start h1 { margin: 0 0 6px; font-size: clamp(24px, 4vw, 30px); font-weight: 900; letter-spacing: -.8px; color: var(--s-ink); line-height: 1.2; }
+#mp-start .st-lede { margin: 0 0 6px; font-size: 13px; color: var(--s-muted); line-height: 1.6; }
+#mp-start .st-edit-note {
+    display: none; margin-top: 12px; padding: 10px 12px; border-radius: 11px;
+    background: var(--s-tint); border: 1px solid var(--s-tint-2); color: var(--s-brand);
+    font-size: 12px; font-weight: 700;
+}
+#mp-start.is-edit .st-edit-note { display: block; }
+
+#mp-start .field-label { display: block; font-size: 13px; font-weight: 700; color: var(--s-ink); margin-bottom: 6px; }
+#mp-start .req-star { color: #dc2626; font-weight: 800; margin-left: 2px; }
+#mp-start .opt { color: var(--s-muted); font-weight: 500; }
+#mp-start .st-help { font-size: 11.5px; color: var(--s-muted); margin: 6px 0 0; line-height: 1.5; }
+#mp-start .st-err { font-size: 12px; color: var(--s-err-fg); margin: 6px 0 0; }
+#mp-start .st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* Django widgets */
+#mp-start #start-att-form input[type="text"],
+#mp-start #start-att-form input[type="date"],
+#mp-start #start-att-form input[type="search"],
+#mp-start #start-att-form input[type="number"],
+#mp-start #start-att-form select,
+#mp-start #start-att-form textarea {
+    width: 100%; padding: 11px 12px; border: 1px solid var(--s-line-2); border-radius: 10px;
+    background: var(--s-surface); color: var(--s-text); font-size: 14px; font-family: inherit;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+}
+#mp-start #start-att-form input:focus,
+#mp-start #start-att-form select:focus,
+#mp-start #start-att-form textarea:focus {
+    border-color: var(--s-green); box-shadow: 0 0 0 3px rgba(5,150,105,.14);
+}
+
+/* Errors block */
+#mp-start .st-errors {
+    background: var(--s-err-bg); border: 1px solid var(--s-err-line); color: var(--s-err-fg);
+    border-radius: 16px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px;
+}
+#mp-start .st-errors p { margin: 0 0 6px; font-weight: 700; }
+#mp-start .st-errors ul { margin: 0; padding-left: 18px; }
+
+/* Facility dropdown */
+#mp-start .st-menu {
+    position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 60;
+    background: var(--s-surface); border: 1px solid var(--s-line-2); border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.18); max-height: 260px; overflow: auto; display: none;
+}
+#mp-start .st-menu-item { padding: 9px 12px; font-size: 14px; cursor: pointer; color: var(--s-text); }
+#mp-start .st-menu-item:hover, #mp-start .st-menu-item.is-active { background: var(--s-hover); }
+
+/* Competencies */
+#mp-start .st-comp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+#mp-start .st-comp-head h2 { margin: 0 0 4px; font-size: 16px; font-weight: 850; color: var(--s-ink); }
+#mp-start .st-comp-head h2 small { color: #dc2626; font-size: 11px; font-weight: 800; margin-left: 4px; }
+#mp-start .st-comp-head p { margin: 0; font-size: 13px; color: var(--s-muted); line-height: 1.6; }
+#mp-start .st-link-btn { background: none; border: 0; color: var(--s-brand); text-decoration: underline; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; font-family: inherit; }
+
+#mp-start .cmp-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+#mp-start .cmp-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+#mp-start .cmp-input-wrap .cmp-input { padding-right: 44px !important; }
+#mp-start .cmp-mic {
     position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-    background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857;
-    border-radius: 6px; width: 30px; height: 30px; font-size: 14px;
-    line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: background 0.15s, border-color 0.15s, color 0.15s;
-  }
-  .cmp-mic:hover { background: #d1fae5; border-color: #6ee7b7; }
-  .cmp-mic.recording { background: #fef2f2; border-color: #fca5a5; color: #dc2626; animation: cmpmic-pulse 1.2s ease-in-out infinite; }
-  @keyframes cmpmic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); } 50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); } }
+    background: var(--s-tint); border: 1px solid var(--s-tint-2); color: var(--s-brand);
+    border-radius: 7px; width: 30px; height: 30px; font-size: 14px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-family: inherit;
+    transition: background .15s, border-color .15s, color .15s;
+}
+#mp-start .cmp-mic:hover { background: var(--s-tint-2); }
+#mp-start .cmp-mic.recording { background: var(--s-err-bg); border-color: var(--s-err-line); color: var(--s-err-fg); animation: cmpmic-pulse 1.2s ease-in-out infinite; }
+@keyframes cmpmic-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.4); } 50% { box-shadow: 0 0 0 6px rgba(220,38,38,0); } }
+#mp-start .cmp-del { background: none; border: 0; color: var(--s-err-fg); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px; font-family: inherit; }
+#mp-start .cmp-add-btn {
+    background: var(--s-tint); color: var(--s-brand); border: 1px dashed var(--s-tint-2);
+    border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+#mp-start .cmp-add-btn:hover { background: var(--s-tint-2); }
+#mp-start .cmp-upload { margin-top: 14px; border: 1px dashed var(--s-line-2); border-radius: 12px; padding: 14px; background: var(--s-soft); }
+#mp-start .cmp-upload .t { margin: 0 0 4px; font-size: 13px; font-weight: 800; color: var(--s-ink); }
+#mp-start .cmp-upload .d { margin: 0 0 12px; font-size: 12px; color: var(--s-muted); line-height: 1.55; }
+#mp-start .cmp-upload-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+#mp-start .st-btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px; background: var(--s-surface); color: var(--s-text);
+    border: 1px solid var(--s-line-2); border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+}
+#mp-start .st-btn-ghost:hover { background: var(--s-soft-2); }
+#mp-start .st-btn-soft { background: var(--s-tint); color: var(--s-brand); border-color: var(--s-tint-2); }
+#mp-start .st-btn-soft:hover { background: var(--s-tint-2); }
+#mp-start #cmp-file-status { display: block; margin-top: 10px; min-height: 20px; font-size: 12px; font-weight: 600; color: var(--s-muted); }
+#mp-start .cmp-st-ok   { color: var(--s-brand); font-weight: 700; }
+#mp-start .cmp-st-warn { color: var(--s-warn-fg); font-weight: 700; }
+#mp-start .cmp-st-err  { color: var(--s-err-fg); font-weight: 700; }
+#mp-start .cmp-st-run  { color: var(--s-brand); }
+#mp-start .cmp-spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--s-tint-2); border-top-color: #059669; border-radius: 50%; animation: cmpspin .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
+@keyframes cmpspin { to { transform: rotate(360deg); } }
 
-  .cmp-row .cmp-del { background: none; border: 0; color: #dc2626; font-size: 20px; line-height: 1; cursor: pointer; padding: 4px 8px; }
-  .cmp-add-btn { background: #ecfdf5; color: #047857; border: 1px dashed #6ee7b7; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-  .cmp-add-btn:hover { background: #d1fae5; }
-  .cmp-upload { margin-top: 12px; border: 1px dashed #d1d5db; border-radius: 10px; padding: 12px; background: #f9fafb; }
-  .cmp-spin { display: inline-block; width: 12px; height: 12px; border: 2px solid #d1fae5; border-top-color: #059669; border-radius: 50%; animation: cmpspin .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
-  @keyframes cmpspin { to { transform: rotate(360deg); } }
+#mp-start #cmp-error {
+    display: none; background: var(--s-err-bg); color: var(--s-err-fg); border: 1px solid var(--s-err-line);
+    border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 12px; font-weight: 600;
+}
 
-  #cmp-info-overlay { display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(17, 24, 39, 0.6); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 16px; }
-  #cmp-info-overlay.show { display: flex; }
-  #cmp-info-overlay .card { background: #fff; border-radius: 16px; padding: 24px; max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
-  #cmp-info-overlay h3 { margin: 0 0 8px; font-size: 18px; color: #065f46; }
-  #cmp-info-overlay p  { margin: 0 0 10px; font-size: 14px; color: #374151; line-height: 1.55; }
-  #cmp-info-overlay ul { margin: 0 0 14px 18px; padding: 0; font-size: 14px; color: #374151; line-height: 1.6; }
-  #cmp-info-overlay .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-  #cmp-info-overlay .btn-skip { background: #f3f4f6; color: #374151; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
-  #cmp-info-overlay .btn-primary { background: #059669; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
-  #cmp-info-overlay .btn-primary:hover { background: #047857; }
+/* Actions */
+#mp-start .st-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+#mp-start .st-submit {
+    flex: 1 1 220px; background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: 0;
+    border-radius: 12px; padding: 13px 18px; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit;
+    box-shadow: 0 6px 16px rgba(5,150,105,.28); transition: transform .15s, filter .15s;
+}
+#mp-start .st-submit:hover { transform: translateY(-1px); filter: brightness(.96); }
+#mp-start .st-cancel {
+    display: none; align-items: center; justify-content: center; padding: 13px 20px; border-radius: 12px;
+    border: 1px solid var(--s-line-2); background: var(--s-surface); color: var(--s-text);
+    font-size: 14px; font-weight: 700; text-decoration: none;
+}
+#mp-start.is-edit .st-cancel { display: inline-flex; }
+#mp-start .st-cancel:hover { background: var(--s-soft-2); }
 
-  #cmp-error { display: none; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 14px; font-size: 14px; margin-bottom: 12px; font-weight: 500; }
+/* Overlays */
+#cmp-info-overlay, #save-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(17,24,39,.62);
+    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 16px;
+}
+#cmp-info-overlay { z-index: 99999; }
+#save-overlay { z-index: 99998; background: rgba(17,24,39,.68); }
+#cmp-info-overlay.show, #save-overlay.show { display: flex; }
+#cmp-info-overlay .card, #save-overlay .save-card {
+    background: var(--s-surface); color: var(--s-text); border: 1px solid var(--s-line);
+    border-radius: 18px; max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,.4);
+}
+#cmp-info-overlay .card { padding: 24px; }
+#cmp-info-overlay h3 { margin: 0 0 8px; font-size: 18px; color: var(--s-brand); }
+#cmp-info-overlay p { margin: 0 0 10px; font-size: 14px; color: var(--s-text); line-height: 1.55; }
+#cmp-info-overlay p.foot { font-size: 12px; color: var(--s-muted); }
+#cmp-info-overlay ul { margin: 0 0 14px 18px; padding: 0; font-size: 14px; color: var(--s-text); line-height: 1.6; }
+#cmp-info-overlay .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+#cmp-info-overlay .btn-skip { background: var(--s-soft-2); color: var(--s-text); border: 0; border-radius: 9px; padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+#cmp-info-overlay .btn-primary { background: #059669; color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+#cmp-info-overlay .btn-primary:hover { background: #047857; }
 
-  /* ── Save progress overlay ──────────────────────────────── */
-  #save-overlay {
-    display: none; position: fixed; inset: 0; z-index: 99998;
-    background: rgba(17, 24, 39, 0.65); backdrop-filter: blur(2px);
-    align-items: center; justify-content: center; padding: 16px;
-  }
-  #save-overlay.show { display: flex; }
-  #save-overlay .save-card {
-    background: #fff; border-radius: 16px; padding: 28px 32px;
-    max-width: 440px; width: 100%;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
-    text-align: center;
-  }
-  #save-overlay .save-spinner {
-    width: 44px; height: 44px; border: 4px solid #d1fae5;
-    border-top-color: #059669; border-radius: 50%;
-    animation: cmpspin 0.9s linear infinite;
-    margin: 0 auto 16px;
-  }
-  #save-overlay .save-title {
-    margin: 0 0 6px; font-size: 16px; font-weight: 700; color: #065f46;
-  }
-  #save-overlay .save-sub {
-    margin: 0; font-size: 13px; color: #6b7280; line-height: 1.5;
-  }
-  #save-overlay .save-warning {
-    margin-top: 14px; padding: 10px 12px;
-    background: #fffbeb; border: 1px solid #fcd34d;
-    border-radius: 8px; font-size: 12px; color: #92400e;
-    text-align: left; line-height: 1.55;
-  }
-  #save-overlay .save-error {
-    margin-top: 14px; padding: 10px 12px;
-    background: #fef2f2; border: 1px solid #fecaca;
-    border-radius: 8px; font-size: 12px; color: #991b1b;
-    text-align: left; line-height: 1.55;
-  }
-  #save-overlay .save-dismiss-btn {
-    margin-top: 14px; background: #059669; color: #fff;
-    border: 0; border-radius: 8px; padding: 9px 16px;
-    font-size: 13px; font-weight: 600; cursor: pointer;
-    font-family: inherit;
-    transition: background 0.15s;
-  }
-  #save-overlay .save-dismiss-btn:hover { background: #047857; }
+#save-overlay .save-card { padding: 28px 32px; text-align: center; }
+#save-overlay .save-spinner { width: 44px; height: 44px; border: 4px solid var(--s-tint-2); border-top-color: #059669; border-radius: 50%; animation: cmpspin .9s linear infinite; margin: 0 auto 16px; }
+#save-overlay .save-title { margin: 0 0 6px; font-size: 16px; font-weight: 800; color: var(--s-brand); }
+#save-overlay .save-sub { margin: 0; font-size: 13px; color: var(--s-muted); line-height: 1.5; }
+#save-overlay .save-warning { margin-top: 14px; padding: 10px 12px; background: var(--s-warn-bg); border: 1px solid var(--s-warn-line); border-radius: 8px; font-size: 12px; color: var(--s-warn-fg); text-align: left; line-height: 1.55; }
+#save-overlay .save-error { margin-top: 14px; padding: 10px 12px; background: var(--s-err-bg); border: 1px solid var(--s-err-line); border-radius: 8px; font-size: 12px; color: var(--s-err-fg); text-align: left; line-height: 1.55; }
+#save-overlay .save-dismiss-btn { margin-top: 14px; background: #059669; color: #fff; border: 0; border-radius: 9px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+#save-overlay .save-dismiss-btn:hover { background: #047857; }
+#save-overlay [hidden] { display: none !important; }
+
+@media (max-width: 600px) {
+    #mp-start .st-card { padding: 18px 15px; border-radius: 17px; }
+    #mp-start .st-grid { grid-template-columns: 1fr; gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #mp-start *, #cmp-info-overlay *, #save-overlay * { animation: none !important; transition: none !important; }
+}
 </style>
 
-<div class="max-w-2xl mx-auto">
+<div id="mp-start" data-edit-id="{{ editing.id|default:'' }}" class="{% if editing %}is-edit{% endif %}">
   <form method="post" id="start-att-form">
     {% csrf_token %}
+    <input type="hidden" name="edit_id" id="st-edit-id" value="{{ editing.id|default:'' }}">
 
     {% if form.errors %}
-      <div class="bg-red-50 border border-red-200 text-red-700 rounded-2xl px-4 py-3 mb-4 text-sm" role="alert">
-        <p style="margin: 0 0 6px; font-weight: 600;">Please fix the following before saving:</p>
-        <ul style="margin: 0; padding-left: 18px;">
+      <div class="st-errors" role="alert">
+        <p>Please fix the following before saving:</p>
+        <ul>
           {% for err in form.non_field_errors %}<li>{{ err }}</li>{% endfor %}
           {% for field in form %}
             {% for err in field.errors %}
@@ -108,9 +236,13 @@
       </div>
     {% endif %}
 
-    <div class="bg-white rounded-2xl shadow p-6 space-y-4">
-      <h1 class="text-2xl font-bold mb-1">Start your attachment</h1>
-      <p class="text-sm text-gray-600 mb-4">Tell us where you're posted and for how long.</p>
+    <div class="st-card st-stack">
+      <div>
+        <div class="st-eyebrow" id="st-eyebrow">{% if editing %}Edit placement{% else %}New placement{% endif %}</div>
+        <h1 id="st-title">{% if editing %}Edit your attachment{% else %}Start your attachment{% endif %}</h1>
+        <p class="st-lede" id="st-lede">{% if editing %}Update where you're posted, the dates and your competency areas.{% else %}Tell us where you're posted and for how long.{% endif %}</p>
+        <div class="st-edit-note">✎ You are editing an existing attachment. Your daily logs are not affected.</div>
+      </div>
 
       <div id="facility-wrapper">
         <label for="{{ form.facility.id_for_label }}" class="field-label">Facility <span class="req-star">*</span></label>
@@ -121,10 +253,10 @@
           {% endfor %}
         </datalist>
         {% if form.facility.help_text %}
-          <p class="text-xs text-gray-500 mt-1">{{ form.facility.help_text }}</p>
+          <p class="st-help">{{ form.facility.help_text }}</p>
         {% endif %}
         {% for err in form.facility.errors %}
-          <p class="text-xs text-red-600 mt-1">{{ err }}</p>
+          <p class="st-err">{{ err }}</p>
         {% endfor %}
       </div>
 
@@ -132,7 +264,7 @@
         <label for="{{ form.academic_year.id_for_label }}" class="field-label">Academic year <span class="req-star">*</span></label>
         {{ form.academic_year }}
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="st-grid">
         <div>
           <label for="{{ form.start_date.id_for_label }}" class="field-label">Start date <span class="req-star">*</span></label>
           {{ form.start_date }}
@@ -143,43 +275,32 @@
         </div>
       </div>
       <div>
-        <label for="{{ form.assigned_supervisor_name.id_for_label }}" class="field-label">
-          Assigned supervisor name <span class="text-gray-400 font-normal">(Optional)</span>
-        </label>
-        {{ form.assigned_supervisor_name }}
-      </div>
-      <div>
         <label for="{{ form.report_title.id_for_label }}" class="field-label">Report title <span class="req-star">*</span></label>
         {{ form.report_title }}
-        <p class="text-xs text-gray-500 mt-1">Appears on the cover page of your report. You can change it later.</p>
+        <p class="st-help">Appears on the cover page of your report. You can change it later.</p>
       </div>
       <div>
         <label for="{{ form.course_code.id_for_label }}" class="field-label">Course code <span class="req-star">*</span></label>
         {{ form.course_code }}
-        <p class="text-xs text-gray-500 mt-1">Your course code for this practicum, as shown on your log book.</p>
+        <p class="st-help">Your course code for this practicum, as shown on your log book.</p>
       </div>
       <div>
         <label for="{{ form.semester.id_for_label }}" class="field-label">Semester <span class="req-star">*</span></label>
         {{ form.semester }}
-        <p class="text-xs text-gray-500 mt-1">Which semester does this attachment cover?</p>
+        <p class="st-help">Which semester does this attachment cover?</p>
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl shadow p-6 mt-4">
-      <div class="flex items-start justify-between gap-3 mb-3 flex-wrap">
+    <div class="st-card">
+      <div class="st-comp-head">
         <div>
-          <h2 class="font-semibold text-gray-900 mb-1">
-            Competency areas <span class="text-xs text-red-600 font-semibold">(required)</span>
-          </h2>
-          <p class="text-sm text-gray-600">
+          <h2>Competency areas <small>(required)</small></h2>
+          <p>
             The skills and outcomes this attachment is meant to develop.
             Our AI uses these to focus your report — and to suggest what to write next.
           </p>
         </div>
-        <button type="button" id="cmp-show-info"
-                class="text-sm text-emerald-700 underline hover:text-emerald-900 font-medium whitespace-nowrap">
-          Why add competencies?
-        </button>
+        <button type="button" id="cmp-show-info" class="st-link-btn">Why add competencies?</button>
       </div>
 
       <div id="cmp-error" role="alert">
@@ -191,34 +312,35 @@
       <button type="button" class="cmp-add-btn" id="cmp-add-one">+ Add competency</button>
 
       <div class="cmp-upload">
-        <p class="text-sm font-semibold text-gray-800 mb-1">Or capture a photo / upload a file</p>
-        <p class="text-xs text-gray-600 mb-3">
+        <p class="t">Or capture a photo / upload a file</p>
+        <p class="d">
           Upload a screenshot, photo, PDF, Word doc, or text file of your competency list. We'll transcribe it into editable rows above.
         </p>
 
-        <div class="flex flex-wrap gap-2">
+        <div class="cmp-upload-btns">
           <input type="file" id="cmp-file-upload"
                  accept="image/*,.pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-                 class="hidden">
-          <input type="file" id="cmp-file-camera" accept="image/*" capture="environment" class="hidden">
+                 style="display:none;">
+          <input type="file" id="cmp-file-camera" accept="image/*" capture="environment" style="display:none;">
 
-          <button type="button" onclick="document.getElementById('cmp-file-upload').click()" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors flex items-center gap-2">
+          <button type="button" onclick="document.getElementById('cmp-file-upload').click()" class="st-btn-ghost">
             📁 Choose File
           </button>
-          <button type="button" id="btn-take-photo" class="bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 font-semibold rounded-lg px-4 py-2 text-sm shadow-sm transition-colors flex items-center gap-2">
+          <button type="button" id="btn-take-photo" class="st-btn-ghost st-btn-soft">
             📷 Take Photo
           </button>
         </div>
-        <span id="cmp-file-status" class="block mt-2 text-xs font-medium text-gray-500" style="min-height:20px;"></span>
+        <span id="cmp-file-status"></span>
       </div>
     </div>
 
     <input type="hidden" name="competencies_json" id="cmp-json"
            value="{{ form.data.competencies_json|default:''|escape }}">
 
-    <button type="submit" class="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg py-2.5">
-      Save attachment
-    </button>
+    <div class="st-actions">
+      <button type="submit" class="st-submit" id="st-submit">{% if editing %}Save changes{% else %}Save attachment{% endif %}</button>
+      <a href="{% url 'attachments_list' %}" class="st-cancel">Cancel</a>
+    </div>
   </form>
 </div>
 
@@ -236,7 +358,7 @@
       <li>Supervisors see clear evidence you covered every required skill.</li>
       <li>You can always add or edit them later from <em>All Attachments</em>.</li>
     </ul>
-    <p class="text-xs text-gray-500" id="cmp-info-foot">
+    <p class="foot" id="cmp-info-foot">
       Required to start your attachment — add at least one now.
     </p>
     <div class="actions">
@@ -249,14 +371,14 @@
 <div id="save-overlay" role="status" aria-live="polite" aria-hidden="true">
   <div class="save-card">
     <div class="save-spinner"></div>
-    <h3 class="save-title">Saving your attachment…</h3>
-    <p class="save-sub">Please wait while we save your details.</p>
+    <h3 class="save-title" id="save-title">Saving your attachment…</h3>
+    <p class="save-sub" id="save-sub">Please wait while we save your details.</p>
     <div id="save-slow-warning" class="save-warning" hidden>
       ⏳ <strong>Slow connection detected.</strong> Still saving — please don't close this page.
     </div>
     <div id="save-error-state" class="save-error" hidden>
       ❌ <strong>This is taking longer than expected.</strong>
-      Please check your internet connection. You can wait a bit longer, or dismiss this message and try clicking <strong>Save attachment</strong> again.
+      Please check your internet connection. You can wait a bit longer, or dismiss this message and try clicking <strong>Save</strong> again.
     </div>
     <button type="button" id="save-dismiss" class="save-dismiss-btn" hidden>
       Dismiss
@@ -266,25 +388,29 @@
 
 <script>
 (function () {
-  /* ── 1. Facility autocomplete ───────────────────────────────
-     The server renders <input list="facility-suggestions"> plus a
-     <datalist id="facility-suggestions"> containing every facility
-     name. Native <datalist> only works well in Chrome/Edge (on
-     typing). Firefox, Safari, and all mobile browsers either hide
-     the caret or show no suggestion on click.
+  /* ── 0. Edit mode ─────────────────────────────────────────────
+     The attachments list links here with ?edit=<id>. The page treats
+     it as edit mode when the server passes `editing`, or when the URL
+     has ?edit=. The id is also posted as "edit_id" (and stays in the
+     form's URL), so the view can read either one. */
+  var root = document.getElementById('mp-start');
+  var editId = (root.getAttribute('data-edit-id') || '').trim();
+  if (!editId) {
+    try { editId = (new URLSearchParams(window.location.search).get('edit') || '').trim(); } catch (e) {}
+  }
+  var isEdit = /^\d+$/.test(editId);
 
-     So we replace it with a custom dropdown that:
-       • opens on focus (shows ALL facilities)
-       • filters as you type (substring, case-insensitive,
-         startsWith matches sorted first)
-       • supports keyboard: ↑/↓ + Enter, Escape to close
-       • closes on outside click
-       • allows NEW facility names — no match hides menu, form
-         submits, clean_facility() creates the row on save.
+  if (isEdit) {
+    root.classList.add('is-edit');
+    document.getElementById('st-edit-id').value = editId;
+    document.getElementById('st-eyebrow').textContent = 'Edit placement';
+    document.getElementById('st-title').textContent = 'Edit your attachment';
+    document.getElementById('st-lede').textContent = 'Update where you\u2019re posted, the dates and your competency areas.';
+    document.getElementById('st-submit').textContent = 'Save changes';
+    document.getElementById('save-title').textContent = 'Saving your changes…';
+  }
 
-     We read the names from the datalist, then remove the `list`
-     attribute so the browser's native UI doesn't compete with ours.
-     The datalist stays in the DOM only as a data source. */
+  /* ── 1. Facility autocomplete ─────────────────────────────── */
   (function facilityAutocomplete() {
     var input = document.querySelector('input[list="facility-suggestions"]');
     var list  = document.getElementById('facility-suggestions');
@@ -299,16 +425,12 @@
     input.setAttribute('autocomplete', 'off');
 
     var wrap = document.createElement('div');
-    wrap.style.cssText = 'position:relative;';
+    wrap.style.position = 'relative';
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
 
     var menu = document.createElement('div');
-    menu.style.cssText =
-      'position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:60;' +
-      'background:#fff;border:1px solid #d1d5db;border-radius:8px;' +
-      'box-shadow:0 10px 30px rgba(0,0,0,0.12);max-height:260px;overflow:auto;' +
-      'display:none;';
+    menu.className = 'st-menu';
     wrap.appendChild(menu);
 
     var active = -1;
@@ -328,9 +450,7 @@
       if (!hits.length) { menu.style.display = 'none'; return; }
       menu.innerHTML = hits.slice(0, 200).map(function (n) {
         var safe = n.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-        return '<div data-v="' + safe + '" ' +
-               'style="padding:8px 12px;font-size:14px;cursor:pointer;">' +
-               safe + '</div>';
+        return '<div class="st-menu-item" data-v="' + safe + '">' + safe + '</div>';
       }).join('');
       menu.style.display = 'block';
     }
@@ -368,9 +488,8 @@
       } else {
         return;
       }
-      rows.forEach(function (r, i) {
-        r.style.background = (i === active) ? '#ecfdf5' : '';
-      });
+      rows.forEach(function (r, i) { r.classList.toggle('is-active', i === active); });
+      if (rows[active] && rows[active].scrollIntoView) rows[active].scrollIntoView({ block: 'nearest' });
     });
 
     document.addEventListener('click', function (e) {
@@ -379,41 +498,41 @@
   })();
 
   /* ── 2. Camera button ─────────────────────────────────────── */
-  document.getElementById('btn-take-photo').addEventListener('click', function(e) {
-      var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      if (isMobile) {
-          document.getElementById('cmp-file-camera').click();
-      } else {
-          var proceed = confirm("On a laptop or desktop, clicking 'Take Photo' will open your file browser.\n\nIf you have a webcam connected, you can usually use your OS camera app to take a photo first, then select that file here.\n\nClick OK to open the file browser.");
-          if (proceed) {
-              document.getElementById('cmp-file-camera').click();
-          }
+  document.getElementById('btn-take-photo').addEventListener('click', function () {
+    var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    if (isMobile) {
+      document.getElementById('cmp-file-camera').click();
+    } else {
+      var proceed = confirm("On a laptop or desktop, clicking 'Take Photo' will open your file browser.\n\nIf you have a webcam connected, you can usually use your OS camera app to take a photo first, then select that file here.\n\nClick OK to open the file browser.");
+      if (proceed) {
+        document.getElementById('cmp-file-camera').click();
       }
+    }
   });
 
   /* ── 3. Competency rows + overlay ─────────────────────────── */
-  var rows      = document.getElementById('cmp-rows');
-  var addBtn    = document.getElementById('cmp-add-one');
-  var fileUpload= document.getElementById('cmp-file-upload');
-  var fileCamera= document.getElementById('cmp-file-camera');
-  var fileStat  = document.getElementById('cmp-file-status');
-  var jsonIn    = document.getElementById('cmp-json');
-  var form      = document.getElementById('start-att-form');
-  var infoOv    = document.getElementById('cmp-info-overlay');
-  var infoTitle = document.getElementById('cmp-info-title');
-  var infoLede  = document.getElementById('cmp-info-lede');
-  var infoFoot  = document.getElementById('cmp-info-foot');
+  var rows       = document.getElementById('cmp-rows');
+  var addBtn     = document.getElementById('cmp-add-one');
+  var fileUpload = document.getElementById('cmp-file-upload');
+  var fileCamera = document.getElementById('cmp-file-camera');
+  var fileStat   = document.getElementById('cmp-file-status');
+  var jsonIn     = document.getElementById('cmp-json');
+  var form       = document.getElementById('start-att-form');
+  var infoOv     = document.getElementById('cmp-info-overlay');
+  var infoTitle  = document.getElementById('cmp-info-title');
+  var infoLede   = document.getElementById('cmp-info-lede');
+  var infoFoot   = document.getElementById('cmp-info-foot');
   var errorBanner = document.getElementById('cmp-error');
 
   function showInfo(kind) {
     if (kind === 'reminder') {
       infoTitle.textContent = '⚠️ You haven’t added competencies yet';
-      infoLede.textContent   = 'You need at least one competency area to start your attachment. Tap “Got it, let’s add” below to create your first one.';
-      infoFoot.textContent   = 'Required — you cannot start the attachment without at least one competency.';
+      infoLede.textContent  = 'You need at least one competency area to ' + (isEdit ? 'save this attachment' : 'start your attachment') + '. Tap “Got it, let’s add” below to create your first one.';
+      infoFoot.textContent  = 'Required — you need at least one competency.';
     } else {
       infoTitle.textContent = '💡 Why add your competency areas?';
-      infoLede.textContent   = 'Your competency areas are the “target skills” for this attachment. Adding them makes your report sharper and faster to build:';
-      infoFoot.textContent   = 'Required — you need at least one to start.';
+      infoLede.textContent  = 'Your competency areas are the “target skills” for this attachment. Adding them makes your report sharper and faster to build:';
+      infoFoot.textContent  = 'Required — you need at least one to ' + (isEdit ? 'save' : 'start') + '.';
     }
     infoOv.classList.add('show');
     infoOv.setAttribute('aria-hidden', 'false');
@@ -423,7 +542,8 @@
     infoOv.setAttribute('aria-hidden', 'true');
   }
 
-  if (infoOv.dataset.showIntro === '1') {
+  /* The intro popup is for new attachments only */
+  if (infoOv.dataset.showIntro === '1' && !isEdit) {
     showInfo('intro');
   }
 
@@ -443,7 +563,7 @@
       '<div class="cmp-input-wrap">' +
         '<input type="text" class="cmp-input" maxlength="500" ' +
           'placeholder="e.g. ICD coding accuracy" value="' +
-          (text ? String(text).replace(/"/g, '&quot;') : '') + '">' +
+          (text ? String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') : '') + '">' +
         '<button type="button" class="cmp-mic" title="Speak">🎤</button>' +
       '</div>' +
       '<button type="button" class="cmp-del" title="Remove">&times;</button>';
@@ -466,7 +586,7 @@
     if (errorBanner) errorBanner.style.display = 'none';
   });
 
-  /* ── 4. Upload → OCR (with dynamics + count) ──────────────── */
+  /* ── 4. Upload → OCR ──────────────────────────────────────── */
   function startTranscribing(statusEl) {
     var stages = [
       'Uploading file…',
@@ -477,29 +597,29 @@
     ];
     var idx = 0;
     function render() {
-      statusEl.innerHTML = '<span class="cmp-spin"></span><span style="color:#065f46;">' + stages[idx] + '</span>';
+      statusEl.innerHTML = '<span class="cmp-spin"></span><span class="cmp-st-run">' + stages[idx] + '</span>';
     }
     render();
-    var timer = setInterval(function() {
+    var timer = setInterval(function () {
       idx++;
       if (idx >= stages.length) return;
       render();
     }, 2500);
     return {
-      stop:    function() { clearInterval(timer); },
-      success: function(count, total) {
+      stop:    function () { clearInterval(timer); },
+      success: function (count, total) {
         clearInterval(timer);
         var plural = (count === 1) ? 'competency' : 'competencies';
         var suffix = (typeof total === 'number' && total > count) ? ' (' + total + ' total)' : '';
-        statusEl.innerHTML = '<span style="color:#059669; font-weight:600;">✅ Added ' + count + ' ' + plural + suffix + '</span>';
+        statusEl.innerHTML = '<span class="cmp-st-ok">✅ Added ' + count + ' ' + plural + suffix + '</span>';
       },
-      empty:   function() {
+      empty:   function () {
         clearInterval(timer);
-        statusEl.innerHTML = '<span style="color:#b45309; font-weight:600;">⚠️ No text found — try a clearer image or file.</span>';
+        statusEl.innerHTML = '<span class="cmp-st-warn">⚠️ No text found — try a clearer image or file.</span>';
       },
-      error:   function(msg) {
+      error:   function (msg) {
         clearInterval(timer);
-        statusEl.innerHTML = '<span style="color:#dc2626; font-weight:600;">⚠️ ' + msg + '</span>';
+        statusEl.innerHTML = '<span class="cmp-st-err">⚠️ ' + msg + '</span>';
       }
     };
   }
@@ -515,10 +635,9 @@
         method: 'POST',
         body: fd,
         credentials: 'same-origin',
-        headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
       });
 
-      // Detect non-JSON responses (redirects, HTML error pages)
       var ct = (res.headers.get('content-type') || '').toLowerCase();
       if (ct.indexOf('application/json') === -1) {
         console.error('[competency upload] non-JSON response', res.status, res.url);
@@ -550,7 +669,6 @@
       var total = rows.querySelectorAll('.cmp-input').length;
       job.success(lines.length, total);
 
-      // Smooth scroll to the top of the competency rows so the user sees them
       try { rows.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
 
       if (errorBanner) errorBanner.style.display = 'none';
@@ -563,8 +681,8 @@
     }
   }
 
-  fileUpload.addEventListener('change', function() { handleFileUpload(this.files[0]); });
-  fileCamera.addEventListener('change', function() { handleFileUpload(this.files[0]); });
+  fileUpload.addEventListener('change', function () { handleFileUpload(this.files[0]); });
+  fileCamera.addEventListener('change', function () { handleFileUpload(this.files[0]); });
 
   /* ── 5. Submit gate ───────────────────────────────────────── */
   form.addEventListener('submit', function (e) {
@@ -594,15 +712,9 @@
   (function () {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      document.querySelectorAll('.cmp-mic').forEach(function (b) { b.style.display = 'none'; });
-      var origAppend = Element.prototype.appendChild;
-      Element.prototype.appendChild = function (child) {
-        var result = origAppend.call(this, child);
-        if (child.nodeType === 1 && child.querySelectorAll) {
-          child.querySelectorAll('.cmp-mic').forEach(function (b) { b.style.display = 'none'; });
-        }
-        return result;
-      };
+      var hide = document.createElement('style');
+      hide.textContent = '#mp-start .cmp-mic{display:none!important}';
+      document.head.appendChild(hide);
       return;
     }
 
@@ -665,31 +777,55 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden && activeRec) stopActive(); });
   })();
 
-  /* ── 7. Restore competencies on validation failure ────────── */
-  (function restoreCompetencies() {
+  /* ── 7. Fill competency rows ──────────────────────────────────
+     a) After a validation failure the server sends the rows back in
+        competencies_json, so restore those.
+     b) In edit mode with nothing to restore, load the saved rows from
+        the same endpoint the attachments list uses. */
+  (function fillCompetencies() {
+    var restored = 0;
     try {
       var initialJSON = jsonIn.value;
-      if (!initialJSON || initialJSON === '[]') return;
-      var initialItems = JSON.parse(initialJSON);
-      if (!Array.isArray(initialItems)) return;
-      initialItems.forEach(function (item) {
-        var text   = (item && item.text) ? item.text : (typeof item === 'string' ? item : '');
-        var source = (item && item.source) ? item.source : 'manual';
-        if (text && String(text).trim()) {
-          addRow(String(text).trim(), source);
+      if (initialJSON && initialJSON !== '[]') {
+        var initialItems = JSON.parse(initialJSON);
+        if (Array.isArray(initialItems)) {
+          initialItems.forEach(function (item) {
+            var text   = (item && item.text) ? item.text : (typeof item === 'string' ? item : '');
+            var source = (item && item.source) ? item.source : 'manual';
+            if (text && String(text).trim()) {
+              addRow(String(text).trim(), source);
+              restored++;
+            }
+          });
         }
-      });
+      }
     } catch (err) {
       console.warn('[competency restore]', err);
     }
+
+    if (restored || !isEdit) return;
+
+    fileStat.innerHTML = '<span class="cmp-spin"></span><span class="cmp-st-run">Loading your saved competencies…</span>';
+    fetch('/attachments/' + editId + '/competencies/', { credentials: 'same-origin' })
+      .then(function (res) { return res.json().then(function (d) { return { ok: res.ok, data: d }; }); })
+      .then(function (r) {
+        fileStat.textContent = '';
+        var list = (r.ok && r.data && r.data.competencies) ? r.data.competencies : [];
+        list.forEach(function (c) { addRow(c.text, c.source); });
+        if (!rows.querySelector('.cmp-row')) addRow('');
+      })
+      .catch(function () {
+        fileStat.innerHTML = '<span class="cmp-st-err">⚠️ Could not load your saved competencies. You can add them again below.</span>';
+        if (!rows.querySelector('.cmp-row')) addRow('');
+      });
   })();
 
   /* ── 8. Save overlay + slow-network feedback ──────────────── */
   (function saveFeedback() {
-    var overlay   = document.getElementById('save-overlay');
-    var slowWarn  = document.getElementById('save-slow-warning');
-    var errorState= document.getElementById('save-error-state');
-    var dismissBtn= document.getElementById('save-dismiss');
+    var overlay    = document.getElementById('save-overlay');
+    var slowWarn   = document.getElementById('save-slow-warning');
+    var errorState = document.getElementById('save-error-state');
+    var dismissBtn = document.getElementById('save-dismiss');
 
     if (!overlay) return;
 
@@ -721,21 +857,18 @@
       }, 45000);
     }
 
-    if (dismissBtn) {
-      dismissBtn.addEventListener('click', hideOverlay);
-    }
+    if (dismissBtn) dismissBtn.addEventListener('click', hideOverlay);
 
-    // Show the overlay only when the form is actually going to submit.
-    // The competency gate uses preventDefault() on the same submit event,
-    // so we defer by one tick to observe the final defaultPrevented state.
+    /* Show the overlay only when the form is really submitting. The
+       competency gate calls preventDefault() on the same event, so we
+       wait one tick and check. */
     form.addEventListener('submit', function (e) {
       setTimeout(function () {
-        if (e.defaultPrevented) return;   // gate blocked submission — no overlay
+        if (e.defaultPrevented) return;
         showOverlay();
       }, 0);
     });
 
-    // Reset on back/forward navigation (bfcache restore)
     window.addEventListener('pageshow', function (e) {
       if (e.persisted) hideOverlay();
     });

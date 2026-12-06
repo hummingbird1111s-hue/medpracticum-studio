@@ -3,6 +3,139 @@
 
 {% block content %}
 <style>
+  /* ============================================================
+     APP UPDATE — scoped to .up. Every colour comes from --up-*
+     tokens (light defaults, then dark and high-contrast sets).
+     The inline styles that used to be set by the script (button
+     colours, hero background) are now state classes, so the page
+     follows the theme in every state:
+       .up-btn          default / disabled
+       .up-btn.is-ready green gradient (update available)
+       .up-btn.is-retry solid green (retry)
+       .up-btn.is-busy  dimmed (update running)
+       .up-hero-icon.is-ok  "up to date" look
+     ============================================================ */
+  .up {
+    --up-title: #111827;
+    --up-text: #374151;
+    --up-surface: #ffffff;
+    --up-border: #e5e7eb;
+    --up-shadow: 0 4px 24px rgba(0, 0, 0, .06);
+
+    --up-accent: #059669;
+    --up-accent-soft: #ecfdf5;
+    --up-link: #059669;
+
+    --up-hero-1: #d1fae5;
+    --up-hero-2: #a7f3d0;
+    --up-hero-ok-1: #ecfdf5;
+    --up-hero-ok-2: #d1fae5;
+    --up-hero-shadow: 0 12px 32px rgba(16, 185, 129, .25);
+    --up-ring: rgba(16, 185, 129, .3);
+
+    --up-step-bg: #f9fafb;
+    --up-step-border: #e5e7eb;
+    --up-step-active-bg: #ecfdf5;
+    --up-step-active-border: #6ee7b7;
+    --up-step-done-border: #a7f3d0;
+    --up-step-icon-bg: #ffffff;
+    --up-step-icon-border: #d1d5db;
+    --up-step-icon-text: #9ca3af;
+
+    --up-ok-1: #ecfdf5;
+    --up-ok-2: #d1fae5;
+    --up-ok-border: #6ee7b7;
+    --up-ok-title: #065f46;
+    --up-ok-text: #047857;
+
+    --up-btn-off-bg: #e5e7eb;
+    --up-btn-off-text: #9ca3af;
+
+    max-width: 640px;
+    margin: 0 auto;
+    padding-bottom: 32px;
+    color: var(--up-text);
+  }
+
+  html[data-theme="dark"] .up {
+    --up-title: #f3f4f6;
+    --up-text: #cbd5e1;
+    --up-surface: #161d27;
+    --up-border: #2b3645;
+    --up-shadow: 0 4px 24px rgba(0, 0, 0, .4);
+
+    --up-accent: #34d399;
+    --up-accent-soft: #10291f;
+    --up-link: #34d399;
+
+    --up-hero-1: #134e3a;
+    --up-hero-2: #0f3a2b;
+    --up-hero-ok-1: #10291f;
+    --up-hero-ok-2: #163a2c;
+    --up-hero-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+    --up-ring: rgba(52, 211, 153, .3);
+
+    --up-step-bg: #1b2430;
+    --up-step-border: #2b3645;
+    --up-step-active-bg: #10291f;
+    --up-step-active-border: #34d399;
+    --up-step-done-border: #1f4a39;
+    --up-step-icon-bg: #0f151d;
+    --up-step-icon-border: #3a4657;
+    --up-step-icon-text: #8b95a5;
+
+    --up-ok-1: #10291f;
+    --up-ok-2: #13332a;
+    --up-ok-border: #1f6b4d;
+    --up-ok-title: #a7f3d0;
+    --up-ok-text: #6ee7b7;
+
+    --up-btn-off-bg: #252d39;
+    --up-btn-off-text: #8b95a5;
+  }
+
+  html[data-contrast="high"] .up {
+    --up-title: #000000;
+    --up-text: #000000;
+    --up-border: #000000;
+    --up-accent: #004d36;
+    --up-link: #004d36;
+    --up-step-border: #000000;
+    --up-step-active-border: #004d36;
+    --up-step-done-border: #004d36;
+    --up-step-icon-border: #000000;
+    --up-step-icon-text: #111827;
+    --up-ok-border: #004d36;
+    --up-ok-title: #00331f;
+    --up-ok-text: #00331f;
+    --up-btn-off-bg: #d1d5db;
+    --up-btn-off-text: #111827;
+  }
+  html[data-theme="dark"][data-contrast="high"] .up {
+    --up-title: #ffffff;
+    --up-text: #ffffff;
+    --up-surface: #000000;
+    --up-border: #ffffff;
+    --up-accent: #6ee7b7;
+    --up-link: #6ee7b7;
+    --up-step-bg: #000000;
+    --up-step-border: #ffffff;
+    --up-step-active-bg: #000000;
+    --up-step-active-border: #6ee7b7;
+    --up-step-done-border: #6ee7b7;
+    --up-step-icon-bg: #000000;
+    --up-step-icon-border: #ffffff;
+    --up-step-icon-text: #ffffff;
+    --up-ok-1: #000000;
+    --up-ok-2: #000000;
+    --up-ok-border: #6ee7b7;
+    --up-ok-title: #ffffff;
+    --up-ok-text: #bbf7d0;
+    --up-btn-off-bg: #000000;
+    --up-btn-off-text: #ffffff;
+  }
+
+  /* ---------- Animations ---------- */
   @keyframes updateHeroPop {
     0%   { opacity: 0; transform: scale(0.8) translateY(20px); }
     60%  { transform: scale(1.05) translateY(-2px); }
@@ -16,147 +149,307 @@
     70%  { transform: scale(1.35); opacity: 0; }
     100% { transform: scale(1.35); opacity: 0; }
   }
-  .mp-update-hero-icon {
-    animation: updateHeroPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+
+  /* ---------- Hero ---------- */
+  .up-hero {
+    text-align: center;
+    margin-top: 24px;
+  }
+
+  .up-hero-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--up-hero-1) 0%, var(--up-hero-2) 100%);
+    font-size: 42px;
+    margin-bottom: 20px;
+    box-shadow: var(--up-hero-shadow);
+    animation: updateHeroPop .6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
     position: relative;
   }
-  .mp-update-hero-icon::before {
+  .up-hero-icon::before {
     content: '';
     position: absolute;
     inset: -8px;
     border-radius: 50%;
-    background: rgba(16, 185, 129, 0.3);
+    background: var(--up-ring);
     animation: updatePulseRing 2s ease-out infinite;
     z-index: -1;
   }
+  .up-hero-icon.is-ok {
+    background: linear-gradient(135deg, var(--up-hero-ok-1) 0%, var(--up-hero-ok-2) 100%);
+  }
+
+  .up-title {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--up-title);
+  }
+
+  .up-desc {
+    margin: 0 auto;
+    max-width: 440px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--up-text);
+  }
+
+  /* ---------- Card ---------- */
+  .up-card {
+    margin-top: 28px;
+    background: var(--up-surface);
+    border-radius: 20px;
+    box-shadow: var(--up-shadow);
+    border: 1px solid var(--up-border);
+    padding: 28px;
+  }
+
+  .up-h2 {
+    margin: 0 0 16px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--up-text);
+  }
+
+  .up-features {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .up-feature {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .up-check {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--up-accent-soft);
+    color: var(--up-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .up-feature-body { flex: 1; min-width: 0; }
+
+  .up-feature-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--up-title);
+  }
+
+  .up-feature-sub {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--up-text);
+  }
+
+  /* ---------- Progress steps ---------- */
+  .up-progress {
+    margin-bottom: 20px;
+  }
+
+  .up-hidden { display: none; }
+
   .mp-update-spin { display: inline-block; animation: updateSpin 1s linear infinite; }
+
   .mp-update-step {
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 12px 16px;
     border-radius: 12px;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
-    transition: all 0.25s ease;
+    background: var(--up-step-bg);
+    border: 1px solid var(--up-step-border);
+    transition: all .25s ease;
   }
+  .mp-update-step + .mp-update-step { margin-top: 8px; }
   .mp-update-step.active {
-    background: #ecfdf5;
-    border-color: #6ee7b7;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.15);
+    background: var(--up-step-active-bg);
+    border-color: var(--up-step-active-border);
+    box-shadow: 0 2px 8px rgba(16, 185, 129, .15);
   }
   .mp-update-step.done {
-    background: #ecfdf5;
-    border-color: #a7f3d0;
+    background: var(--up-step-active-bg);
+    border-color: var(--up-step-done-border);
   }
   .mp-update-step-icon {
-    width: 32px; height: 32px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 16px;
-    background: #ffffff;
-    border: 2px solid #d1d5db;
-    color: #9ca3af;
+    background: var(--up-step-icon-bg);
+    border: 2px solid var(--up-step-icon-border);
+    color: var(--up-step-icon-text);
     flex-shrink: 0;
-    transition: all 0.25s ease;
+    transition: all .25s ease;
   }
   .mp-update-step.active .mp-update-step-icon {
     border-color: #10b981;
-    color: #059669;
+    color: var(--up-accent);
   }
+  /* Done check stays fixed green with white tick */
   .mp-update-step.done .mp-update-step-icon {
     background: #10b981;
     border-color: #10b981;
     color: #ffffff;
   }
-  .mp-update-step-title { font-weight: 600; font-size: 14px; color: #111827; margin: 0; }
-  .mp-update-step-sub   { font-size: 12px; color: #374151; margin: 2px 0 0; }
+  .mp-update-step-body { flex: 1; min-width: 0; }
+  .mp-update-step-title { font-weight: 600; font-size: 14px; color: var(--up-title); margin: 0; }
+  .mp-update-step-sub   { font-size: 12px; color: var(--up-text); margin: 2px 0 0; }
+
+  /* ---------- Success message ---------- */
+  .up-success {
+    background: linear-gradient(135deg, var(--up-ok-1) 0%, var(--up-ok-2) 100%);
+    border: 1px solid var(--up-ok-border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .up-success-icon { font-size: 32px; margin-bottom: 4px; }
+  .up-success-title { margin: 0; font-weight: 700; font-size: 15px; color: var(--up-ok-title); }
+  .up-success-text { margin: 4px 0 0; font-size: 13px; color: var(--up-ok-text); }
+
+  /* ---------- CTA button ---------- */
+  .up-btn {
+    width: 100%;
+    background: var(--up-btn-off-bg);
+    color: var(--up-btn-off-text);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: .2px;
+    border: 0;
+    border-radius: 12px;
+    padding: 16px 24px;
+    cursor: not-allowed;
+    box-shadow: none;
+    transition: all .2s ease;
+  }
+  /* Ready and retry stay fixed green in every theme */
+  .up-btn.is-ready {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    color: #ffffff;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(5, 150, 105, .4);
+  }
+  .up-btn.is-retry {
+    background: #059669;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .up-btn.is-busy {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+  .up-btn:focus-visible {
+    outline: 2px solid var(--up-accent);
+    outline-offset: 3px;
+  }
+
+  .up-hint {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--up-text);
+  }
+
+  .up-back {
+    margin-top: 20px;
+    text-align: center;
+  }
+  .up-back a {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--up-link);
+    text-decoration: underline;
+  }
+  .up-back a:focus-visible {
+    outline: 2px solid var(--up-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .up-hero-icon,
+    .up-hero-icon::before,
+    .mp-update-spin { animation: none; }
+    .mp-update-step,
+    .mp-update-step-icon,
+    .up-btn { transition: none; }
+  }
 </style>
 
-<div style="max-width: 640px; margin: 0 auto; padding-bottom: 32px;">
+<div class="up">
 
   <!-- Hero -->
-  <div style="text-align: center; margin-top: 24px;">
-    <div id="update-hero-icon" class="mp-update-hero-icon"
-         style="display: inline-flex; align-items: center; justify-content: center;
-                width: 88px; height: 88px; border-radius: 50%;
-                background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
-                font-size: 42px; margin-bottom: 20px;
-                box-shadow: 0 12px 32px rgba(16, 185, 129, 0.25);">
+  <div class="up-hero">
+    <div id="update-hero-icon" class="up-hero-icon">
       🔄
     </div>
-    <h1 id="update-title" style="font-size: 28px; font-weight: 800; color: #111827; margin: 0 0 8px; letter-spacing: -0.5px;">
+    <h1 id="update-title" class="up-title">
       Checking for updates…
     </h1>
-    <p id="update-desc" style="font-size: 15px; color: #374151; max-width: 440px; margin: 0 auto; line-height: 1.55;">
+    <p id="update-desc" class="up-desc">
       Please wait while we check if a newer version is available.
     </p>
   </div>
 
   <!-- Card -->
-  <div style="margin-top: 28px;
-              background: #ffffff;
-              border-radius: 20px;
-              box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
-              border: 1px solid #e5e7eb;
-              padding: 28px;">
+  <div class="up-card">
 
     <div id="update-features-wrapper">
-      <h2 style="font-size: 11px; font-weight: 800; color: #374151;
-                 text-transform: uppercase; letter-spacing: 1px; margin: 0 0 16px;">
+      <h2 class="up-h2">
         What this update does
       </h2>
 
-      <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px;">
+      <div class="up-features">
 
-        <div style="display: flex; align-items: flex-start; gap: 12px;">
-          <div style="width: 28px; height: 28px; border-radius: 50%;
-                      background: #ecfdf5; color: #059669;
-                      display: flex; align-items: center; justify-content: center;
-                      font-size: 14px; font-weight: 700; flex-shrink: 0; margin-top: 2px;">
-            ✓
-          </div>
-          <div style="flex: 1; min-width: 0;">
-            <p style="font-size: 14px; font-weight: 600; color: #111827; margin: 0;">
-              Replaces old cached files
-            </p>
-            <p style="font-size: 13px; color: #374151; margin: 2px 0 0;">
+        <div class="up-feature">
+          <div class="up-check">✓</div>
+          <div class="up-feature-body">
+            <p class="up-feature-title">Replaces old cached files</p>
+            <p class="up-feature-sub">
               Outdated files are removed automatically once the new version takes over.
             </p>
           </div>
         </div>
 
-        <div style="display: flex; align-items: flex-start; gap: 12px;">
-          <div style="width: 28px; height: 28px; border-radius: 50%;
-                      background: #ecfdf5; color: #059669;
-                      display: flex; align-items: center; justify-content: center;
-                      font-size: 14px; font-weight: 700; flex-shrink: 0; margin-top: 2px;">
-            ✓
-          </div>
-          <div style="flex: 1; min-width: 0;">
-            <p style="font-size: 14px; font-weight: 600; color: #111827; margin: 0;">
-              Activates the latest service worker
-            </p>
-            <p style="font-size: 13px; color: #374151; margin: 2px 0 0;">
+        <div class="up-feature">
+          <div class="up-check">✓</div>
+          <div class="up-feature-body">
+            <p class="up-feature-title">Activates the latest service worker</p>
+            <p class="up-feature-sub">
               The new background worker is switched on in place of the old one.
             </p>
           </div>
         </div>
 
-        <div style="display: flex; align-items: flex-start; gap: 12px;">
-          <div style="width: 28px; height: 28px; border-radius: 50%;
-                      background: #ecfdf5; color: #059669;
-                      display: flex; align-items: center; justify-content: center;
-                      font-size: 14px; font-weight: 700; flex-shrink: 0; margin-top: 2px;">
-            ✓
-          </div>
-          <div style="flex: 1; min-width: 0;">
-            <p style="font-size: 14px; font-weight: 600; color: #111827; margin: 0;">
-              Keeps your data intact
-            </p>
-            <p style="font-size: 13px; color: #374151; margin: 2px 0 0;">
+        <div class="up-feature">
+          <div class="up-check">✓</div>
+          <div class="up-feature-body">
+            <p class="up-feature-title">Keeps your data intact</p>
+            <p class="up-feature-sub">
               Logs, attachments and reports stay on the server. Nothing is deleted.
             </p>
           </div>
@@ -166,24 +459,24 @@
     </div>
 
     <!-- Progress steps (hidden until update starts) -->
-    <div id="update-progress" style="display: none; margin-bottom: 20px;">
+    <div id="update-progress" class="up-progress up-hidden">
       <div id="step-install" class="mp-update-step">
         <div class="mp-update-step-icon">1</div>
-        <div style="flex: 1; min-width: 0;">
+        <div class="mp-update-step-body">
           <p class="mp-update-step-title">Preparing new version</p>
           <p class="mp-update-step-sub">Making sure the update is fully downloaded…</p>
         </div>
       </div>
-      <div id="step-activate" class="mp-update-step" style="margin-top: 8px;">
+      <div id="step-activate" class="mp-update-step">
         <div class="mp-update-step-icon">2</div>
-        <div style="flex: 1; min-width: 0;">
+        <div class="mp-update-step-body">
           <p class="mp-update-step-title">Activating new version</p>
           <p class="mp-update-step-sub">Switching to the updated worker…</p>
         </div>
       </div>
-      <div id="step-reload" class="mp-update-step" style="margin-top: 8px;">
+      <div id="step-reload" class="mp-update-step">
         <div class="mp-update-step-icon">3</div>
-        <div style="flex: 1; min-width: 0;">
+        <div class="mp-update-step-body">
           <p class="mp-update-step-title">Loading fresh version</p>
           <p class="mp-update-step-sub">Reloading the app…</p>
         </div>
@@ -191,54 +484,24 @@
     </div>
 
     <!-- Success message -->
-    <div id="update-success"
-         style="display: none;
-                background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
-                border: 1px solid #6ee7b7;
-                border-radius: 12px;
-                padding: 16px;
-                text-align: center;
-                margin-bottom: 16px;">
-      <div style="font-size: 32px; margin-bottom: 4px;">✅</div>
-      <p style="font-weight: 700; color: #065f46; font-size: 15px; margin: 0;">
-        Update complete!
-      </p>
-      <p style="color: #047857; font-size: 13px; margin: 4px 0 0;">
-        Reloading the app now…
-      </p>
+    <div id="update-success" class="up-success up-hidden">
+      <div class="up-success-icon">✅</div>
+      <p class="up-success-title">Update complete!</p>
+      <p class="up-success-text">Reloading the app now…</p>
     </div>
 
     <!-- CTA button -->
-    <button type="button"
-            id="update-now-btn"
-            disabled
-            style="
-              width: 100%;
-              background: #e5e7eb;
-              color: #9ca3af;
-              font-family: inherit;
-              font-weight: 800;
-              font-size: 16px;
-              letter-spacing: 0.2px;
-              border: 0;
-              border-radius: 12px;
-              padding: 16px 24px;
-              cursor: not-allowed;
-              box-shadow: none;
-              transition: all 0.2s ease;
-            ">
+    <button type="button" id="update-now-btn" class="up-btn" disabled>
       Checking…
     </button>
 
-    <p id="update-hint" style="text-align: center; font-size: 12px; color: #374151; margin: 12px 0 0;">
+    <p id="update-hint" class="up-hint">
       The page will reload automatically when the update finishes.
     </p>
   </div>
 
-  <div style="text-align: center; margin-top: 20px;">
-    <a href="/" style="font-size: 13px; color: #059669; text-decoration: underline; font-weight: 500;">
-      ← Back to dashboard
-    </a>
+  <div class="up-back">
+    <a href="/">← Back to dashboard</a>
   </div>
 </div>
 
@@ -269,6 +532,13 @@
     });
   }
 
+  // Button look is a state class (not inline colours) so it follows the theme.
+  // state: '' (default/disabled) | 'ready' | 'retry' | 'busy'
+  function mpSetBtnState(btn, state) {
+    btn.classList.remove('is-ready', 'is-retry', 'is-busy');
+    if (state) btn.classList.add('is-' + state);
+  }
+
   var mpUpdating = false;
 
   // ============================================================
@@ -287,6 +557,7 @@
     btn.disabled = true;
     btn.textContent = "Checking…";
     btn.onclick = null;
+    mpSetBtnState(btn, '');
 
     if (!('serviceWorker' in navigator)) {
       title.textContent = "Updates not supported";
@@ -332,9 +603,7 @@
       desc.textContent = "An error occurred. Please try again later.";
       btn.textContent = "Retry";
       btn.disabled = false;
-      btn.style.background = '#059669';
-      btn.style.color = '#ffffff';
-      btn.style.cursor = 'pointer';
+      mpSetBtnState(btn, 'retry');
       btn.onclick = checkForUpdates;
     }
   }
@@ -349,15 +618,12 @@
     var btn = document.getElementById('update-now-btn');
     btn.textContent = "⚡ Update to latest version";
     btn.disabled = false;
-    btn.style.background = 'linear-gradient(135deg, #059669 0%, #10b981 100%)';
-    btn.style.color = '#ffffff';
-    btn.style.cursor = 'pointer';
-    btn.style.boxShadow = '0 4px 14px rgba(5, 150, 105, 0.4)';
+    mpSetBtnState(btn, 'ready');
     btn.onclick = mpPerformUpdate;
 
     document.getElementById('update-features-wrapper').style.display = 'block';
     document.getElementById('update-hint').style.display = 'block';
-    document.getElementById('update-hero-icon').style.background = 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)';
+    document.getElementById('update-hero-icon').classList.remove('is-ok');
   }
 
   function showUpToDate() {
@@ -367,17 +633,15 @@
     var btn = document.getElementById('update-now-btn');
     btn.textContent = "No updates available";
     btn.disabled = true;
-    btn.style.background = '#e5e7eb';
-    btn.style.color = '#9ca3af';
-    btn.style.cursor = 'not-allowed';
-    btn.style.boxShadow = 'none';
+    mpSetBtnState(btn, '');
 
     document.getElementById('update-features-wrapper').style.display = 'none';
     document.getElementById('update-hint').style.display = 'none';
 
     // Change hero icon to a checkmark to indicate it's up to date
-    document.getElementById('update-hero-icon').innerHTML = '✅';
-    document.getElementById('update-hero-icon').style.background = 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)';
+    var hero = document.getElementById('update-hero-icon');
+    hero.innerHTML = '✅';
+    hero.classList.add('is-ok');
   }
 
   // ============================================================
@@ -403,8 +667,7 @@
 
     // Disable button, show progress
     btn.disabled = true;
-    btn.style.opacity = '0.6';
-    btn.style.cursor = 'not-allowed';
+    mpSetBtnState(btn, 'busy');
     btn.textContent = 'Updating…';
     hint.style.display = 'none';
     document.getElementById('update-features-wrapper').style.display = 'none';

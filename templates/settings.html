@@ -148,8 +148,6 @@
   }
 </style>
 
-{# NOTE: no inner .mp-main__inner here. base.html already wraps this block in one,
-   and a second one would double the padding and compound the font-size zoom. #}
 <div class="mp-settings">
 
     <header class="mp-settings-head">
@@ -165,7 +163,7 @@
       <div class="mp-settings-row">
         <div class="mp-settings-row__label">
           <strong>Theme</strong>
-          <small>Auto follows your phone's light / dark schedule.</small>
+          <small>Auto follows the time of day: light from 6:00 AM to 6:00 PM, dark at night.</small>
         </div>
         <div class="mp-segmented" data-setting="theme">
           <button data-value="light">☀️ Light</button>
@@ -324,17 +322,23 @@
     reduceMotion:  'mp-reduce-motion',
     highContrast:  'mp-high-contrast'
   };
+
+  /* Same defaults as the bootstrap script in base.html */
   var DEFAULTS = {
     theme: 'auto',
-    fontSize: 'md',
-    fontFamily: 'default',
+    fontSize: 'lg',
+    fontFamily: 'serif',
     fontWeight: 'normal',
     reduceMotion: false,
     highContrast: false
   };
 
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
   function read(key) {
-    var raw = localStorage.getItem(KEYS[key]);
+    var raw = lsGet(KEYS[key]);
     if (raw === null) return DEFAULTS[key];
     if (typeof DEFAULTS[key] === 'boolean') return raw === '1';
     return raw;
@@ -357,17 +361,28 @@
     toast._t = setTimeout(function () { el.classList.remove('show'); }, 1800);
   }
 
+  /* Auto = time of day (light 6:00-18:00, dark otherwise).
+     Uses the rule base.html shares via window.mpResolveTheme; the fallback
+     below is the same rule, in case that function is ever missing. */
+  function resolveTheme(pref) {
+    if (typeof window.mpResolveTheme === 'function') return window.mpResolveTheme(pref);
+    if (pref === 'light' || pref === 'dark') return pref;
+    var h = new Date().getHours();
+    return (h >= 6 && h < 18) ? 'light' : 'dark';
+  }
+
+  function applyTheme() {
+    var r = document.documentElement;
+    var eff = resolveTheme(S.theme);
+    if (r.getAttribute('data-theme') !== eff) r.setAttribute('data-theme', eff);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = (eff === 'dark') ? '#0b1220' : '#059669';
+  }
+
   function applyAll() {
     var r = document.documentElement;
 
-    // Theme (auto → OS)
-    var eff = S.theme;
-    if (eff === 'auto') {
-      eff = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    r.setAttribute('data-theme', eff);
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = eff === 'dark' ? '#0b1220' : '#059669';
+    applyTheme();
 
     r.setAttribute('data-font-size', S.fontSize);
     r.setAttribute('data-font-family', S.fontFamily);
@@ -395,8 +410,8 @@
 
   function set(key, value) {
     S[key] = value;
-    if (typeof value === 'boolean') localStorage.setItem(KEYS[key], value ? '1' : '0');
-    else localStorage.setItem(KEYS[key], value);
+    if (typeof value === 'boolean') lsSet(KEYS[key], value ? '1' : '0');
+    else lsSet(KEYS[key], value);
     applyAll();
   }
 
@@ -416,12 +431,14 @@
     });
   });
 
-  // React to OS light/dark change while in Auto mode
-  try {
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-      if (S.theme === 'auto') applyAll();
-    });
-  } catch (e) {}
+  /* Keep Auto in step with the clock while this page is open.
+     base.html already re-checks every 30 s; this keeps the page in sync
+     as soon as you return to it. */
+  setInterval(function () { if (S.theme === 'auto') applyTheme(); }, 30000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && S.theme === 'auto') applyTheme();
+  });
+  window.addEventListener('focus', function () { if (S.theme === 'auto') applyTheme(); });
 
   // ---------- Storage estimate ----------
   async function loadStorage() {
@@ -536,7 +553,7 @@
   // ---------- Reset ----------
   document.getElementById('mp-reset-settings').addEventListener('click', function () {
     if (!confirm('Reset all appearance and accessibility settings to defaults?')) return;
-    Object.keys(KEYS).forEach(function (k) { localStorage.removeItem(KEYS[k]); });
+    Object.keys(KEYS).forEach(function (k) { lsDel(KEYS[k]); });
     Object.keys(DEFAULTS).forEach(function (k) { S[k] = DEFAULTS[k]; });
     applyAll();
     toast('Settings reset');

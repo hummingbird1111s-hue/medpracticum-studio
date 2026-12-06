@@ -2,14 +2,27 @@
 {% load static %}
 {% block title %}MedPracticum Studio — AI-Powered Practicum Reports for COHY Students{% endblock %}
 
+{# The landing page carries its own full tour player (below). Blank out base.html's
+   shared tour partial here so two players with the same element ids never exist at once. #}
+{% block tour_partial %}{% endblock %}
+
 {% block content %}
 <style>
   /* ============================================================
-     LANDING PAGE — scoped to .mp-landing so nothing else changes.
-     Uses the same design tokens as base.html (--mp-*), so it matches
-     the dashboard, New Log and Workshops pages.
+     LANDING PAGE — scoped to .mp-landing (plus the install card).
+
+     Colours come from the shared --mp-* tokens in base.html plus the
+     --ld-* tokens below, so the page follows Light / Dark / Auto (clock),
+     High contrast, font family, size and boldness from the Settings page,
+     like the rest of the app.
+
+     Stays the same in both themes on purpose:
+       - the dark green video tour player (it is a video theatre)
+       - the green final call-to-action block
+       - the "Take me through" tour button and the primary green buttons
      ============================================================ */
-  .mp-landing {
+  .mp-landing,
+  #mp-install-overlay {
     --em-50:  var(--mp-primary-50, #ecfdf5);
     --em-100: var(--mp-primary-100, #d1fae5);
     --em-200: var(--mp-primary-200, #a7f3d0);
@@ -28,6 +41,103 @@
     --r-lg: var(--mp-radius-lg, 20px);
     --sh-sm: var(--mp-shadow-sm, 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04));
     --sh-md: var(--mp-shadow-md, 0 6px 18px rgba(15,23,42,.08), 0 2px 6px rgba(15,23,42,.04));
+
+    /* themed tokens */
+    --ld-accent-tx:   #047857;                 /* green text on a surface */
+    --ld-accent-big:  #047857;                 /* pricing amounts */
+    --ld-soft:        #f8fafc;                 /* soft cards */
+    --ld-soft-hover:  #ffffff;
+    --ld-pill-bg:     #ffffff;                 /* badge + ghost button + payment steps */
+    --ld-pill-line:   var(--mp-primary-200, #a7f3d0);
+    --ld-trust-pill:  rgba(255, 255, 255, 0.85);
+    --ld-hero-bg:
+      radial-gradient(520px 300px at 8% 0%, rgba(52, 211, 153, 0.22) 0%, transparent 62%),
+      radial-gradient(480px 320px at 100% 100%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
+      linear-gradient(180deg, #ffffff 0%, #f3fcf7 100%);
+    --ld-pricing-bg:
+      radial-gradient(500px 260px at 100% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 65%),
+      #f8fafc;
+    --ld-pricing-card: #ffffff;
+    --ld-emoji-bg:    #ffffff;
+    --ld-trust-bg:    linear-gradient(180deg, var(--mp-primary-50, #ecfdf5), #ffffff);
+    --ld-trust-tx:    #064e3b;
+    --ld-out-tx:      #1e40af;
+    --ld-out-bg:      #eff6ff;
+    --ld-out-line:    #bfdbfe;
+    --ld-close-hv:    #f1f5f9;
+    --ld-faint:       #94a3b8;
+    --ld-sec-btn-line:#cbd5e1;
+    --ld-sec-btn-tx:  #475569;
+
+    /* install card */
+    --ld-card-bg:     #ffffff;
+    --ld-card-title:  #065f46;
+    --ld-card-sub:    #047857;
+    --ld-perk-bg:     #f0fdf4;
+    --ld-perk-line:   #d1fae5;
+    --ld-perk-tx:     #334155;
+    --ld-icon-bg:     #ecfdf5;
+    --ld-icon-line:   #d1fae5;
+  }
+
+  /* ---------- Dark ---------- */
+  :root[data-theme="dark"] .mp-landing,
+  :root[data-theme="dark"] #mp-install-overlay {
+    --ld-accent-tx:   #6ee7b7;
+    --ld-accent-big:  #6ee7b7;
+    --ld-soft:        #0e1a2b;
+    --ld-soft-hover:  #111c2e;
+    --ld-pill-bg:     #111c2e;
+    --ld-pill-line:   #064e3b;
+    --ld-trust-pill:  rgba(17, 28, 46, 0.85);
+    --ld-hero-bg:
+      radial-gradient(520px 300px at 8% 0%, rgba(52, 211, 153, 0.16) 0%, transparent 62%),
+      radial-gradient(480px 320px at 100% 100%, rgba(16, 185, 129, 0.12) 0%, transparent 62%),
+      linear-gradient(180deg, #111c2e 0%, #0f2a26 100%);
+    --ld-pricing-bg:
+      radial-gradient(500px 260px at 100% 0%, rgba(16, 185, 129, 0.10) 0%, transparent 65%),
+      #0e1a2b;
+    --ld-pricing-card: #111c2e;
+    --ld-emoji-bg:    #0b1220;
+    --ld-trust-bg:    linear-gradient(180deg, #06281d, #0e1a2b);
+    --ld-trust-tx:    #a7f3d0;
+    --ld-out-tx:      #bfdbfe;
+    --ld-out-bg:      #0c2547;
+    --ld-out-line:    #1e3a8a;
+    --ld-close-hv:    #1e293b;
+    --ld-faint:       #64748b;
+    --ld-sec-btn-line:#334155;
+    --ld-sec-btn-tx:  #cbd5e1;
+
+    --ld-card-bg:     #111c2e;
+    --ld-card-title:  #6ee7b7;
+    --ld-card-sub:    #a7f3d0;
+    --ld-perk-bg:     #06281d;
+    --ld-perk-line:   #064e3b;
+    --ld-perk-tx:     #cbd5e1;
+    --ld-icon-bg:     #06281d;
+    --ld-icon-line:   #064e3b;
+  }
+
+  /* ---------- High contrast ---------- */
+  :root[data-high-contrast] .mp-landing,
+  :root[data-high-contrast] #mp-install-overlay {
+    --ld-pill-line:   var(--mp-line);
+    --ld-perk-line:   var(--mp-line);
+    --ld-icon-line:   var(--mp-line);
+  }
+  :root[data-high-contrast] .mp-landing .mp-landing-section,
+  :root[data-high-contrast] .mp-landing .mp-landing-hero,
+  :root[data-high-contrast] .mp-landing .mp-output-card,
+  :root[data-high-contrast] .mp-landing .mp-landing-step,
+  :root[data-high-contrast] .mp-landing .mp-feature,
+  :root[data-high-contrast] .mp-landing .mp-pricing-card,
+  :root[data-high-contrast] .mp-landing .mp-payment-flow__step,
+  :root[data-high-contrast] .mp-landing .mp-trust-card,
+  :root[data-high-contrast] .mp-landing .mp-faq details,
+  :root[data-high-contrast] #mp-install-card { border-width: 2px; }
+
+  .mp-landing {
     color: var(--ink-soft);
     font-family: inherit;
     padding-bottom: 24px;
@@ -36,6 +146,8 @@
     gap: 22px;
   }
   .mp-landing * { box-sizing: border-box; }
+  .mp-landing :focus-visible,
+  #mp-install-overlay :focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
 
   /* ============== Buttons ============== */
   .mp-landing-btn {
@@ -64,9 +176,9 @@
   .mp-landing-btn--primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(5, 150, 105, 0.40); }
   .mp-landing-btn--primary:active { transform: translateY(0); }
   .mp-landing-btn--ghost {
-    background: #ffffff;
-    color: var(--em-700);
-    border-color: var(--em-200);
+    background: var(--ld-pill-bg);
+    color: var(--ld-accent-tx);
+    border-color: var(--ld-pill-line);
   }
   .mp-landing-btn--ghost:hover { background: var(--em-50); border-color: var(--em-500); }
   .mp-landing-btn--tour {
@@ -83,7 +195,7 @@
     justify-content: center;
     width: 22px; height: 22px;
     border-radius: 50%;
-    background: var(--em-500);
+    background: #10b981;
     color: #06281d;
     font-size: 9px;
     padding-left: 2px;
@@ -132,7 +244,8 @@
     max-width: 400px;
     width: 100%;
     margin: auto;
-    background: #ffffff;
+    background: var(--ld-card-bg);
+    border: 1px solid var(--line);
     border-radius: 24px;
     box-shadow: 0 18px 50px rgba(15, 23, 42, 0.28), 0 4px 14px rgba(15, 23, 42, 0.10);
     padding: 32px 24px 22px;
@@ -152,14 +265,14 @@
     background: transparent;
     border: 0;
     border-radius: 50%;
-    color: #94a3b8;
+    color: var(--ld-faint);
     font-size: 24px;
     line-height: 1;
     cursor: pointer;
     font-family: inherit;
     transition: background 0.15s, color 0.15s;
   }
-  #mp-install-close:hover { background: #f1f5f9; color: #dc2626; }
+  #mp-install-close:hover { background: var(--ld-close-hv); color: #dc2626; }
   .mp-install-icon {
     width: 84px;
     height: 84px;
@@ -167,21 +280,21 @@
     object-fit: cover;
     display: block;
     margin: 0 auto 14px;
-    background: #ecfdf5;
-    border: 1px solid #d1fae5;
+    background: var(--ld-icon-bg);
+    border: 1px solid var(--ld-icon-line);
     box-shadow: 0 8px 24px rgba(5, 150, 105, 0.25);
   }
   .mp-install-title {
     margin: 0 0 6px;
     font-size: 20px;
     font-weight: 800;
-    color: #065f46;
+    color: var(--ld-card-title);
     letter-spacing: -0.3px;
   }
   .mp-install-sub {
     margin: 0 0 16px;
     font-size: 14px;
-    color: #047857;
+    color: var(--ld-card-sub);
     line-height: 1.55;
   }
   .mp-install-perks {
@@ -197,20 +310,20 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #f0fdf4;
-    border: 1px solid #d1fae5;
+    background: var(--ld-perk-bg);
+    border: 1px solid var(--ld-perk-line);
     border-radius: 12px;
     padding: 9px 12px;
     font-size: 13px;
     font-weight: 500;
-    color: #334155;
+    color: var(--ld-perk-tx);
   }
   .mp-install-perks li span:first-child { font-size: 16px; line-height: 1; flex-shrink: 0; }
   .mp-install-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   #mp-install-later {
     background: transparent;
-    border: 1px solid #cbd5e1;
-    color: #475569;
+    border: 1px solid var(--ld-sec-btn-line);
+    color: var(--ld-sec-btn-tx);
     padding: 11px 20px;
     border-radius: 12px;
     font-size: 13px;
@@ -219,7 +332,7 @@
     font-family: inherit;
     transition: background 0.15s;
   }
-  #mp-install-later:hover { background: #f1f5f9; }
+  #mp-install-later:hover { background: var(--ld-close-hv); }
   #mp-install-go {
     background: linear-gradient(135deg, #059669, #10b981);
     color: #ffffff;
@@ -237,7 +350,8 @@
   #mp-install-go[disabled] { opacity: 0.6; cursor: wait; }
 
   /* ============================================================
-     VIDEO TOUR OVERLAY — fits any screen (English)
+     VIDEO TOUR OVERLAY — fits any screen (English).
+     Always dark green: it is a video theatre, same in every theme.
      Opens on page load, or straight to the player when the page is
      opened as  /?tour=1  (the sidebar "Watch video tour" button).
      ============================================================ */
@@ -280,6 +394,7 @@
     font-family: inherit;
   }
   #mp-tour-shell * { box-sizing: border-box; }
+  #mp-tour-shell :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
 
   #mp-tour-close {
     position: absolute;
@@ -353,6 +468,7 @@
     line-height: 1.6;
     color: #a7f3d0;
   }
+  .mp-tour-welcome__msg strong { color: #ffffff; }
   .mp-tour-chips {
     display: flex;
     flex-wrap: wrap;
@@ -574,11 +690,12 @@
     object-fit: contain;
     background-color: #111827;
     opacity: 1;
-    transition: opacity 0.28s ease-in-out;
+    transition: opacity 0.22s ease-in-out;
   }
   /* Smaller captions so they don't wrap and get clipped on phones */
   #mp-tour-video::cue { font-size: 15px; line-height: 1.3; }
 
+  /* Loading spinner shown between chapters (sits over the video box) */
   #mp-tour-loading {
     position: absolute;
     top: 50%; left: 50%;
@@ -587,10 +704,12 @@
     border-radius: 50%;
     border: 3px solid rgba(167, 243, 208, 0.22);
     border-top-color: #34d399;
-    animation: mp-tour-spin 0.8s linear infinite;
+    border-right-color: #10b981;
+    animation: mp-tour-spin 0.85s linear infinite;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease;
+    z-index: 2;
   }
   #mp-tour-loading.show { opacity: 1; }
   @keyframes mp-tour-spin { to { transform: rotate(360deg); } }
@@ -607,6 +726,7 @@
     line-height: 1.6;
     color: #fca5a5;
     background: #111827;
+    z-index: 3;
   }
   #mp-tour-error.show { display: flex; }
   .mp-tour-controls {
@@ -669,10 +789,7 @@
     text-align: center;
     padding: 44px 20px 36px;
     border-radius: 28px;
-    background:
-      radial-gradient(520px 300px at 8% 0%, rgba(52, 211, 153, 0.22) 0%, transparent 62%),
-      radial-gradient(480px 320px at 100% 100%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
-      linear-gradient(180deg, #ffffff 0%, #f3fcf7 100%);
+    background: var(--ld-hero-bg);
     border: 1px solid var(--em-100);
     box-shadow: var(--sh-md);
     position: relative;
@@ -682,9 +799,9 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #ffffff;
-    color: var(--em-700);
-    border: 1px solid var(--em-200);
+    background: var(--ld-pill-bg);
+    color: var(--ld-accent-tx);
+    border: 1px solid var(--ld-pill-line);
     padding: 7px 15px;
     border-radius: 999px;
     font-size: 12.5px;
@@ -707,6 +824,11 @@
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: transparent;
+  }
+  :root[data-theme="dark"] .mp-landing-hero__accent {
+    background: linear-gradient(135deg, #6ee7b7 0%, #10b981 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
   }
   .mp-landing-hero__subtitle {
     max-width: 620px;
@@ -739,7 +861,7 @@
     gap: 6px;
     padding: 6px 12px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.85);
+    background: var(--ld-trust-pill);
     border: 1px solid var(--line);
     font-size: 12.5px;
     color: var(--ink-soft);
@@ -747,7 +869,7 @@
   }
   .mp-landing-hero__trust svg {
     width: 14px; height: 14px;
-    stroke: var(--em-600);
+    stroke: var(--ld-accent-tx);
     fill: none;
     stroke-width: 2.8;
     stroke-linecap: round;
@@ -776,7 +898,7 @@
   }
   .mp-landing-eyebrow {
     display: inline-block;
-    color: var(--em-700);
+    color: var(--ld-accent-tx);
     background: var(--em-50);
     border: 1px solid var(--em-100);
     padding: 4px 12px;
@@ -817,7 +939,7 @@
     .mp-landing-outputs { grid-template-columns: 1fr; gap: 12px; }
   }
   .mp-output-card {
-    background: #f8fafc;
+    background: var(--ld-soft);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
     padding: 22px 20px;
@@ -825,7 +947,7 @@
   }
   .mp-output-card:hover {
     transform: translateY(-2px);
-    background: #ffffff;
+    background: var(--ld-soft-hover);
     border-color: var(--em-200);
     box-shadow: var(--sh-md);
   }
@@ -844,7 +966,7 @@
     display: inline-block;
     font-size: 11.5px;
     font-weight: 700;
-    color: var(--em-700);
+    color: var(--ld-accent-tx);
     background: var(--em-50);
     border: 1px solid var(--em-100);
     padding: 3px 10px;
@@ -852,9 +974,9 @@
     margin-bottom: 8px;
   }
   .mp-output-card__label--output {
-    color: #1e40af;
-    background: #eff6ff;
-    border-color: #bfdbfe;
+    color: var(--ld-out-tx);
+    background: var(--ld-out-bg);
+    border-color: var(--ld-out-line);
   }
   .mp-output-card h3 {
     margin: 0 0 8px;
@@ -885,7 +1007,7 @@
   }
   .mp-output-card__list li::before {
     content: '✓';
-    color: var(--em-600);
+    color: var(--ld-accent-tx);
     font-weight: 900;
     line-height: 1.4;
   }
@@ -906,7 +1028,7 @@
   }
   .mp-landing-step {
     position: relative;
-    background: #f8fafc;
+    background: var(--ld-soft);
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
     padding: 22px 18px 20px;
@@ -914,7 +1036,7 @@
     transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
   }
   .mp-landing-step:hover {
-    background: #ffffff;
+    background: var(--ld-soft-hover);
     border-color: var(--em-200);
     box-shadow: var(--sh-md);
   }
@@ -938,7 +1060,7 @@
     justify-content: center;
     width: 54px; height: 54px;
     border-radius: 16px;
-    background: #ffffff;
+    background: var(--ld-emoji-bg);
     border: 1px solid var(--em-100);
     box-shadow: var(--sh-sm);
     font-size: 26px;
@@ -977,14 +1099,14 @@
     .mp-landing-features { grid-template-columns: 1fr; }
   }
   .mp-feature {
-    background: #f8fafc;
+    background: var(--ld-soft);
     border: 1px solid var(--line);
     border-radius: var(--r);
     padding: 20px 18px;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
   }
   .mp-feature:hover {
-    background: #ffffff;
+    background: var(--ld-soft-hover);
     border-color: var(--em-200);
     box-shadow: var(--sh-md);
   }
@@ -1016,11 +1138,7 @@
   /* ============================================================
      SECTION 5 — PRICING
      ============================================================ */
-  .mp-landing-pricing-section {
-    background:
-      radial-gradient(500px 260px at 100% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 65%),
-      #f8fafc;
-  }
+  .mp-landing-pricing-section { background: var(--ld-pricing-bg); }
   .mp-pricing-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1032,7 +1150,7 @@
     .mp-pricing-grid { grid-template-columns: 1fr; gap: 26px; }
   }
   .mp-pricing-card {
-    background: #ffffff;
+    background: var(--ld-pricing-card);
     border: 1px solid var(--line);
     border-radius: 24px;
     padding: 28px 24px 24px;
@@ -1044,6 +1162,10 @@
   .mp-pricing-card--featured {
     border: 2px solid var(--em-600);
     box-shadow: 0 14px 36px rgba(5, 150, 105, 0.16);
+  }
+  :root[data-theme="dark"] .mp-pricing-card--featured {
+    border-color: #10b981;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
   }
   .mp-pricing-card__badge {
     position: absolute;
@@ -1083,13 +1205,13 @@
   .mp-pricing-card__currency {
     font-size: 20px;
     font-weight: 700;
-    color: var(--em-700);
+    color: var(--ld-accent-big);
     line-height: 1;
   }
   .mp-pricing-card__amount {
     font-size: 54px;
     font-weight: 900;
-    color: var(--em-700);
+    color: var(--ld-accent-big);
     line-height: 1;
     letter-spacing: -0.03em;
   }
@@ -1122,7 +1244,7 @@
     width: 18px; height: 18px;
     border-radius: 50%;
     background: var(--em-100);
-    color: var(--em-700);
+    color: var(--ld-accent-tx);
     font-size: 11px;
     font-weight: 900;
     flex-shrink: 0;
@@ -1138,9 +1260,10 @@
     color: var(--ink-muted);
     line-height: 1.6;
   }
+  .mp-pricing-note--small { font-size: 12px; margin-top: 8px; }
   .mp-pricing-note strong { color: var(--ink); }
   .mp-pricing-note a {
-    color: var(--em-700);
+    color: var(--ld-accent-tx);
     font-weight: 600;
     text-decoration: none;
   }
@@ -1157,7 +1280,7 @@
   }
   .mp-payment-flow__step {
     flex: 1 1 130px;
-    background: #ffffff;
+    background: var(--ld-pricing-card);
     border: 1px solid var(--line);
     border-radius: var(--r);
     padding: 14px 12px;
@@ -1209,7 +1332,7 @@
     .mp-landing-trust { grid-template-columns: 1fr; }
   }
   .mp-trust-card {
-    background: linear-gradient(180deg, var(--em-50), #ffffff);
+    background: var(--ld-trust-bg);
     border: 1px solid var(--em-100);
     border-radius: var(--r-lg);
     padding: 20px 18px;
@@ -1221,7 +1344,7 @@
     justify-content: center;
     width: 48px; height: 48px;
     border-radius: 14px;
-    background: #ffffff;
+    background: var(--ld-emoji-bg);
     border: 1px solid var(--em-100);
     box-shadow: var(--sh-sm);
     font-size: 24px;
@@ -1232,13 +1355,13 @@
     margin: 0 0 4px;
     font-size: 14px;
     font-weight: 800;
-    color: var(--em-900);
+    color: var(--ld-trust-tx);
   }
   .mp-trust-card p {
     margin: 0;
     font-size: 12.5px;
     line-height: 1.5;
-    color: var(--em-900);
+    color: var(--ld-trust-tx);
     opacity: 0.82;
   }
 
@@ -1253,14 +1376,14 @@
     gap: 10px;
   }
   .mp-faq details {
-    background: #f8fafc;
+    background: var(--ld-soft);
     border: 1px solid var(--line);
     border-radius: var(--r);
     transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     overflow: hidden;
   }
   .mp-faq details[open] {
-    background: #ffffff;
+    background: var(--ld-soft-hover);
     border-color: var(--em-200);
     box-shadow: var(--sh-md);
   }
@@ -1289,7 +1412,7 @@
     border: 1px solid var(--em-100);
     font-size: 17px;
     font-weight: 500;
-    color: var(--em-600);
+    color: var(--ld-accent-tx);
     line-height: 1;
     flex-shrink: 0;
   }
@@ -1304,7 +1427,7 @@
   .mp-faq details > p strong { color: var(--ink); }
 
   /* ============================================================
-     SECTION 8 — FINAL CTA
+     SECTION 8 — FINAL CTA (stays green in both themes)
      ============================================================ */
   .mp-landing-final-cta {
     padding: 52px 24px;
@@ -1317,6 +1440,12 @@
     position: relative;
     overflow: hidden;
     box-shadow: 0 18px 44px rgba(5, 150, 105, 0.28);
+  }
+  :root[data-theme="dark"] .mp-landing-final-cta {
+    background:
+      radial-gradient(420px 260px at 0% 0%, rgba(110, 231, 183, 0.16) 0%, transparent 62%),
+      linear-gradient(135deg, #022c22 0%, #064e3b 50%, #047857 100%);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
   }
   .mp-landing-final-cta::after {
     content: '';
@@ -1335,6 +1464,7 @@
     letter-spacing: -0.02em;
     line-height: 1.25;
     max-width: 640px;
+    color: #ffffff;
   }
   .mp-landing-final-cta > p {
     margin: 0 auto 26px;
@@ -1342,17 +1472,18 @@
     opacity: 0.92;
     max-width: 500px;
     line-height: 1.6;
+    color: #ffffff;
   }
   .mp-landing-final-cta .mp-landing-btn--primary {
     background: #ffffff;
-    color: var(--em-700);
+    color: #047857;
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
   }
   .mp-landing-final-cta .mp-landing-btn--primary:hover {
-    background: var(--em-50);
+    background: #ecfdf5;
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
   }
-  .mp-landing-final-cta__small {
+  .mp-landing-final-cta .mp-landing-final-cta__small {
     margin: 20px auto 0;
     font-size: 12.5px;
     opacity: 0.9;
@@ -1364,6 +1495,13 @@
   }
 
   .mp-landing a[href^="#"] { cursor: pointer; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mp-landing *, #mp-install-overlay *, #mp-tour-overlay * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
 </style>
 
 <!-- ═══════════════════════════════════════════════════════════
@@ -1424,7 +1562,7 @@
         </div>
 
         <div class="mp-tour-video-wrap" id="mp-tour-video-wrap">
-          <video id="mp-tour-video" controls playsinline preload="metadata"></video>
+          <video id="mp-tour-video" controls playsinline preload="auto"></video>
           <div id="mp-tour-loading" aria-hidden="true"></div>
           <div id="mp-tour-error">
             This video couldn't be loaded right now.<br>
@@ -1766,7 +1904,7 @@
       💳 Secure payments processed by <strong>Paystack</strong>. We accept <strong>Mobile Money</strong> (MTN, Vodafone, AirtelTigo), <strong>Debit / Credit Card</strong>, and <strong>Bank Transfer</strong>.
       One-time payment — no recurring charges.
     </p>
-    <p class="mp-pricing-note" style="font-size: 12px; margin-top: 8px;">
+    <p class="mp-pricing-note mp-pricing-note--small">
       By purchasing, you agree to our
       <a href="{% url 'terms' %}">Terms, Conditions &amp; Privacy Policy</a>.
     </p>
@@ -1955,18 +2093,27 @@
 
    FLOW
      1. Opens automatically when the landing page loads (welcome screen).
-     2. SIDEBAR DEEP LINK: when the page is opened as  /?tour=1  (the
-        "Watch video tour" button in base.html) the welcome screen is
-        skipped and the first chapter starts playing straight away.
-        The ?tour=1 part is then removed from the address bar so a
-        refresh does not re-open it.
+     2. SIDEBAR / BASE ACCESS: base.html's "Watch video tour" button calls
+        window.mpOpenTour() (defined below, goes straight to the player).
+        If the user is on another page, base.html falls back to the link
+        /?tour=1, which lands here, skips the welcome screen and starts
+        the first chapter. ?tour=1 is then removed from the address bar.
      3. When the tour is closed (x, "Maybe later", Esc, backdrop, or the
         last chapter) it fires "mp:tour-closed" and the INSTALL banner
-        opens (not for the sidebar deep link, and never if installed).
-     4. Installed app + sidebar deep link: closing the tour takes the
-        user back to the dashboard.
+        opens (not for the sidebar flow, and never if installed).
+     4. Installed app + sidebar flow: closing the tour takes the user
+        back to the dashboard.
      5. The "Take me through" buttons on the page always stay and can
         re-open the tour (the install banner is NOT shown again).
+
+   SMOOTH TRANSITIONS
+     - The next 2 chapters are downloaded in the background while the
+       current one plays, so the next switch is nearly instant.
+     - A chapter is only revealed after play() has actually started, so
+       you never see a frozen first frame or a black flash.
+     - The loading spinner covers any remaining wait.
+     - The first chapter skips the fade-out wait (nothing to fade).
+     - Auto-advance waits a short beat (400 ms) so it feels intentional.
 
    VIDEO SELECTION (phone vs desktop clip)
      Chosen from the SHAPE of the player box: tall/narrow -> phone clip,
@@ -1979,7 +2126,9 @@
 
   var TOUR_BASE = "{% static 'tour/' %}";
   var LANG = 'en';
-  var FADE_MS = 280;
+  var FADE_MS = 220;            /* fade-out before swapping to the next chapter */
+  var ADVANCE_PAUSE_MS = 400;   /* breathing pause between auto-advanced chapters */
+  var PRELOAD_COUNT = 2;        /* how many upcoming chapters to fetch in the background */
 
   /* Chapter ids must match the recorder's chapter ids (file names). */
   var TOUR_CLIPS = [
@@ -1995,6 +2144,7 @@
     { id: 'ai',           title: 'AI assistant chat',          sub: 'Ask questions, scan notes' },
     { id: 'subscribe',    title: 'Pay & activate',             sub: 'Secure Paystack checkout' },
     { id: 'profile',      title: 'Your profile',               sub: 'Manage your details' },
+    { id: 'settings',     title: 'Settings',                   sub: 'Theme & preferences' },
     { id: 'archive',      title: 'Archive',                    sub: 'Past reports & files' },
     { id: 'help',         title: 'Get help',                   sub: 'Support when you need it' }
   ];
@@ -2030,17 +2180,19 @@
 
   var currentIdx  = 0;
   var fadeTimer   = null;
+  var advanceTimer = null;
   var resizeTimer = null;
   var playToken   = 0;
   var pending     = null;   /* the clip currently being loaded / playing */
   var missing     = {};     /* chapter id -> true when no file could be loaded */
+  var preloaded   = {};     /* url -> true once a background fetch was started */
 
   /* ---------- Sidebar deep link (/?tour=1) ---------- */
   var wantsTour = false;
   try { wantsTour = new URLSearchParams(window.location.search).has('tour'); } catch (e) {}
   var isPWA = window.matchMedia('(display-mode: standalone)').matches ||
               window.navigator.standalone === true;
-  var fromSidebar = wantsTour;   /* true only for the page load that came from the sidebar */
+  var fromSidebar = wantsTour;   /* true only for the flow that came from the sidebar */
 
   if (wantsTour) {
     /* Tell the PWA-escape script at the bottom of this page not to redirect.
@@ -2083,6 +2235,33 @@
   function isMissing(i) { return !!missing[TOUR_CLIPS[i].id]; }
 
   function setLoading(on) { loadingEl.classList.toggle('show', !!on); }
+
+  /* ---------- Background preload of the upcoming chapters ---------- */
+  function prefetch(url) {
+    if (!url || preloaded[url]) return;
+    preloaded[url] = true;
+    try {
+      fetch(url, { credentials: 'same-origin' })
+        .then(function (r) {
+          if (!r.ok) { delete preloaded[url]; return null; }
+          return r.blob();          /* read it fully so it lands in the HTTP cache */
+        })
+        .catch(function () { delete preloaded[url]; });
+    } catch (e) { delete preloaded[url]; }
+  }
+
+  function preloadNext(count) {
+    var p = pending;
+    if (!window.fetch || !p || !p.device) return;
+    for (var i = 1; i <= count; i++) {
+      var idx = currentIdx + i;
+      if (idx >= TOUR_CLIPS.length) break;
+      if (isMissing(idx)) continue;
+      var clip = TOUR_CLIPS[idx];
+      prefetch(urlFor(p.device, clip, 'mp4'));
+      prefetch(urlFor(p.device, clip, 'vtt'));
+    }
+  }
 
   /* ---------- UI rendering ---------- */
   function renderList() {
@@ -2174,12 +2353,18 @@
     } catch (e) {}
   }
 
-  /* ---------- Play a chapter: fade out -> load -> fade in when ready ---------- */
+  /* ---------- Play a chapter: fade out -> load -> play -> fade in ---------- */
   window.mpPlayChapter = function (index, opts) {
     if (index < 0 || index >= TOUR_CLIPS.length) return;
     opts = opts || {};
     currentIdx = index;
     var token = ++playToken;
+
+    /* A manual click cancels any pending auto-advance */
+    clearTimeout(advanceTimer);
+
+    /* The very first chapter has nothing to fade out, so it starts immediately */
+    var hadSrc = !!video.getAttribute('src');
 
     renderChrome();
     errorBox.classList.remove('show');
@@ -2204,7 +2389,7 @@
         swapFrom: null
       };
       loadSource(pending);
-    }, FADE_MS);
+    }, hadSrc ? FADE_MS : 0);
   };
 
   /* When the clip's duration is known, jump back to where we were after a device swap */
@@ -2217,22 +2402,41 @@
     } catch (e) {}
   });
 
-  /* Fade in and play as soon as the first frames are ready */
+  /* Start playback first, and only reveal the picture once play() has resolved.
+     This removes the frozen first frame / black flash between chapters. */
   video.addEventListener('canplay', function () {
     var p = pending;
     if (!p || p.ready || p.token !== playToken) return;
     p.ready = true;
     p.swapFrom = null;
-    setLoading(false);
-    video.style.opacity = '1';
-    try {
-      if (video.textTracks && video.textTracks[0]) video.textTracks[0].mode = 'showing';
-    } catch (e) {}
+
+    var token = p.token;
     var shouldPlay = !(p.resume && p.resume.play === false);
     p.resume = null;
-    if (shouldPlay) {
-      var pr = video.play();
-      if (pr && pr.catch) pr.catch(function (e) { console.log('Autoplay blocked:', e); });
+
+    function reveal() {
+      if (token !== playToken) return;
+      setLoading(false);
+      video.style.opacity = '1';
+      try {
+        if (video.textTracks && video.textTracks[0]) video.textTracks[0].mode = 'showing';
+      } catch (e) {}
+      /* Start downloading the next chapters so the next switch is instant */
+      preloadNext(PRELOAD_COUNT);
+    }
+
+    if (!shouldPlay) { reveal(); return; }
+
+    var pr = null;
+    try { pr = video.play(); } catch (e) { pr = null; }
+    if (pr && typeof pr.then === 'function') {
+      pr.then(reveal, function (err) {
+        /* Autoplay blocked: still show the frame so the viewer can tap play */
+        console.log('Autoplay blocked:', err);
+        reveal();
+      });
+    } else {
+      reveal();
     }
   });
 
@@ -2275,9 +2479,17 @@
     errorBox.classList.add('show');
   });
 
-  /* Auto-advance when a chapter ends */
+  /* Auto-advance when a chapter ends (short pause so it feels intentional) */
   video.addEventListener('ended', function () {
-    if (currentIdx < TOUR_CLIPS.length - 1) window.mpPlayChapter(currentIdx + 1, { skip: true });
+    if (currentIdx >= TOUR_CLIPS.length - 1) return;
+    var t = playToken;
+    clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(function () {
+      /* Ignore if the viewer clicked something else or closed the tour meanwhile */
+      if (t !== playToken) return;
+      if (!overlay.classList.contains('show')) return;
+      window.mpPlayChapter(currentIdx + 1, { skip: true });
+    }, ADVANCE_PAUSE_MS);
   });
 
   /* ---------- Swap clip when the player shape changes (rotate / resize) ---------- */
@@ -2338,7 +2550,7 @@
     overlay.classList.add('show');
     document.body.style.overflow = 'hidden';
 
-    /* Sidebar deep link: go straight to the player */
+    /* Sidebar flow: go straight to the player */
     if (opts.direct) startTour();
   }
 
@@ -2349,6 +2561,7 @@
     playToken++;
     pending = null;
     clearTimeout(fadeTimer);
+    clearTimeout(advanceTimer);
     clearTimeout(resizeTimer);
     stopVideo();
     video.style.opacity = '1';
@@ -2370,9 +2583,15 @@
     fromSidebar = false;
   }
 
-  window.mpOpenTour = function () { openTour(); };
+  /* Public hooks used by base.html's "Watch video tour" sidebar button.
+     mpOpenTour() jumps straight into the player (no welcome screen). */
+  window.mpOpenTour = function () {
+    fromSidebar = true;
+    openTour({ direct: true });
+  };
   window.mpCloseTour = closeTour;
 
+  /* The "Take me through" buttons on the page show the welcome screen first */
   document.querySelectorAll('[data-mp-open-tour]').forEach(function (b) {
     b.addEventListener('click', function () { openTour(); });
   });
@@ -2393,7 +2612,7 @@
 
   /* ---------- AUTO-OPEN on page load ---------- */
   if (wantsTour) {
-    /* Sidebar "Watch video tour": open right away, straight into the player */
+    /* Sidebar "Watch video tour" via /?tour=1: open right away, straight into the player */
     setTimeout(function () { openTour({ direct: true }); }, 150);
     return;
   }

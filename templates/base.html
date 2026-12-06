@@ -5,24 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#059669">
 
-  <!-- No-flash UI settings bootstrap: runs before any content paints -->
+  <!-- No-flash UI settings bootstrap: runs before any content paints.
+       DEFAULTS (used until the user changes something in Settings):
+         theme = auto (LIGHT 6:00-18:00, DARK 18:00-6:00 by the device clock),
+         font = Georgia, size = L, boldness = Normal -->
   <script>
   (function () {
-    try {
-      var r = document.documentElement;
-      var theme = localStorage.getItem('mp-theme') || 'auto';
-      if (theme === 'auto') {
-        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      r.setAttribute('data-theme', theme);
-      r.setAttribute('data-font-size', localStorage.getItem('mp-font-size') || 'md');
-      r.setAttribute('data-font-family', localStorage.getItem('mp-font-family') || 'default');
-      r.setAttribute('data-font-weight', localStorage.getItem('mp-font-weight') || 'normal');
-      if (localStorage.getItem('mp-reduce-motion') === '1') r.setAttribute('data-reduce-motion', '');
-      if (localStorage.getItem('mp-high-contrast') === '1') r.setAttribute('data-high-contrast', '');
+    var r = document.documentElement;
+
+    /* Day starts / ends (24-hour clock, local time). Change these two to taste. */
+    var DAY_START = 6;    /* 6:00 AM  -> light */
+    var DAY_END   = 18;   /* 6:00 PM  -> dark  */
+
+    function stored(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    /* 'auto' -> 'light' or 'dark' from the current time */
+    function resolveTheme(pref) {
+      if (pref === 'light' || pref === 'dark') return pref;
+      var h = new Date().getHours();
+      return (h >= DAY_START && h < DAY_END) ? 'light' : 'dark';
+    }
+
+    function applyTheme() {
+      var theme = resolveTheme(stored('mp-theme') || 'auto');
+      if (r.getAttribute('data-theme') !== theme) r.setAttribute('data-theme', theme);
       var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta && theme === 'dark') meta.content = '#0b1220';
-    } catch (e) {}
+      if (meta) meta.content = (theme === 'dark') ? '#0b1220' : '#059669';
+    }
+
+    /* Shared so the Settings page can use the same time-based rule */
+    window.mpResolveTheme = resolveTheme;
+    window.mpApplyTheme = applyTheme;
+
+    r.setAttribute('data-font-size', stored('mp-font-size') || 'lg');
+    r.setAttribute('data-font-family', stored('mp-font-family') || 'serif');
+    r.setAttribute('data-font-weight', stored('mp-font-weight') || 'normal');
+    if (stored('mp-reduce-motion') === '1') r.setAttribute('data-reduce-motion', '');
+    if (stored('mp-high-contrast') === '1') r.setAttribute('data-high-contrast', '');
+
+    applyTheme();
+
+    /* Re-check every 30 s and whenever the app comes back to the foreground,
+       so it flips on its own at 6 AM / 6 PM without a reload. */
+    setInterval(applyTheme, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) applyTheme(); });
+    window.addEventListener('focus', applyTheme);
+    window.addEventListener('pageshow', applyTheme);
   })();
   </script>
 
@@ -1946,9 +1976,25 @@
       background: #ffffff;
       cursor: zoom-in;
     }
-    .mp-ai-msg h2, .mp-ai-msg h3, .mp-ai-msg h4 { color: inherit; margin: 12px 0 6px; }
-    .mp-ai-msg ul { margin: 6px 0 10px; padding-left: 0; }
-    .mp-ai-msg li { margin-left: 16px; margin-bottom: 4px; }
+
+    /* Formatted AI replies: paragraphs, headings, lists, code, links */
+    .mp-ai-msg p { margin: 0 0 8px; }
+    .mp-ai-msg p:last-child { margin-bottom: 0; }
+    .mp-ai-msg h2, .mp-ai-msg h3, .mp-ai-msg h4 { color: inherit; margin: 12px 0 6px; font-weight: 700; line-height: 1.3; }
+    .mp-ai-msg h2 { font-size: 17px; }
+    .mp-ai-msg h3 { font-size: 15.5px; }
+    .mp-ai-msg h4 { font-size: 14.5px; }
+    .mp-ai-msg > :first-child { margin-top: 0; }
+    .mp-ai-msg ul, .mp-ai-msg ol { margin: 6px 0 10px; padding-left: 20px; }
+    .mp-ai-msg li { margin: 0 0 4px; }
+    .mp-ai-msg a { color: var(--mp-primary-700); text-decoration: underline; word-break: break-all; }
+    .mp-ai-msg code {
+      background: rgba(15, 23, 42, 0.07);
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 12.5px;
+      font-family: "JetBrains Mono", "Cascadia Code", "Courier New", monospace;
+    }
     .mp-ai-msg pre {
       background: #0f172a;
       color: #ffffff;
@@ -1956,7 +2002,26 @@
       border-radius: 10px;
       overflow-x: auto;
       font-size: 12px;
+      margin: 8px 0;
     }
+    .mp-ai-msg pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+    .mp-ai-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+      background: var(--mp-primary-50);
+      color: var(--mp-primary-700);
+      border: 1px solid var(--mp-primary-100);
+      border-radius: 8px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .mp-ai-copy-btn:hover { background: var(--mp-primary-100); }
     .mp-ai-file-attach {
       display: inline-flex;
       align-items: center;
@@ -2259,6 +2324,9 @@
     :root[data-theme="dark"] .mp-ai-composer:focus-within { background: var(--mp-surface); }
     :root[data-theme="dark"] #mp-ai-input { color: var(--mp-text); }
     :root[data-theme="dark"] .mp-ai-msg.bot { background: var(--mp-surface); color: #6ee7b7; border-color: var(--mp-line); }
+    :root[data-theme="dark"] .mp-ai-msg.bot code { background: rgba(255, 255, 255, 0.08); }
+    :root[data-theme="dark"] .mp-ai-msg.bot a { color: #6ee7b7; }
+    :root[data-theme="dark"] .mp-ai-copy-btn { background: #06281d; color: #6ee7b7; border-color: #064e3b; }
     :root[data-theme="dark"] #mp-ai-history { background: var(--mp-surface); }
     :root[data-theme="dark"] #mp-ai-history-body { background: #0b1220; }
     :root[data-theme="dark"] .mp-ai-session-card { background: var(--mp-surface); border-color: var(--mp-line); }
@@ -2509,7 +2577,7 @@
           Settings
         </a>
 
-        {# Opens the guided video tour in place on any page (the tour lives in partials/tour.html, included below) #}
+        {# Plays the guided video tour from the LANDING page (landing.html): the link goes to /?tour=1 #}
         <a href="/?tour=1" id="mp-sidebar-tour" class="mp-sidebar__action mp-sidebar__tour" title="Watch the guided video tour">
           <span class="mp-sidebar__tour-play">▶</span>
           <span class="mp-sidebar__tour-text">
@@ -2712,19 +2780,21 @@
     })();
 
     /* "Watch video tour" button in the sidebar.
-       The tour player is included on every page (partials/tour.html), so this
-       opens it in place wherever you are. If the player is ever missing, the
-       link falls back to the landing page (/?tour=1), which auto-opens it. */
+       The tour is played from the LANDING page. The link goes to /?tour=1, where
+       landing.html skips its welcome screen and starts the first chapter.
+       If the user is already on the landing page (it defines window.mpOpenTour),
+       the tour just opens in place with no reload. */
     (function () {
       var tourLink = document.getElementById('mp-sidebar-tour');
       if (!tourLink) return;
       tourLink.addEventListener('click', function (e) {
+        mpCloseSidebar();
         if (typeof window.mpOpenTour === 'function') {
           e.preventDefault();
           e.stopPropagation();           /* keeps the page-loading overlay from showing */
-          mpCloseSidebar();
           window.mpOpenTour();
         }
+        /* otherwise: normal navigation to /?tour=1 (landing page) */
       });
     })();
 
@@ -4115,6 +4185,13 @@
          back after sending.
        - Enter sends, Shift+Enter adds a new line. On touch phones Enter
          adds a new line (like ChatGPT) and the send button sends.
+       - Replies are rendered as formatted text: paragraphs, headings,
+         bullet and numbered lists, bold / italic, inline code, code
+         blocks and links, with a Copy button on every answer.
+       - The response reader is tolerant: it accepts reply / response /
+         answer / message / text / content, and error / detail / message
+         fields, so small changes in the AI client's JSON do not break
+         the chat.
        ============================================================ -->
   <script>
     (function () {
@@ -4461,33 +4538,178 @@
         });
       }
 
+      /* Remove internal markers the server may leave in stored messages */
+      function cleanContent(s) {
+        return String(s == null ? '' : s)
+          .replace(/\r\n?/g, '\n')
+          .replace(/\[(?:Image|File) attached:[^\]]*\]\s*/gi, '')
+          .replace(/-{2,}\s*USER DATA CONTEXT[^\n]*-{2,}/gi, '')
+          .replace(/-{2,}\s*END OF CONTEXT[^\n]*-{2,}/gi, '')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+
+      /* Inline markdown on already-escaped text */
+      function inlineFormat(t) {
+        t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        t = t.replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
+        t = t.replace(/(^|[^*\w])\*([^*\n]+)\*(?![*\w])/g, '$1<em>$2</em>');
+        t = t.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
+          '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        return t;
+      }
+
+      /* Full reply formatter: paragraphs, headings, lists, code blocks */
       function formatContent(s) {
-        var cleaned = String(s == null ? '' : s).replace(/\[(?:Image|File) attached:[^\]]*\]\s*/gi, '');
-        var html = escapeHtml(cleaned);
+        var lines = cleanContent(s).split('\n');
+        var out = [];
+        var para = [];
+        var listType = null;
+        var i = 0;
 
-        html = html.replace(/-{2,}\s*USER DATA CONTEXT[^\n]*-{2,}/gi, '');
-        html = html.replace(/-{2,}\s*END OF CONTEXT[^\n]*-{2,}/gi, '');
-        html = html.replace(/^[ \t]*([-*_=])(?:[ \t]*\1){2,}[ \t]*$/gm, '');
-        html = html.replace(/\n{3,}/g, '\n\n');
+        function flushPara() {
+          if (para.length) { out.push('<p>' + para.join('<br>') + '</p>'); para = []; }
+        }
+        function closeList() {
+          if (listType) { out.push('</' + listType + '>'); listType = null; }
+        }
+        function openList(type) {
+          if (listType === type) return;
+          closeList();
+          out.push('<' + type + '>');
+          listType = type;
+        }
 
-        html = html.replace(/^### (.*$)/gim, '<h4 style="margin: 12px 0 4px; font-weight: 700; font-size: 15px;">$1</h4>');
-        html = html.replace(/^## (.*$)/gim, '<h3 style="margin: 14px 0 6px; font-weight: 700; font-size: 16px;">$1</h3>');
-        html = html.replace(/^# (.*$)/gim, '<h2 style="margin: 16px 0 8px; font-weight: 700; font-size: 18px;">$1</h2>');
+        while (i < lines.length) {
+          var line = lines[i];
 
-        html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+          /* fenced code block */
+          if (/^\s*```/.test(line)) {
+            flushPara(); closeList();
+            var code = [];
+            i++;
+            while (i < lines.length && !/^\s*```/.test(lines[i])) { code.push(lines[i]); i++; }
+            i++;
+            out.push('<pre><code>' + escapeHtml(code.join('\n')) + '</code></pre>');
+            continue;
+          }
 
-        html = html.replace(/^\s*[\-\*]\s+(.*$)/gim, '<li style="margin-left: 16px; margin-bottom: 4px;">$1</li>');
-        html = html.replace(/(<li.*<\/li>)/gim, '<ul style="margin: 6px 0 10px; padding-left: 0;">$1</ul>');
-        html = html.replace(/^\s*\d+\.\s+(.*$)/gim, '<li style="margin-left: 16px; margin-bottom: 4px;">$1</li>');
+          /* blank line */
+          if (/^\s*$/.test(line)) { flushPara(); closeList(); i++; continue; }
 
-        html = html.replace(/\n/g, '<br>');
-        html = html.replace(/<br><ul/g, '<ul').replace(/<\/ul><br>/g, '</ul>');
+          /* horizontal rules are dropped */
+          if (/^[ \t]*([-*_=])(?:[ \t]*\1){2,}[ \t]*$/.test(line)) { flushPara(); closeList(); i++; continue; }
 
-        html = html.replace(/(<br\s*\/?>){3,}/gi, '<br><br>');
-        html = html.replace(/^(<br\s*\/?>)+/i, '');
-        html = html.replace(/(<br\s*\/?>)+$/i, '');
+          /* headings */
+          var h = line.match(/^\s{0,3}(#{1,6})\s+(.*)$/);
+          if (h) {
+            flushPara(); closeList();
+            var level = Math.min(4, Math.max(2, h[1].length + 1));
+            out.push('<h' + level + '>' + inlineFormat(escapeHtml(h[2])) + '</h' + level + '>');
+            i++;
+            continue;
+          }
 
-        return html;
+          /* bullet list */
+          var ul = line.match(/^\s*[-*•]\s+(.*)$/);
+          if (ul) {
+            flushPara(); openList('ul');
+            out.push('<li>' + inlineFormat(escapeHtml(ul[1])) + '</li>');
+            i++;
+            continue;
+          }
+
+          /* numbered list */
+          var ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+          if (ol) {
+            flushPara(); openList('ol');
+            out.push('<li>' + inlineFormat(escapeHtml(ol[1])) + '</li>');
+            i++;
+            continue;
+          }
+
+          /* normal text */
+          closeList();
+          para.push(inlineFormat(escapeHtml(line.trim())));
+          i++;
+        }
+
+        flushPara(); closeList();
+        return out.join('');
+      }
+
+      /* Plain, escaped text for the user's own messages */
+      function formatUserContent(s) {
+        return escapeHtml(cleanContent(s));
+      }
+
+      /* Copy text to the clipboard (with an old-browser fallback) */
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            ok ? resolve() : reject(new Error('copy failed'));
+          } catch (err) { reject(err); }
+        });
+      }
+
+      function addCopyButton(el, raw) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'mp-ai-copy-btn';
+        b.textContent = '📋 Copy';
+        b.addEventListener('click', function () {
+          copyText(cleanContent(raw)).then(function () {
+            b.textContent = '✓ Copied';
+            setTimeout(function () { b.textContent = '📋 Copy'; }, 1600);
+          }).catch(function () {
+            b.textContent = 'Copy failed';
+            setTimeout(function () { b.textContent = '📋 Copy'; }, 1600);
+          });
+        });
+        el.appendChild(document.createElement('br'));
+        el.appendChild(b);
+      }
+
+      /* Build a bot bubble from raw reply text and add it to the chat */
+      function appendBotReply(raw) {
+        var el = document.createElement('div');
+        el.className = 'mp-ai-msg bot';
+        el.innerHTML = formatContent(raw);
+        addCopyButton(el, raw);
+        body.appendChild(el);
+        return el;
+      }
+
+      /* Tolerant readers for the server's JSON */
+      function pickReply(d) {
+        if (!d || typeof d !== 'object') return '';
+        var v = d.reply || d.response || d.answer || d.message || d.text || d.content || '';
+        if (v && typeof v === 'object') v = v.content || v.text || v.reply || '';
+        return typeof v === 'string' ? v : '';
+      }
+
+      function pickError(d, fallback) {
+        if (!d || typeof d !== 'object') return fallback;
+        var e = d.error || d.detail || (d.success === false ? d.message : '') || '';
+        if (e && typeof e === 'object') e = e.message || e.detail || '';
+        return (typeof e === 'string' && e) ? e : fallback;
+      }
+
+      function pickSession(d) {
+        if (!d || typeof d !== 'object') return null;
+        return d.session_id || d.sessionId || d.session || null;
       }
 
       /* ---------- Window controls (exposed for inline onclick handlers) ---------- */
@@ -4646,16 +4868,25 @@
           var res = await fetch('/api/ai/sessions/' + sessionId + '/', { credentials: 'same-origin' });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           var data = await res.json();
-          currentSessionId = data.session_id;
+          currentSessionId = data.session_id || sessionId;
 
-          var html = '';
-          (data.messages || []).forEach(function (m) {
-            var cls = m.role === 'user' ? 'user' : 'bot';
-            html += '<div class="mp-ai-msg ' + cls + '">' + formatContent(m.content) + '</div>';
+          body.innerHTML = '';
+          var messages = data.messages || [];
+          messages.forEach(function (m) {
+            var content = (m && (m.content || m.text || m.message)) || '';
+            if (m && m.role === 'user') {
+              var u = document.createElement('div');
+              u.className = 'mp-ai-msg user';
+              u.innerHTML = formatUserContent(content);
+              body.appendChild(u);
+            } else {
+              appendBotReply(content);
+            }
           });
-          if (!html) html = '<div class="mp-ai-msg bot">This conversation is empty. Type a message to continue.</div>';
+          if (!messages.length) {
+            body.innerHTML = '<div class="mp-ai-msg bot">This conversation is empty. Type a message to continue.</div>';
+          }
 
-          body.innerHTML = html;
           body.scrollTop = body.scrollHeight;
           input.focus();
           clearPendingImage();
@@ -4782,6 +5013,7 @@
           var fetchOpts = {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.mpGetCsrf() },
+            credentials: 'same-origin',
             body: JSON.stringify(payload)
           };
           if (controller) fetchOpts.signal = controller.signal;
@@ -4791,13 +5023,13 @@
 
           if (!res.ok) {
             var errMsg = 'Server error (' + res.status + '). Please try again.';
+            if (res.status === 403) errMsg = 'Your session expired. Please log in again.';
+            else if (res.status === 429) errMsg = 'Too many requests. Please wait a moment and try again.';
+            else if (res.status === 502 || res.status === 504) errMsg = 'The AI server timed out. Please try a shorter message.';
             try {
               var errData = await res.json();
-              if (errData && errData.error) errMsg = errData.error;
-            } catch (parseErr) {
-              if (res.status === 403) errMsg = 'Your session expired. Please log in again.';
-              else if (res.status === 502 || res.status === 504) errMsg = 'The AI server timed out. Please try a shorter message.';
-            }
+              errMsg = pickError(errData, errMsg);
+            } catch (parseErr) { /* keep the status-based message */ }
             removeTyping();
             appendError(errMsg);
             return;
@@ -4814,12 +5046,18 @@
 
           removeTyping();
 
-          if (data && data.success) {
-            if (data.session_id) currentSessionId = data.session_id;
-            body.insertAdjacentHTML('beforeend', '<div class="mp-ai-msg bot">' + formatContent(data.reply) + '</div>');
+          var reply = pickReply(data);
+          var failed = !data || data.success === false || (data.error && !reply);
+
+          if (!failed && reply) {
+            var sid = pickSession(data);
+            if (sid) currentSessionId = sid;
+            appendBotReply(reply);
             body.scrollTop = body.scrollHeight;
+          } else if (!failed) {
+            appendError('The assistant returned an empty answer. Please try again.');
           } else {
-            appendError((data && data.error) || 'Unknown error from AI server.');
+            appendError(pickError(data, 'Unknown error from AI server.'));
           }
         } catch (err) {
           if (abortTimer) clearTimeout(abortTimer);
@@ -4845,9 +5083,12 @@
 
   {% endif %}
 
-  {# Guided video tour player: included on every page so "Watch video tour" works anywhere.
-     Kept after the authenticated block so it can see #mp-welcome-overlay. #}
-  {% include 'partials/tour.html' %}
+  {% comment %}
+    The guided video tour is no longer included here. It lives only in the landing
+    page (templates/landing.html). The sidebar "Watch video tour" button opens
+    /?tour=1, which plays the tour there. templates/partials/tour.html is no longer
+    used and can be deleted.
+  {% endcomment %}
 
   {% block scripts %}{% endblock %}
 </body>
