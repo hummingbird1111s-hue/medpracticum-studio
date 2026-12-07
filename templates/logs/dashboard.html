@@ -534,7 +534,7 @@
            workshops through the reverse relation, so the dashboard reads the
            same records the Workshops page lists. -->
       {% if session %}
-      {% with ws_list=workshops|default:session.workshop_set.all %}
+      {% with ws_list=workshops %}
       <section class="dash-panel dash-section" id="dash-ws" aria-label="Workshops summary">
         <div class="dash-section-head">
           <div>

@@ -59,11 +59,13 @@ def dashboard(request):
     recent_logs = []
     total_logs = 0
     session_competencies = []
+    workshops = []
 
     if session:
         recent_logs = session.daily_logs.filter(is_deleted=False).order_by('-date')[:3]
         total_logs = session.daily_logs.filter(is_deleted=False).count()
         session_competencies = session.competencies.all()
+        workshops = session.workshops.all().order_by('-date', '-id')
 
     active_attachments_count = all_attachments.count()
 
@@ -81,8 +83,8 @@ def dashboard(request):
         'active_attachments_count': active_attachments_count,
         'active_logs_count': active_logs_count,
         'session_competencies': session_competencies,
+        'workshops': workshops,
     })
-
 
 def how_to_use(request):
     return render(request, 'logs/how_to_use.html')
