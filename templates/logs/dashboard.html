@@ -528,19 +528,24 @@
         {% endif %}
       {% endif %}
 
-      <!-- ================= Workshops summary (for the selected attachment) ================= -->
+      <!-- ================= Workshops summary (for the selected attachment) =================
+           Uses the `workshops` list from the view. If the view does not pass it
+           (or passes it empty), it falls back to the selected attachment's own
+           workshops through the reverse relation, so the dashboard reads the
+           same records the Workshops page lists. -->
       {% if session %}
+      {% with ws_list=workshops|default:session.workshop_set.all %}
       <section class="dash-panel dash-section" id="dash-ws" aria-label="Workshops summary">
         <div class="dash-section-head">
           <div>
             <span class="dash-eyebrow">Training &amp; meetings</span>
-            <h2 class="dash-section-title">Workshops <span class="dash-ws-total"><span id="dash-ws-total">{{ workshops|length }}</span> recorded</span></h2>
+            <h2 class="dash-section-title">Workshops <span class="dash-ws-total"><span id="dash-ws-total">{{ ws_list|length }}</span> recorded</span></h2>
             <p class="dash-section-desc">Workshops, meetings and tutorials at {{ session.facility.name }}</p>
           </div>
           <a href="{% url 'workshops_list' %}?attachment_id={{ session.id }}" class="dash-text-link">Open <span aria-hidden="true">→</span></a>
         </div>
 
-        {% if workshops %}
+        {% if ws_list %}
         <div class="dash-ws-stats">
           <div class="dash-ws-stat dash-ws-stat--workshop"><strong data-ws-count="workshop">0</strong><span>Workshops</span></div>
           <div class="dash-ws-stat dash-ws-stat--meeting"><strong data-ws-count="meeting">0</strong><span>Meetings</span></div>
@@ -558,7 +563,7 @@
         </div>
 
         <div class="dash-ws-list">
-          {% for w in workshops %}
+          {% for w in ws_list %}
           <article class="dash-ws-item" data-type="{{ w.type|lower }}">
             <div class="dash-ws-date"><span>{{ w.date|date:"M" }}</span><strong>{{ w.date|date:"j" }}</strong></div>
             <div class="dash-ws-body">
@@ -582,6 +587,7 @@
         </div>
         {% endif %}
       </section>
+      {% endwith %}
       {% endif %}
 
       <!-- ================= Recent activities ================= -->
