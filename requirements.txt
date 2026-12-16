@@ -68,3 +68,4 @@ xlsxwriter==3.2.9
 zopfli==0.4.3
 pytesseract==0.3.13
 pdfplumber==0.11.11
+pypdf

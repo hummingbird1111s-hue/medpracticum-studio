@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}MedPracticum Studio — AI-Powered Practicum Reports for COHY Students{% endblock %}
+{% block title %}MedPracticum Studio — AI-Powered Practicum Reports for Students{% endblock %}
 
 {# The landing page carries its own full tour player (below). Blank out base.html's
    shared tour partial here so two players with the same element ids never exist at once. #}
@@ -1617,7 +1617,7 @@
        SECTION 1 — HERO
        ═══════════════════════════════════════════════════════════ -->
   <section class="mp-landing-hero">
-    <span class="mp-landing-hero__badge">🎓 Built for COHY Healthcare Students</span>
+    <span class="mp-landing-hero__badge">🎓 Built for Healthcare Students</span>
     <h1 class="mp-landing-hero__title">
       Turn your practicum logs into a<br>
       <span class="mp-landing-hero__accent">professional academic report</span>
@@ -1638,10 +1638,13 @@
           <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </a>
       {% else %}
-        <a href="{% url 'login' %}" class="mp-landing-btn mp-landing-btn--primary mp-landing-btn--lg">
+        <a href="{% url 'onboarding_school' %}" class="mp-landing-btn mp-landing-btn--primary mp-landing-btn--lg">
           Get Started
           <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
         </a>
+      {% endif %}
+      {% if not user.is_authenticated %}
+        <a href="{% url 'login' %}" class="mp-landing-btn mp-landing-btn--ghost mp-landing-btn--lg">Log in</a>
       {% endif %}
       <a href="#how-it-works" class="mp-landing-btn mp-landing-btn--ghost mp-landing-btn--lg">
         See How It Works
@@ -1776,7 +1779,7 @@
     <div class="mp-landing-section-header">
       <span class="mp-landing-eyebrow">Features</span>
       <h2>Everything you need to ace your practicum</h2>
-      <p>Purpose-built for the COHY Health Information Management curriculum — not a generic AI tool.</p>
+      <p>Purpose-built for Health Information Management practicums — not a generic AI tool.</p>
     </div>
 
     <div class="mp-landing-features">
@@ -1860,7 +1863,7 @@
             <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
         {% else %}
-          <a href="{% url 'login' %}" class="mp-landing-btn mp-landing-btn--primary">
+          <a href="{% url 'onboarding_school' %}" class="mp-landing-btn mp-landing-btn--primary">
             Get Started
             <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
@@ -1890,7 +1893,7 @@
             <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
         {% else %}
-          <a href="{% url 'login' %}" class="mp-landing-btn mp-landing-btn--primary">
+          <a href="{% url 'onboarding_school' %}" class="mp-landing-btn mp-landing-btn--primary">
             Get Started
             <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
@@ -1950,8 +1953,8 @@
       </div>
       <div class="mp-trust-card">
         <span class="mp-trust-card__emoji">🎓</span>
-        <h3>Built for COHY</h3>
-        <p>Purpose-built for the College of Health, Yamfo curriculum — not a generic tool.</p>
+        <h3>Built for your school</h3>
+        <p>Reports and slides carry your own school’s name — not a generic tool.</p>
       </div>
       <div class="mp-trust-card">
         <span class="mp-trust-card__emoji">🔍</span>
@@ -2023,7 +2026,7 @@
       <details>
         <summary>Is my data safe? Do you store patient information?</summary>
         <p>
-          Your logs and reports are encrypted and accessible only to you and authorized COHY faculty.
+          Your logs and reports are encrypted and accessible only to you and authorized faculty at your school.
           We <strong>never store real patient data</strong> — the system requires you to anonymize all
           logs before submission. Every report is QR-verified for academic integrity.
         </p>
@@ -2036,19 +2039,20 @@
        ═══════════════════════════════════════════════════════════ -->
   <section class="mp-landing-final-cta">
     <h2>Ready to turn your logs into a professional report?</h2>
-    <p>Join other COHY healthcare students who save 20+ hours per practicum.</p>
+    <p>Join other healthcare students who save 20+ hours per practicum.</p>
     {% if user.is_authenticated %}
       <a href="{% url 'dashboard' %}" class="mp-landing-btn mp-landing-btn--primary mp-landing-btn--lg">
         Continue to Dashboard
         <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       </a>
     {% else %}
-      <a href="{% url 'login' %}" class="mp-landing-btn mp-landing-btn--primary mp-landing-btn--lg">
+      <a href="{% url 'onboarding_school' %}" class="mp-landing-btn mp-landing-btn--primary mp-landing-btn--lg">
         Create Your Account
         <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       </a>
     {% endif %}
     <p class="mp-landing-final-cta__small">
+      {% if not user.is_authenticated %}Have an account? <a href="{% url 'login' %}">Log in</a> ·<br>{% endif %}
       Questions? <a href="{% url 'contact' %}">Contact our team</a> ·
       <a href="https://wa.me/233533052562" target="_blank" rel="noopener">WhatsApp us</a>
     </p>
@@ -2569,7 +2573,7 @@
     errorBox.classList.remove('show');
 
     /* Sidebar tour inside the installed app: head back to the dashboard.
-       (The installed app skips this landing page, so there is nothing else to see here.) */
+       */
     if (fromSidebar && isPWA) {
       window.location.replace('{% if user.is_authenticated %}{% url "dashboard" %}{% else %}/{% endif %}');
       return;
@@ -2725,30 +2729,4 @@
 })();
 </script>
 
-{% if user.is_authenticated %}
-<script>
-/* ============================================================
-   PWA ESCAPE — if the page is running as an installed PWA
-   (display-mode: standalone), skip the landing entirely and
-   jump straight to the dashboard. Regular browser visits still
-   see the landing page first, even when logged in.
-
-   EXCEPTION: /?tour=1 (the sidebar "Watch video tour" button).
-   There the landing page must stay so the tour can play; when the
-   tour is closed the tour script sends the user back to the dashboard.
-   ============================================================ */
-(function () {
-  'use strict';
-  var isPWA = window.matchMedia('(display-mode: standalone)').matches ||
-              window.navigator.standalone === true;
-  var wantsTour = false;
-  try { wantsTour = new URLSearchParams(window.location.search).has('tour'); } catch (e) {}
-  /* The tour script above removes ?tour=1 from the address bar, so also
-     honour the flag it leaves behind (set only while the tour is showing). */
-  if (isPWA && !wantsTour && !document.body.hasAttribute('data-mp-tour-active')) {
-    window.location.replace('{% url "dashboard" %}');
-  }
-})();
-</script>
-{% endif %}
 {% endblock %}

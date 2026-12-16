@@ -14,6 +14,9 @@ Design:
     without changing facts
   * All helpers (past-tense, capitalisation, unit labels) are self-contained
   * Fast: a full report is drafted in < 200 ms
+
+Phase 2 (multi-school): the introduction and acknowledgments name the
+student's own school. Yamfo keeps its original wording exactly.
 """
 
 import logging
@@ -23,10 +26,30 @@ from collections import OrderedDict
 
 logger = logging.getLogger(__name__)
 
-SCHOOL_NAME = 'the College of Health, Yamfo'   # overridable via settings
+SCHOOL_NAME = 'the College of Health, Yamfo'   # Yamfo legacy wording; overridable via settings
 
 
-def _school_name():
+def _school_name(session=None):
+    """
+    The school name as it reads inside a sentence ('... student at <school>').
+
+    * Yamfo students (and anyone whose school can't be resolved) keep the
+      original wording: settings.SCHOOL_NAME, else SCHOOL_NAME above.
+    * Every other school uses its own name (apps.core.school.school_names).
+    """
+    try:
+        if session is not None:
+            from apps.core.school import is_yamfo, school_for_attachment, school_names
+            school = school_for_attachment(session)
+            if school is not None and not is_yamfo(school):
+                names = school_names(school)
+                other = (names.get('prose') or names.get('formal')
+                         or names.get('name') or '').strip()
+                if other:
+                    return other
+                return 'the college'
+    except Exception:
+        logger.exception('Could not resolve school name for local drafting')
     try:
         from django.conf import settings
         return getattr(settings, 'SCHOOL_NAME', SCHOOL_NAME)
@@ -311,6 +334,7 @@ def _facility_info(session):
 def _draft_introduction(session):
     u = _user_info(session)
     f = _facility_info(session)
+    school = _school_name(session)
     start = _fmt_date(getattr(session, 'start_date', ''))
     end = _fmt_date(getattr(session, 'end_date', ''))
     units = _units(session)
@@ -322,14 +346,14 @@ def _draft_introduction(session):
     comp_text = ', '.join(comps[:3]) if comps else 'patient registration, records management, and data reporting'
 
     templates = [
-        f"I am {u['name']}, a Level {u['level']} {u['dept']} student at {_school_name()}. "
+        f"I am {u['name']}, a Level {u['level']} {u['dept']} student at {school}. "
         f"I undertook my clinical attachment at {f['name']}{(' in ' + f['location']) if f['location'] else ''}, "
         f"from {start} to {end}. During this period, I rotated through {unit_text}, where I gained "
         f"practical experience in {comp_text}. The work was carried out with the support and "
         f"supervision of the facility's staff, whose guidance shaped my understanding of health "
         f"information practice in a real clinical environment.",
 
-        f"My name is {u['name']}, and I am a Level {u['level']} {u['dept']} student at {_school_name()}. "
+        f"My name is {u['name']}, and I am a Level {u['level']} {u['dept']} student at {school}. "
         f"The clinical attachment I undertook at {f['name']}{(' in ' + f['location']) if f['location'] else ''} "
         f"took place between {start} and {end}. My rotations through {unit_text} exposed me to "
         f"{comp_text}, giving me hands-on experience in the day-to-day operations of a health "
@@ -337,7 +361,7 @@ def _draft_introduction(session):
         f"facility's staff, whose mentorship enriched my professional development.",
 
         f"This report documents the clinical attachment I, {u['name']}, a Level {u['level']} "
-        f"{u['dept']} student of {_school_name()}, completed at {f['name']}"
+        f"{u['dept']} student of {school}, completed at {f['name']}"
         f"{(' in ' + f['location']) if f['location'] else ''} from {start} to {end}. "
         f"In the course of the attachment, I worked in {unit_text} and gained practical "
         f"exposure to {comp_text}. Throughout the period, I worked under the guidance of "
@@ -809,6 +833,7 @@ def _draft_abstract(session):
 
 def _draft_acknowledgments(session):
     f = _facility_info(session)
+    school = _school_name(session)
     units = _units(session)
     unit_names = ', '.join(u[0] for u in units) if units else 'the health information units'
     supervisor = (getattr(session, 'assigned_supervisor_name', '') or '').strip()
@@ -827,7 +852,7 @@ def _draft_acknowledgments(session):
         )
     paras.append(
         f"I am also grateful to the staff of {unit_names} for their time, patience and "
-        f"willingness to teach me throughout the practicum. Finally, I thank {_school_name()} "
+        f"willingness to teach me throughout the practicum. Finally, I thank {school} "
         f"for preparing me academically for this experience and for the continued support "
         f"throughout my programme."
     )

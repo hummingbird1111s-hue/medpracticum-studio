@@ -11,6 +11,13 @@
   the generator still resolves the logo from the student's custom upload, then
   the system file, exactly as before. (The fallback_logo static variable that
   the preview used was removed because nothing needs it any more.)
+
+  PHASE 2 CHANGE — SCHOOL EVERYWHERE
+  The school name in the cover preview, the guideline wording and the sample
+  report now come from the attachment's own school:
+      report_school          the SchoolProfile
+      report_school_names    .printout / .formal / .short / .name
+      report_is_yamfo        True for Yamfo (keeps its "COHY" wording)
 {% endcomment %}
 
 <style>
@@ -1232,6 +1239,7 @@
   #report-preview-overlay .cover-school { font-size: 14pt; font-weight: bold; letter-spacing: 0.05em; margin-bottom: 4px; }
   #report-preview-overlay .cover-dept { font-size: 12pt; font-weight: bold; margin-bottom: 40px; }
   #report-preview-overlay .cover-logo-box { width: 100px; height: 100px; margin: 0 auto 40px; display: flex; align-items: center; justify-content: center; }
+  #report-preview-overlay .cover-logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
   #report-preview-overlay .cover-title { font-size: 12pt; font-weight: bold; margin: 0 0 4px; letter-spacing: 0.05em; }
   #report-preview-overlay .cover-code { font-size: 12pt; font-weight: bold; margin: 0 0 4px; }
   #report-preview-overlay .cover-level { font-size: 12pt; font-weight: bold; margin-bottom: 60px; }
@@ -1456,7 +1464,7 @@
             {% if tgt %}
               · your target: <strong>{{ tgt }} pages</strong>
             {% else %}
-              · COHY guideline: {{ min_pages|default:"25" }} pages
+              · {% if report_is_yamfo %}{{ report_school_names.short }} guideline{% else %}usual guideline{% endif %}: {{ min_pages|default:"25" }} pages
             {% endif %}
           </p>
 
@@ -1613,7 +1621,8 @@
       <div class="logo-preview-side">
         <p class="rp-cover-label">Cover Preview</p>
         <div class="rp-cover-paper">
-          <span class="cp-school">YAMFO COLLEGE OF HEALTH</span>
+          {# Phase 2: the attachment's own school, written exactly as the real cover prints it #}
+          <span class="cp-school">{{ report_school_names.printout|upper }}</span>
           <span class="cp-dept">DEPT OF {{ user.get_department_display|upper }}</span>
           <div class="cp-logo{% if not session.report.custom_logo %} cp-logo--empty{% endif %}">
             {% if session.report.custom_logo %}
@@ -1642,14 +1651,14 @@
       <input type="hidden" name="attachment_id" value="{{ session.id }}">
       <h2>Generate Official Report</h2>
       <p>
-        The AI drafts each section using the COHY standard
+        The AI drafts each section using the {% if report_is_yamfo %}{{ report_school_names.short }} standard{% else %}standard report format{% endif %}
         (Times New Roman, 12pt, 1.5 spacing, 1-inch margins), weaving in your
         competency areas even when logs are few.
         {% if session.report.options.target_pages %}
           Your preferred target is <strong>{{ session.report.options.target_pages }} pages</strong>.
         {% else %}
           No personal target is set — the report will be <strong>natural length</strong> based on your logs.
-          COHY's guideline is at least {{ min_pages|default:"25" }} pages; open
+          {% if report_is_yamfo %}{{ report_school_names.short }}'s guideline{% else %}The usual guideline{% endif %} is at least {{ min_pages|default:"25" }} pages; open
           "Or customise your report format" below to set a personal target.
         {% endif %}
       </p>
@@ -1707,10 +1716,10 @@
   <!-- ===== Official format box ===== -->
   <div id="official-box" class="rp-official" onclick="applyOfficialDefaults()">
     <div>
-      <span class="rp-eyebrow">Official COHY format (recommended)</span>
+      <span class="rp-eyebrow">{% if report_is_yamfo %}Official {{ report_school_names.short }} format (recommended){% else %}Standard format (recommended){% endif %}</span>
       <p>
         {{ standard.font_family }} · {{ standard.font_size }} pt · {{ standard.line_spacing|floatformat:"-1" }} line spacing ·
-        {{ standard.margin|floatformat:"-1" }}-inch margins · COHY guideline: at least {{ min_pages }} pages
+        {{ standard.margin|floatformat:"-1" }}-inch margins · {% if report_is_yamfo %}{{ report_school_names.short }} guideline{% else %}usual guideline{% endif %}: at least {{ min_pages }} pages
       </p>
     </div>
     <button type="button" class="rp-btn rp-btn--green">Auto-fill Settings ↓</button>
@@ -1780,6 +1789,8 @@
   </details>
   {% endif %}
 
+  {% load format_tags %}{% format_panel 'report' %}
+
   <p class="rp-footnote">
     Building a report can take up to a few minutes. The AI reads your logs, analyzes your competencies, and writes the text from scratch. Keep this page open.
   </p>
@@ -1822,7 +1833,7 @@
     </div>
 
     <div class="preview-info-banner">
-      📖 <strong>Your report is 100% original.</strong> AI-drafted from your own logs, plagiarism-checked, and formatted to COHY standards. This is a sample layout, not your data.
+      📖 <strong>Your report is 100% original.</strong> AI-drafted from your own logs, plagiarism-checked, and formatted to {% if report_is_yamfo %}{{ report_school_names.short }} standards{% else %}the standard report format{% endif %}. This is a sample layout, not your data.
     </div>
 
     <div class="preview-body" id="report-preview-scroller">
@@ -1831,14 +1842,19 @@
         <!-- Page 1: Cover -->
         <div class="report-page" data-page="1">
           <div class="report-sheet report-sheet--cover">
-            <p class="cover-school">COLLEGE OF HEALTH, YAMFO</p>
-            <p class="cover-dept">DEPARTMENT OF HEALTH INFORMATION MANAGEMENT</p>
+            {# Phase 2: the attachment's own school, written as the real cover prints it #}
+            <p class="cover-school">{{ report_school_names.printout|upper }}</p>
+            <p class="cover-dept">DEPARTMENT OF {{ user.get_department_display|upper }}</p>
 
             <div class="cover-logo-box">
-              <svg viewBox="0 0 100 100" width="100" height="100">
-                <circle cx="50" cy="50" r="46" fill="#f9fafb" stroke="#e5e7eb" stroke-width="2"/>
-                <text x="50" y="54" font-size="9" text-anchor="middle" fill="#9ca3af" font-family="Arial, sans-serif" letter-spacing="1">LOGO</text>
-              </svg>
+              {% if session.report.custom_logo %}
+                <img src="{{ session.report.custom_logo.url }}" alt="">
+              {% else %}
+                <svg viewBox="0 0 100 100" width="100" height="100">
+                  <circle cx="50" cy="50" r="46" fill="#f9fafb" stroke="#e5e7eb" stroke-width="2"/>
+                  <text x="50" y="54" font-size="9" text-anchor="middle" fill="#9ca3af" font-family="Arial, sans-serif" letter-spacing="1">LOGO</text>
+                </svg>
+              {% endif %}
             </div>
 
             <p class="cover-title">VACATION PRACTICUM II</p>
@@ -1846,7 +1862,7 @@
             <p class="cover-level">LEVEL 200 SECOND SEMESTER</p>
 
             <p class="cover-name">OXBEE</p>
-            <p class="cover-index">COHY/HIM/25/042</p>
+            <p class="cover-index">{% if report_is_yamfo %}COHY/HIM/25/042{% else %}INDEX/25/042{% endif %}</p>
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import views
+from . import onboarding, views
 from .forms import LoginForm
 
 urlpatterns = [
@@ -15,7 +15,16 @@ urlpatterns = [
         name='login',
     ),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+
+    # Old register URL — now redirects into the school-first onboarding flow
     path('register/', views.register, name='register'),
+
+    # Onboarding: school → purpose → register
+    path('onboarding/school/', onboarding.onboarding_school, name='onboarding_school'),
+    path('onboarding/purpose/', onboarding.onboarding_purpose, name='onboarding_purpose'),
+    path('onboarding/register/', onboarding.onboarding_register, name='onboarding_register'),
+    path('onboarding/clear/', onboarding.onboarding_clear, name='onboarding_clear'),
+    path('api/schools/suggest/', onboarding.school_suggest, name='school_suggest'),
 
     # Profile
     path('profile/', views.profile, name='profile'),

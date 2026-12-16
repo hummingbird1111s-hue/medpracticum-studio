@@ -240,6 +240,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'apps.core.middleware.CurrentSchoolMiddleware',   # ← PHASE 0: sets request.school (needs session + auth above)
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -259,6 +260,7 @@ TEMPLATES = [
                 'apps.payments.context_processors.subscription_status',
                 'apps.ambassadors.context_processors.ambassador_context',
                 'apps.core.context_processors.ui_settings',   # ← NEW: exposes app_version
+                'apps.core.school_context.current_school',    # ← PHASE 0: exposes {{ current_school }}
             ],
         },
     },
@@ -350,7 +352,15 @@ REPORT_ALLOW_CUSTOM_FORMAT = True
 # Used by apps.reports.ai_drafting and apps.reports.local_drafter when the
 # generated prose refers to the student's institution. Override here if the
 # college changes; both drafters pick it up automatically.
+# (PHASE 2 replaces this with the signed-in student's own school.)
 SCHOOL_NAME = 'the College of Health, Yamfo'
+
+
+# ===== PHASE 1: school-first onboarding =====
+# How many brand-new schools one browser session may add during sign-up.
+# Stops someone filling the school list with junk; new schools also start
+# unverified until an admin reviews them.
+ONBOARDING_MAX_NEW_SCHOOLS_PER_SESSION = 3
 
 
 # ═══════════════════════════════════════════════════════════════════════

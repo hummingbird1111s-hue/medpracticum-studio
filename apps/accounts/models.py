@@ -15,6 +15,15 @@ class User(AbstractUser):
         ('HEALTH_PROM', 'Health Promotion'),
     ]
 
+    # [P0] What the user said they came to do (onboarding step 2).
+    PURPOSE_CHOICES = [
+        ('practicum', 'Practicum support'),
+        ('study', 'Studying & revision'),
+        ('academics', 'Academics'),
+        ('reports', 'Reports & presentations'),
+        ('assignments', 'Assignments'),
+    ]
+
     # unique=True enforces case-SENSITIVE uniqueness at the DB level; the
     # case-INSENSITIVE constraint in Meta below is the stronger guarantee
     # (two accounts can't share an email differing only in case). Both are
@@ -25,6 +34,18 @@ class User(AbstractUser):
     department = models.CharField(max_length=20, choices=DEPARTMENT_CHOICES)
     level = models.IntegerField(default=300)  # 100, 200, 300, 400
     phone_number = models.CharField(max_length=15, blank=True)
+
+    # ===== [P0] School + onboarding =====
+    school = models.ForeignKey(
+        'reports.SchoolProfile',
+        null=True, blank=True,
+        on_delete=models.SET_NULL,
+        related_name='users',
+    )
+    onboarding_purpose = models.CharField(
+        max_length=20, choices=PURPOSE_CHOICES, blank=True, default='',
+    )
+    onboarding_completed = models.BooleanField(default=False)
 
     # ===== Password reset via emailed code =====
     password_reset_code = models.CharField(max_length=6, blank=True)

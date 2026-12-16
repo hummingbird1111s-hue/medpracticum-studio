@@ -1,0 +1,499 @@
+{% extends 'accounts/register.html' %}
+{% comment %}
+  templates/accounts/onboarding.html  (NEW FILE)
+
+  Three swipe-through steps on ONE page:  school → purpose → register.
+  Step 3 re-uses the full register form from register.html through
+  {{ block.super }}, so the register page keeps one source of truth.
+{% endcomment %}
+{% block title %}Get started · MedPracticum Studio{% endblock %}
+
+{% block content %}
+<style>
+  .ob { max-width: 30rem; margin: 0 auto; color: var(--mp-text, #1e293b); }
+  .ob [hidden] { display: none !important; }
+  .ob * { box-sizing: border-box; }
+
+  /* ---------- Step indicator ---------- */
+  .ob-steps { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+  .ob-steps li { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--mp-muted, #64748b); }
+  .ob-steps .dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--mp-line, #e2e8f0); color: var(--mp-muted, #64748b);
+    font-size: 12px; transition: background .3s, color .3s, box-shadow .3s;
+  }
+  .ob-steps li.is-active { color: var(--mp-ink, #0f172a); }
+  .ob-steps li.is-active .dot { background: linear-gradient(135deg, #059669, #10b981); color: #fff; box-shadow: 0 0 0 4px rgba(16, 185, 129, .2); }
+  .ob-steps li.is-done .dot { background: var(--mp-primary-100, #d1fae5); color: var(--mp-primary-700, #047857); }
+  .ob-steps .bar { width: 26px; height: 2px; border-radius: 2px; background: var(--mp-line, #e2e8f0); }
+  @media (max-width: 380px) { .ob-steps .label { display: none; } }
+
+  /* ---------- Swipe track ---------- */
+  .ob-viewport { overflow: hidden; padding: 4px 4px 14px; margin: -4px -4px -14px; }
+  .ob-track { display: flex; width: 300%; align-items: flex-start; transform: translateX(0); }
+  .ob-panel { flex: 0 0 33.3333%; min-width: 0; padding: 0 2px; }
+  .ob-ready .ob-viewport { transition: height .35s ease; }
+  .ob-ready .ob-track { transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+
+  /* ---------- Card box (steps 1 & 2) ---------- */
+  .ob-box {
+    background: var(--mp-surface, #fff); color: var(--mp-text, #1e293b);
+    border: 1px solid var(--mp-line, #e2e8f0); border-radius: 1rem;
+    box-shadow: var(--mp-shadow-sm, 0 1px 3px rgba(0, 0, 0, .1)); padding: 1.5rem;
+  }
+  .ob-eyebrow { margin: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mp-primary-700, #047857); }
+  .ob-title { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: var(--mp-ink, #0f172a); letter-spacing: -.02em; }
+  .ob-sub { margin: 0 0 20px; font-size: 14px; line-height: 1.55; color: var(--mp-muted, #64748b); }
+  .ob-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--mp-ink, #0f172a); }
+
+  .ob-input {
+    width: 100%; padding: 12px 14px; font: inherit; font-size: 15px;
+    border: 1px solid #cbd5e1; border-radius: 12px;
+    background: var(--mp-surface, #fff); color: var(--mp-ink, #0f172a);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  :root[data-theme="dark"] .ob-input { border-color: #334155; background: #0b1220; }
+  .ob-input:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .25); }
+
+  /* ---------- Suggestions (inline, so the swipe viewport never clips them) ---------- */
+  .ob-suggest { list-style: none; margin: 8px 0 0; padding: 4px; border: 1px solid var(--mp-line, #e2e8f0); border-radius: 12px; background: var(--mp-surface, #fff); max-height: 240px; overflow-y: auto; }
+  .ob-suggest__item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 12px; border-radius: 9px; cursor: pointer; font-size: 14px; color: var(--mp-ink, #0f172a);
+  }
+  .ob-suggest__item:hover, .ob-suggest__item.is-active { background: var(--mp-primary-50, #ecfdf5); }
+  .ob-suggest__meta { font-size: 11px; font-weight: 700; color: var(--mp-primary-700, #047857); white-space: nowrap; }
+  .ob-suggest__item--new { border: 1.5px dashed #10b981; margin-top: 4px; color: var(--mp-primary-700, #047857); font-weight: 700; }
+
+  .ob-dym { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 13px; line-height: 1.5; }
+  :root[data-theme="dark"] .ob-dym { background: #3f2a0a; border-color: #78350f; color: #fcd34d; }
+  .ob-dym p { margin: 0 0 10px; }
+  .ob-dym__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ob-dym button { font: inherit; font-size: 12.5px; font-weight: 700; padding: 8px 12px; border-radius: 10px; cursor: pointer; border: 1px solid #f59e0b; background: transparent; color: inherit; }
+  .ob-dym button.is-primary { background: #059669; border-color: #059669; color: #fff; }
+
+  .ob-error { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: #dc2626; }
+  :root[data-theme="dark"] .ob-error { color: #f87171; }
+
+  /* ---------- Buttons ---------- */
+  .ob-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .ob-btn {
+    flex: 1; padding: 12px 16px; border: 0; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 700;
+    background: #059669; color: #fff; cursor: pointer; transition: background .2s, transform .15s, opacity .2s;
+  }
+  .ob-btn:hover:not(:disabled) { background: #047857; transform: translateY(-1px); }
+  .ob-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .ob-btn--ghost { flex: 0 0 auto; background: transparent; color: var(--mp-text, #1e293b); border: 1px solid var(--mp-line, #cbd5e1); }
+  .ob-btn--ghost:hover:not(:disabled) { background: var(--mp-primary-50, #ecfdf5); }
+  .ob-foot { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--mp-text, #1e293b); }
+  .ob-foot a { color: var(--mp-primary-700, #047857); font-weight: 600; text-decoration: underline; }
+
+  /* ---------- Purpose cards ---------- */
+  .ob-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .ob-cards .ob-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ob-card {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    padding: 14px; text-align: left; font: inherit; cursor: pointer;
+    border: 1.5px solid var(--mp-line, #e2e8f0); border-radius: 14px;
+    background: var(--mp-surface, #fff); color: var(--mp-text, #1e293b);
+    transition: transform .15s, border-color .15s, box-shadow .15s, background .15s;
+  }
+  .ob-card:hover { transform: translateY(-2px); border-color: #6ee7b7; box-shadow: var(--mp-shadow-sm, 0 2px 6px rgba(0, 0, 0, .08)); }
+  .ob-card.is-selected { border-color: #10b981; background: var(--mp-primary-50, #ecfdf5); box-shadow: 0 0 0 3px rgba(16, 185, 129, .25); }
+  .ob-card.is-selected::after {
+    content: '✓'; position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 50%;
+    background: #10b981; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  }
+  .ob-card__icon {
+    width: 42px; height: 42px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--mp-primary-50, #ecfdf5), var(--mp-primary-100, #d1fae5)); color: var(--mp-primary-700, #047857);
+  }
+  .ob-card__icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ob-card__title { font-size: 14px; font-weight: 800; color: var(--mp-ink, #0f172a); line-height: 1.25; }
+  .ob-card__sub { font-size: 12px; line-height: 1.4; color: var(--mp-muted, #64748b); }
+
+  /* ---------- Step 3 summary ---------- */
+  .ob-summary {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 auto 12px; max-width: 28rem;
+    padding: 10px 14px; border-radius: 12px; font-size: 13px;
+    background: var(--mp-primary-50, #ecfdf5); border: 1px solid var(--mp-primary-100, #d1fae5); color: var(--mp-primary-800, #065f46);
+  }
+  .ob-summary button { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 700; color: var(--mp-primary-700, #047857); text-decoration: underline; cursor: pointer; }
+  .ob-summary__item { display: inline-flex; align-items: center; gap: 6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ob-ready .ob-track, .ob-ready .ob-viewport { transition: none; }
+  }
+</style>
+
+<div class="ob" id="ob"
+     data-step="{{ step }}"
+     data-url-school="{% url 'onboarding_school' %}"
+     data-url-purpose="{% url 'onboarding_purpose' %}"
+     data-url-register="{% url 'onboarding_register' %}"
+     data-suggest="{% url 'school_suggest' %}"
+     data-school-name="{{ school.name|default:'' }}"
+     data-purpose="{{ purpose }}"
+     data-purpose-label="{{ purpose_obj.label|default:'' }}">
+
+  <ol class="ob-steps" aria-label="Sign-up progress">
+    <li data-dot="1"><span class="dot">1</span><span class="label">School</span></li>
+    <li class="bar" aria-hidden="true"></li>
+    <li data-dot="2"><span class="dot">2</span><span class="label">Purpose</span></li>
+    <li class="bar" aria-hidden="true"></li>
+    <li data-dot="3"><span class="dot">3</span><span class="label">Account</span></li>
+  </ol>
+
+  <div class="ob-viewport" id="ob-viewport">
+    <div class="ob-track" id="ob-track">
+
+      {# ================= STEP 1 — SCHOOL ================= #}
+      <section class="ob-panel" data-panel="1" aria-label="Step 1: your school">
+        <div class="ob-box">
+          <p class="ob-eyebrow">Step 1 of 3</p>
+          <h1 class="ob-title">Which school are you with?</h1>
+          <p class="ob-sub">Start typing your school's name. Pick it from the list, or add it if it isn't there yet.</p>
+
+          <label class="ob-label" for="ob-school">School name</label>
+          <input id="ob-school" class="ob-input" type="text" data-autofocus
+                 placeholder="e.g. Yamfo College of Health"
+                 value="{% if step == 1 %}{{ school.name|default:'' }}{% endif %}"
+                 autocomplete="off" autocapitalize="words" spellcheck="false"
+                 role="combobox" aria-expanded="false" aria-controls="ob-suggest" aria-autocomplete="list" maxlength="200">
+
+          <ul id="ob-suggest" class="ob-suggest" role="listbox" hidden></ul>
+
+          <div id="ob-dym" class="ob-dym" hidden>
+            <p id="ob-dym-text"></p>
+            <div class="ob-dym__actions" id="ob-dym-actions"></div>
+          </div>
+
+          <p id="ob-error-1" class="ob-error" role="alert" hidden></p>
+
+          <div class="ob-actions">
+            <button type="button" id="ob-continue-1" class="ob-btn">Continue →</button>
+          </div>
+          <p class="ob-foot">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+        </div>
+      </section>
+
+      {# ================= STEP 2 — PURPOSE ================= #}
+      <section class="ob-panel" data-panel="2" aria-label="Step 2: what brings you here">
+        <div class="ob-box">
+          <p class="ob-eyebrow">Step 2 of 3</p>
+          <h1 class="ob-title">What brings you here?</h1>
+          <p class="ob-sub">Pick the one that fits best. This just helps us set things up for you.</p>
+
+          <div class="ob-cards" id="ob-cards" role="group" aria-label="Purpose">
+            {% for p in purposes %}
+            <button type="button" class="ob-card{% if p.slug == purpose %} is-selected{% endif %}"
+                    data-slug="{{ p.slug }}" data-label="{{ p.label }}"
+                    aria-pressed="{% if p.slug == purpose %}true{% else %}false{% endif %}">
+              <span class="ob-card__icon"><svg viewBox="0 0 24 24" aria-hidden="true">{{ p.icon|safe }}</svg></span>
+              <span class="ob-card__title">{{ p.label }}</span>
+              <span class="ob-card__sub">{{ p.desc }}</span>
+            </button>
+            {% endfor %}
+          </div>
+
+          <p id="ob-error-2" class="ob-error" role="alert" hidden></p>
+
+          <div class="ob-actions">
+            <button type="button" class="ob-btn ob-btn--ghost" data-goto="1">← Back</button>
+            <button type="button" id="ob-continue-2" class="ob-btn" {% if not purpose %}disabled{% endif %}>Continue →</button>
+          </div>
+        </div>
+      </section>
+
+      {# ================= STEP 3 — REGISTER (form comes from register.html) ================= #}
+      <section class="ob-panel" data-panel="3" aria-label="Step 3: create your account">
+        <div class="ob-summary">
+          <span class="ob-summary__item">🏫 <strong id="ob-sum-school">{{ school.name }}</strong>
+            <button type="button" data-goto="1">Change</button></span>
+          <span class="ob-summary__item">🎯 <strong id="ob-sum-purpose">{{ purpose_obj.label }}</strong>
+            <button type="button" data-goto="2">Change</button></span>
+        </div>
+        {{ block.super }}
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('ob');
+  if (!root) return;
+
+  var URLS = { 1: root.dataset.urlSchool, 2: root.dataset.urlPurpose, 3: root.dataset.urlRegister };
+  var SUGGEST_URL = root.dataset.suggest;
+  var viewport = document.getElementById('ob-viewport');
+  var track = document.getElementById('ob-track');
+  var panels = Array.prototype.slice.call(track.querySelectorAll('.ob-panel'));
+  var dots = Array.prototype.slice.call(root.querySelectorAll('.ob-steps li[data-dot]'));
+  var step = parseInt(root.dataset.step, 10) || 1;
+  var state = { school: root.dataset.schoolName || '', purposeLabel: root.dataset.purposeLabel || '', purpose: root.dataset.purpose || '' };
+
+  function $(id) { return document.getElementById(id); }
+  function cookie(name) {
+    var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function post(url, fd) {
+    return fetch(url, {
+      method: 'POST', body: fd, credentials: 'same-origin',
+      headers: { 'X-CSRFToken': cookie('csrftoken'), 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'Unexpected response. Please try again.' }; });
+    }).catch(function () {
+      return { ok: false, error: 'Network problem. Check your connection and try again.' };
+    });
+  }
+  function show(el, text) { el.textContent = text; el.hidden = false; }
+  function hide(el) { el.hidden = true; }
+
+  /* ---------- Swipe between steps ---------- */
+  function fit() {
+    var p = panels[step - 1];
+    if (p) viewport.style.height = (p.offsetHeight + 18) + 'px';
+  }
+
+  function updateSummary() {
+    $('ob-sum-school').textContent = state.school;
+    $('ob-sum-purpose').textContent = state.purposeLabel;
+  }
+
+  function goStep(n, push) {
+    step = n;
+    track.style.transform = 'translateX(' + (-(n - 1) * 100 / 3) + '%)';
+    panels.forEach(function (p, i) {
+      var active = (i + 1) === n;
+      p.setAttribute('aria-hidden', active ? 'false' : 'true');
+      try { p.inert = !active; } catch (e) {}
+    });
+    dots.forEach(function (d, i) {
+      d.classList.toggle('is-active', (i + 1) === n);
+      d.classList.toggle('is-done', (i + 1) < n);
+    });
+    updateSummary();
+    fit();
+    if (push) {
+      try { history.pushState({ ob: n }, '', URLS[n]); } catch (e) {}
+    }
+    var scroller = document.querySelector('.mp-main');
+    if (scroller && scroller.scrollTo) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(function () {
+      var f = panels[n - 1].querySelector('[data-autofocus], input:not([type=hidden])');
+      if (f && n !== 2) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+    }, 380);
+  }
+
+  function stepFromPath() {
+    var p = window.location.pathname;
+    for (var k = 3; k >= 1; k--) { if (URLS[k] === p) return k; }
+    return step;
+  }
+
+  window.addEventListener('popstate', function (e) {
+    goStep((e.state && e.state.ob) || stepFromPath(), false);
+  });
+
+  Array.prototype.forEach.call(root.querySelectorAll('[data-goto]'), function (b) {
+    b.addEventListener('click', function () { goStep(parseInt(b.getAttribute('data-goto'), 10), true); });
+  });
+
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { fit(); });
+    panels.forEach(function (p) { ro.observe(p); });
+  }
+  window.addEventListener('resize', fit);
+
+  /* ---------- STEP 1: school entry with live suggestions ---------- */
+  var input = $('ob-school');
+  var list = $('ob-suggest');
+  var err1 = $('ob-error-1');
+  var dym = $('ob-dym');
+  var btn1 = $('ob-continue-1');
+  var chosenId = null, timer = null, lastQ = '', activeIdx = -1;
+
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+  function closeList() {
+    list.hidden = true; list.innerHTML = ''; activeIdx = -1;
+    input.setAttribute('aria-expanded', 'false');
+  }
+
+  function items() { return Array.prototype.slice.call(list.querySelectorAll('.ob-suggest__item')); }
+
+  function setActive(i) {
+    var els = items();
+    els.forEach(function (el, k) { el.classList.toggle('is-active', k === i); });
+    activeIdx = i;
+  }
+
+  function chooseSchool(s) {
+    chosenId = s.id;
+    input.value = s.name;
+    closeList(); hide(err1); hide(dym);
+  }
+
+  function renderSuggestions(results, q) {
+    list.innerHTML = '';
+    results.forEach(function (s) {
+      var li = document.createElement('li');
+      li.className = 'ob-suggest__item';
+      li.setAttribute('role', 'option');
+      var name = document.createElement('span');
+      name.textContent = s.name;
+      li.appendChild(name);
+      if (s.short_code) {
+        var meta = document.createElement('span');
+        meta.className = 'ob-suggest__meta';
+        meta.textContent = s.short_code;
+        li.appendChild(meta);
+      }
+      li.addEventListener('mousedown', function (e) { e.preventDefault(); chooseSchool(s); });
+      list.appendChild(li);
+    });
+
+    var exact = results.some(function (s) { return norm(s.name) === norm(q); });
+    if (q.length >= 3 && !exact) {
+      var add = document.createElement('li');
+      add.className = 'ob-suggest__item ob-suggest__item--new';
+      add.setAttribute('role', 'option');
+      add.textContent = '+ Add “' + q + '” as a new school';
+      add.addEventListener('mousedown', function (e) {
+        e.preventDefault(); chosenId = null; closeList(); submitSchool(true);
+      });
+      list.appendChild(add);
+    }
+
+    if (list.children.length) {
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    } else {
+      closeList();
+    }
+    activeIdx = -1;
+  }
+
+  input.addEventListener('input', function () {
+    chosenId = null; hide(err1); hide(dym);
+    var q = input.value.replace(/\s+/g, ' ').trim();
+    clearTimeout(timer);
+    if (!q) { closeList(); return; }
+    timer = setTimeout(function () {
+      lastQ = q;
+      fetch(SUGGEST_URL + '?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (q === lastQ) renderSuggestions(d.results || [], q); })
+        .catch(function () { /* silent: typing still works */ });
+    }, 180);
+  });
+
+  input.addEventListener('keydown', function (e) {
+    var els = items();
+    if (e.key === 'ArrowDown' && els.length) { e.preventDefault(); setActive((activeIdx + 1) % els.length); }
+    else if (e.key === 'ArrowUp' && els.length) { e.preventDefault(); setActive((activeIdx - 1 + els.length) % els.length); }
+    else if (e.key === 'Escape') { closeList(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeIdx >= 0 && els[activeIdx]) {
+        var ev = document.createEvent('MouseEvents');
+        ev.initEvent('mousedown', true, true);
+        els[activeIdx].dispatchEvent(ev);
+      } else {
+        closeList(); submitSchool(false);
+      }
+    }
+  });
+  input.addEventListener('blur', function () { setTimeout(closeList, 120); });
+
+  function showDidYouMean(match, typed) {
+    var text = $('ob-dym-text');
+    var actions = $('ob-dym-actions');
+    text.textContent = 'Did you mean “' + match.name + '”?';
+    actions.innerHTML = '';
+
+    var yes = document.createElement('button');
+    yes.type = 'button'; yes.className = 'is-primary';
+    yes.textContent = 'Yes, use that';
+    yes.addEventListener('click', function () { chosenId = match.id; input.value = match.name; hide(dym); submitSchool(false); });
+
+    var no = document.createElement('button');
+    no.type = 'button';
+    no.textContent = 'No, add “' + typed + '”';
+    no.addEventListener('click', function () { chosenId = null; hide(dym); submitSchool(true); });
+
+    actions.appendChild(yes); actions.appendChild(no);
+    dym.hidden = false;
+  }
+
+  function submitSchool(confirmNew) {
+    hide(err1); hide(dym);
+    var name = input.value.replace(/\s+/g, ' ').trim();
+    if (!chosenId && name.length < 3) { show(err1, 'Please type your school name (at least 3 letters).'); return; }
+
+    var fd = new FormData();
+    fd.append('name', name);
+    if (chosenId) fd.append('school_id', chosenId);
+    if (confirmNew) fd.append('confirm_new', '1');
+
+    btn1.disabled = true;
+    post(URLS[1], fd).then(function (d) {
+      btn1.disabled = false;
+      if (d && d.ok) {
+        state.school = d.school.name;
+        input.value = d.school.name;
+        goStep(2, true);
+      } else if (d && d.did_you_mean) {
+        showDidYouMean(d.did_you_mean, d.typed || name);
+      } else {
+        show(err1, (d && d.error) || 'Something went wrong. Please try again.');
+      }
+    });
+  }
+  btn1.addEventListener('click', function () { closeList(); submitSchool(false); });
+
+  /* ---------- STEP 2: purpose cards ---------- */
+  var cards = Array.prototype.slice.call(root.querySelectorAll('.ob-card'));
+  var btn2 = $('ob-continue-2');
+  var err2 = $('ob-error-2');
+
+  cards.forEach(function (c) {
+    c.addEventListener('click', function () {
+      cards.forEach(function (x) { x.classList.remove('is-selected'); x.setAttribute('aria-pressed', 'false'); });
+      c.classList.add('is-selected'); c.setAttribute('aria-pressed', 'true');
+      state.purpose = c.getAttribute('data-slug');
+      state.purposeLabel = c.getAttribute('data-label');
+      btn2.disabled = false; hide(err2);
+    });
+  });
+
+  btn2.addEventListener('click', function () {
+    if (!state.purpose) return;
+    var fd = new FormData();
+    fd.append('purpose', state.purpose);
+    btn2.disabled = true;
+    post(URLS[2], fd).then(function (d) {
+      btn2.disabled = false;
+      if (d && d.ok) {
+        goStep(3, true);
+      } else if (d && d.next) {
+        goStep(1, true);
+        show(err1, d.error || 'Please choose your school first.');
+      } else {
+        show(err2, (d && d.error) || 'Something went wrong. Please try again.');
+      }
+    });
+  });
+
+  /* ---------- First paint: no animation, then enable it ---------- */
+  history.replaceState({ ob: step }, '', window.location.href);
+  goStep(step, false);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add('ob-ready'); }); });
+})();
+</script>
+{% endblock %}

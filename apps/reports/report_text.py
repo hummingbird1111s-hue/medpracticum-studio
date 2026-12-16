@@ -1,8 +1,13 @@
-"""Standard wording used by the report. Edit freely."""
+"""Standard wording used by the report. Edit freely.
+
+{school} in the declaration and acknowledgments is filled in by
+PracticumReportBuilder with the student's own school (Yamfo keeps
+"Yamfo College of Health").
+"""
 
 DECLARATION = (
     "I, {name} (Index Number: {index}), a Level {level} student of the Department of {dept} at "
-    "Yamfo College of Health, declare that this report is the product of my own work, based on my "
+    "{school}, declare that this report is the product of my own work, based on my "
     "practicum attachment at {facility} from {start} to {end}. Sources of information have been "
     "acknowledged, and no patient-identifiable information has been included. This report has not "
     "been submitted, in whole or in part, for any other award."
@@ -13,7 +18,7 @@ ACKNOWLEDGMENTS = [
     "I am grateful to the management and staff of {facility} for welcoming me and allowing me to "
     "learn within the facility.{supervisor}",
     "My sincere appreciation goes to the lecturers and practicum coordinators of the Department of "
-    "{dept}, Yamfo College of Health, for their guidance and preparation. I also thank my family and "
+    "{dept}, {school}, for their guidance and preparation. I also thank my family and "
     "colleagues for their support.",
 ]
 

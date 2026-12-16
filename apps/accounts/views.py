@@ -1,9 +1,7 @@
-
 import logging
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMultiAlternatives
@@ -31,63 +29,50 @@ logger = logging.getLogger(__name__)
 # Registration
 # ============================================================
 
+def link_ambassador_referral(user, referral_code):
+    """Link a newly registered user to the ambassador who referred them, if any."""
+    referral_code = (referral_code or '').strip().upper()
+    if not referral_code:
+        return
+
+    from apps.ambassadors.models import Ambassador, Referral
+
+    try:
+        amb = Ambassador.objects.get(
+            referral_code=referral_code,
+            is_active=True,
+        )
+
+        Referral.objects.create(
+            ambassador=amb,
+            referred_user=user,
+            referral_code_used=referral_code,
+        )
+
+        logger.info(
+            'User %s registered with ambassador code %s',
+            user.username,
+            referral_code,
+        )
+
+    except Ambassador.DoesNotExist:
+        logger.warning(
+            'Referral code %s passed form validation but no '
+            'Ambassador matched at signup time.',
+            referral_code,
+        )
+
+
 @never_cache
-@ensure_csrf_cookie
 def register(request):
-    """Register a new student and sign them in."""
+    """
+    Old registration URL. Registration now starts with the school-first
+    onboarding flow (school → purpose → register), so every "Register"
+    link in the app lands on step 1.
+    """
     if request.user.is_authenticated:
         return redirect('dashboard')
-
-    if request.method == 'POST':
-        form = RegistrationForm(request.POST)
-
-        if form.is_valid():
-            user = form.save()
-
-            # Link the user to their referring ambassador, if any.
-            referral_code = (
-                form.cleaned_data.get('referral_code', '').strip().upper()
-            )
-
-            if referral_code:
-                from apps.ambassadors.models import Ambassador, Referral
-
-                try:
-                    amb = Ambassador.objects.get(
-                        referral_code=referral_code,
-                        is_active=True,
-                    )
-
-                    Referral.objects.create(
-                        ambassador=amb,
-                        referred_user=user,
-                        referral_code_used=referral_code,
-                    )
-
-                    logger.info(
-                        'User %s registered with ambassador code %s',
-                        user.username,
-                        referral_code,
-                    )
-
-                except Ambassador.DoesNotExist:
-                    logger.warning(
-                        'Referral code %s passed form validation but no '
-                        'Ambassador matched at signup time.',
-                        referral_code,
-                    )
-
-            login(request, user)
-            return redirect('dashboard')
-
-    else:
-        form = RegistrationForm()
-
-    return render(
-        request,
-        'accounts/register.html',
-        {'form': form},
-    )
+    return redirect('onboarding_school')
 
 
 # ============================================================
@@ -105,10 +90,12 @@ def profile(request):
         username, name, email, phone, level, index_number.
 
     Department remains admin-only for non-staff users.
+    The school is shown read-only (it is chosen during sign-up).
 
     Also displays the user's subscription information.
     """
     from apps.payments.models import get_subscription
+    from apps.core.school import school_names
 
     if request.method == 'POST':
         form = ProfileForm(
@@ -143,10 +130,16 @@ def profile(request):
     else:
         subscription_status = subscription.status
 
+    # Phase 2: the user's school, shown read-only on the profile page.
+    profile_school = getattr(request.user, 'school', None)
+
     context = {
         'form': form,
         'subscription': subscription,
         'subscription_status': subscription_status,
+        'profile_school': profile_school,
+        'profile_school_names': school_names(profile_school),
+        'onboarding_purpose': getattr(request.user, 'onboarding_purpose', ''),
     }
 
     return render(
@@ -170,11 +163,16 @@ def contact(request):
 # Password reset — email link only
 # ============================================================
 
-def _school_context(request):
-    """Fetch school branding for the reset email (logo, name, motto)."""
+def _school_context(request, user=None):
+    """
+    School branding for the reset email (logo, name, motto).
+
+    Uses the USER'S OWN school. Falls back to the default school, then to
+    any school, then to a neutral name — never to a hardcoded college.
+    """
 
     ctx = {
-        'school_name': 'Yamfo College of Health (COHY)',
+        'school_name': 'MedPracticum Studio',
         'school_motto': '',
         'school_logo_url': None,
     }
@@ -182,7 +180,12 @@ def _school_context(request):
     try:
         from apps.reports.models import SchoolProfile
 
-        school = SchoolProfile.objects.first()
+        school = getattr(user, 'school', None) if user is not None else None
+        if school is None:
+            school = (
+                SchoolProfile.objects.filter(is_default=True).first()
+                or SchoolProfile.objects.first()
+            )
 
         if school:
             ctx['school_name'] = school.name or ctx['school_name']
@@ -226,7 +229,7 @@ def _send_email_reset(request, user):
     ctx = {
         'user': user,
         'reset_url': reset_url,
-        **_school_context(request),
+        **_school_context(request, user),
     }
 
     try:

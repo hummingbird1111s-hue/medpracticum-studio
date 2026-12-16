@@ -547,7 +547,7 @@
 <div class="rg">
 <div class="rg-card">
   <h1 class="rg-title">Create your account</h1>
-  <p class="rg-sub">Yamfo College of Health students only.</p>
+  <p class="rg-sub">{% if current_school %}{{ current_school.name }} students.{% else %}Students only.{% endif %}</p>
 
   {% if form.non_field_errors %}
     <div class="rg-alert">

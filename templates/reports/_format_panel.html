@@ -1,0 +1,51 @@
+<style>
+  .fmt { background: var(--mp-surface, #fff); color: var(--mp-text, #1e293b); border: 1px solid var(--mp-line, #e2e8f0); border-radius: 20px; padding: 0 20px; }
+  .fmt > summary { cursor: pointer; padding: 18px 0; font-weight: 800; }
+  .fmt form { margin: 0 0 18px; }
+  .fmt p { font-size: 12.5px; color: var(--mp-muted, #64748b); margin: 0 0 10px; }
+  .fmt-row { border: 1px solid var(--mp-line, #e2e8f0); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .fmt-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .fmt input[type="text"], .fmt input[type="number"], .fmt textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--mp-line, #e2e8f0); border-radius: 9px; background: var(--mp-surface, #fff); color: inherit; }
+  .fmt input[type="number"] { width: 64px; flex-shrink: 0; }
+  .fmt input[type="checkbox"] { width: 17px; height: 17px; flex-shrink: 0; accent-color: #059669; }
+  .fmt-btn { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 800; font-family: inherit; cursor: pointer; background: #059669; color: #fff; margin: 6px 6px 0 0; }
+  .fmt-btn--plain { background: transparent; color: inherit; border: 1px solid var(--mp-line, #e2e8f0); }
+</style>
+<details class="fmt"{% if saved %} open{% endif %}>
+  <summary>School format and sections (optional)</summary>
+  <p>Only you see these settings. Leave them alone to use the default format.</p>
+
+  <form method="post" enctype="multipart/form-data" action="{% url 'format_settings' kind %}">
+    {% csrf_token %}
+    <input type="hidden" name="attachment_id" value="{{ session.id }}">
+    <p>Is your school's format different? Upload a sample (PDF or Word, up to 5 MB). It replaces the list below.</p>
+    <input type="file" name="sample" accept=".pdf,.docx" aria-label="Format sample">
+    <button type="submit" name="action" value="upload" class="fmt-btn">Analyse sample</button>
+    {% if saved.sample_name %}<p>Last sample: {{ saved.sample_name }}</p>{% endif %}
+  </form>
+
+  <form method="post" action="{% url 'format_settings' kind %}">
+    {% csrf_token %}
+    <input type="hidden" name="attachment_id" value="{{ session.id }}">
+    <input type="hidden" name="count" value="{{ sections|length }}">
+    <p>Tick to include, change the number to reorder, and edit any heading or note.</p>
+    {% for s in sections %}
+      <div class="fmt-row">
+        <input type="hidden" name="key_{{ forloop.counter0 }}" value="{{ s.key }}">
+        <div class="fmt-head">
+          <input type="checkbox" name="on_{{ forloop.counter0 }}" {% if s.on %}checked{% endif %} aria-label="Include">
+          <input type="number" name="order_{{ forloop.counter0 }}" value="{{ forloop.counter }}" min="1" aria-label="Position">
+          <input type="text" name="title_{{ forloop.counter0 }}" value="{{ s.title }}" maxlength="120" aria-label="Heading">
+        </div>
+        <textarea name="guidance_{{ forloop.counter0 }}" rows="2" placeholder="What should this section contain? (optional)">{{ s.guidance }}</textarea>
+        {% if s.custom %}<label><input type="checkbox" name="delete_{{ forloop.counter0 }}"> Delete this section</label>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="fmt-row">
+      <input type="text" name="new_title" maxlength="120" placeholder="Add a new section heading">
+      <textarea name="new_guidance" rows="2" placeholder="What should it contain?"></textarea>
+    </div>
+    <button type="submit" name="action" value="save" class="fmt-btn">Save sections</button>
+    <button type="submit" name="action" value="reset" class="fmt-btn fmt-btn--plain">Use default format</button>
+  </form>
+</details>

@@ -2,6 +2,8 @@
 
 import json
 import base64
+import logging
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -13,6 +15,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
+from apps.core.school import school_for_attachment, school_names
 from apps.notifications.models import notify
 from apps.facilities.models import Facility     # NEW — for datalist suggestions
 
@@ -22,6 +25,8 @@ from .models import (
     AttachmentSession, DailyLog, Workshop,
     AIChatSession, AIChatMessage, AttachmentCompetency,
 )
+
+logger = logging.getLogger(__name__)
 
 MAX_LOGS_PER_SYNC = 100
 MAX_TAGS = 20
@@ -47,6 +52,31 @@ def _get_active_session(request):
     if att:
         request.session['active_attachment_id'] = att.id
     return att
+
+
+# ---------- School helpers (Phase 2) ----------
+
+def _school_for(session, user):
+    """
+    The school to show: the attachment's school when there is one, otherwise
+    the student's own school. Returns None if it cannot be resolved.
+    """
+    try:
+        if session is not None:
+            return school_for_attachment(session)
+        return getattr(user, 'school', None)
+    except Exception:
+        logger.exception('Could not resolve school for dashboard / AI context')
+        return None
+
+
+def _school_label(session, user):
+    """School name as used in AI prompts ('' if unknown). Yamfo → 'Yamfo College of Health'."""
+    try:
+        names = school_names(_school_for(session, user))
+        return (names.get('formal') or names.get('name') or '').strip()
+    except Exception:
+        return ''
 
 
 # ---------- Pages ----------
@@ -75,6 +105,8 @@ def dashboard(request):
         is_deleted=False
     ).count()
 
+    dashboard_school = _school_for(session, request.user)
+
     return render(request, 'logs/dashboard.html', {
         'session': session,
         'all_attachments': all_attachments,
@@ -84,6 +116,9 @@ def dashboard(request):
         'active_logs_count': active_logs_count,
         'session_competencies': session_competencies,
         'workshops': workshops,
+        # Phase 2: school shown on the dashboard
+        'dashboard_school': dashboard_school,
+        'dashboard_school_names': school_names(dashboard_school),
     })
 
 def how_to_use(request):
@@ -145,7 +180,7 @@ def start_attachment(request):
 
             session = form.save(commit=False)
             session.user = request.user
-            session.save()
+            session.save()      # AttachmentSession.save() picks up the student's school
 
             # NEW: kick off AI profiling for newly created facilities
             if session.facility and session.facility.needs_profiling:
@@ -185,6 +220,7 @@ def start_attachment(request):
 
 # ─────────────────────────────────────────────────────────────────
 # Everything below is byte-for-byte identical to your original file
+# (except the AI chat prompt / context, which now name the student's school)
 # ─────────────────────────────────────────────────────────────────
 
 def _safe_parse_date(value):
@@ -628,6 +664,9 @@ def _build_context(tier, user, active_session, chat_session):
     context += f"Index Number: {user.index_number}\n"
     context += f"Department: {user.get_department_display()}\n"
     context += f"Level: {user.level}\n"
+    school_text = _school_label(active_session, user)
+    if school_text:
+        context += f"School: {school_text}\n"
 
     if not active_session:
         context += "\n(No active attachment found.)\n"
@@ -758,6 +797,9 @@ def ai_chat(request):
         active_session = _get_active_session(request)
         context = _build_context(tier, user, active_session, chat_session)
 
+        # Phase 2: the student's own school (Yamfo students keep "Yamfo College of Health")
+        school_text = _school_label(active_session, user) or 'their college'
+
         if tier == 'trivial':
             format_rules = ""
         else:
@@ -794,7 +836,7 @@ def ai_chat(request):
         else:
             system_prompt = (
                 "You are the MedPracticum Studio AI Assistant, an expert academic advisor for "
-                "health students at Yamfo College of Health.\n\n"
+                f"health students at {school_text}.\n\n"
                 "GOAL: Help the user understand their data and write their practicum reports.\n\n"
                 + format_rules +
                 "CONTENT RULES:\n"

@@ -2,6 +2,15 @@
 {% block title %}Presentation builder · MedPracticum Studio{% endblock %}
 
 {% block content %}
+{% comment %}
+  PHASE 2 CHANGE — SCHOOL EVERYWHERE
+  The live cover preview, the sample slides and the "official format" wording
+  now come from the attachment's own school:
+      report_school          the SchoolProfile
+      report_school_names    .printout / .formal / .short / .name
+      report_is_yamfo        True for Yamfo (keeps its "COHY" wording)
+  The department shown is the student's own department.
+{% endcomment %}
 <style>
   /* ============================================================
      PRESENTATION BUILDER — scoped to .pb (plus the overlays).
@@ -1180,6 +1189,9 @@
     line-height: 1.1;
     white-space: nowrap;
   }
+  /* Long school names scale down so they stay on the slide */
+  #pptx-preview-overlay .slide-cover-school.is-long   { font-size: 1.6em; }
+  #pptx-preview-overlay .slide-cover-school.is-longer { font-size: 1.2em; }
   #pptx-preview-overlay .slide-cover-dept {
     position: absolute;
     top: 39%;
@@ -1597,9 +1609,9 @@
   <!-- ===== Official format box ===== -->
   <div id="official-box" class="pb-official" onclick="pickOfficialTemplate()">
     <div>
-      <span class="pb-eyebrow">Official HIM format (recommended)</span>
+      <span class="pb-eyebrow">{% if report_is_yamfo %}Official HIM format (recommended){% else %}Classic format (recommended){% endif %}</span>
       <p>
-        <strong>COHY Classic</strong> — maroon &amp; gold academic bars, Times New Roman — the department standard.
+        <strong>COHY Classic</strong> — maroon &amp; gold academic bars, Times New Roman — {% if report_is_yamfo %}the department standard{% else %}the default academic format{% endif %}.
       </p>
     </div>
     <button type="button" class="pb-btn pb-btn--green">Auto-fill Settings ↓</button>
@@ -1767,6 +1779,8 @@
   </section>
   {% endif %}
 
+  {% load format_tags %}{% format_panel 'pptx' %}
+
   <p class="pb-foot">
     Building the deck also produces a matching PDF version you can print or share.
     The AI drafts on first use only — subsequent builds reuse the saved content.
@@ -1811,7 +1825,7 @@
     </div>
 
     <div class="preview-info-banner">
-      📊 <strong>Your deck is 100% original.</strong> AI-drafted from your own logs, formatted to COHY standards. This is a sample layout, not your data.
+      📊 <strong>Your deck is 100% original.</strong> AI-drafted from your own logs, formatted to {% if report_is_yamfo %}{{ report_school_names.short }} standards{% else %}the classic academic format{% endif %}. This is a sample layout, not your data.
     </div>
 
     <div class="preview-body" id="pptx-preview-scroller">
@@ -1825,11 +1839,12 @@
             <div class="slide-deco slide-cover-line1"></div>
             <div class="slide-deco slide-cover-line2"></div>
             <div class="slide-logo">LOGO</div>
-            <div class="slide-cover-school">COLLEGE OF HEALTH, YAMFO</div>
-            <div class="slide-cover-dept">Department of Health Information Management</div>
+            {# Phase 2: the attachment's own school, written as the real cover slide prints it #}
+            <div class="slide-cover-school{% if report_school_names.printout|length > 44 %} is-longer{% elif report_school_names.printout|length > 28 %} is-long{% endif %}">{{ report_school_names.printout|upper }}</div>
+            <div class="slide-cover-dept">Department of {{ user.get_department_display }}</div>
             <div class="slide-cover-meta">
               <div class="slide-cover-name">JOHN DOE</div>
-              <div class="slide-cover-index">COHY/HIM/24/001</div>
+              <div class="slide-cover-index">{% if report_is_yamfo %}COHY/HIM/24/001{% else %}INDEX/24/001{% endif %}</div>
               <div class="slide-cover-level">LEVEL 300</div>
             </div>
           </div>
@@ -2017,6 +2032,19 @@
     officialForm.style.display = (templateKey === 'cohy_classic') ? '' : 'none';
   }
 
+  // Phase 2: the live cover preview uses the attachment's own school and the
+  // student's own department (values are escaped for JavaScript).
+  var PREVIEW_SCHOOL = "{{ report_school_names.printout|upper|escapejs }}";
+  var PREVIEW_DEPT   = "DEPARTMENT OF {{ user.get_department_display|upper|escapejs }}";
+  var PREVIEW_INDEX  = "{% if report_is_yamfo %}COHY/HIM/25/001{% else %}INDEX/25/001{% endif %}";
+
+  // Escape text before it goes into innerHTML
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
   let currentKey = "{{ selected_pptx_template|escapejs }}";
   const cards = document.querySelectorAll('.pptx-card');
   const livePreview = document.getElementById('live-preview');
@@ -2076,12 +2104,15 @@
 
     const metaHtml = '<div class="lp-meta" style="color:' +
       (style === 'classic_bar' ? '#808080' : bodyColor) +
-      '; font-family:var(--lp-body);">Student Name<br>COHY/HIM/25/001<br>LEVEL 300</div>';
+      '; font-family:var(--lp-body);">Student Name<br>' + escHtml(PREVIEW_INDEX) + '<br>LEVEL 300</div>';
+
+    // A long school name gets a smaller size so it stays inside the slide
+    const schoolSize = PREVIEW_SCHOOL.length > 44 ? 'font-size:9px;' : (PREVIEW_SCHOOL.length > 28 ? 'font-size:11px;' : '');
 
     livePreview.innerHTML =
       decos + logoHtml +
-      '<div class="lp-school" style="color:' + titleTextColor + '; font-family:var(--lp-heading);">COLLEGE OF HEALTH, YAMFO</div>' +
-      '<div class="lp-dept" style="color:' + bodyColor + '; font-family:var(--lp-heading);">DEPARTMENT OF HEALTH INFORMATION MANAGEMENT</div>' +
+      '<div class="lp-school" style="' + schoolSize + 'color:' + titleTextColor + '; font-family:var(--lp-heading);">' + escHtml(PREVIEW_SCHOOL) + '</div>' +
+      '<div class="lp-dept" style="color:' + bodyColor + '; font-family:var(--lp-heading);">' + escHtml(PREVIEW_DEPT) + '</div>' +
       metaHtml;
   }
 

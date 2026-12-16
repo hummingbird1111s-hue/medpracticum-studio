@@ -259,8 +259,10 @@
 {% else %}
 
 <!-- ============ COVER PAGE ============ -->
+{# Phase 2: the school name comes from the attachment's school (school_name).
+   Yamfo keeps its established wording: "College of Health, Yamfo". #}
 <section class="cover-page">
-  <p class="cover-school">COLLEGE OF HEALTH, YAMFO</p>
+  <p class="cover-school">{{ school_name|upper }}</p>
   <p class="cover-dept">DEPARTMENT OF {{ dept_name|upper }}</p>
 
   {% if title_logo %}
@@ -284,6 +286,10 @@
 <section class="toc-page">
   <h1 class="toc-heading">TABLE OF CONTENTS</h1>
   <div class="toc">
+    {% if fmt_sections %}
+      {% for sec in fmt_sections %}<a href="#fmt{{ forloop.counter }}">{{ sec.title }}</a>
+      {% endfor %}<a href="#ch11">Signature and Date</a>
+    {% else %}
     <a href="#ch1">Introduction</a>
     <a href="#ch2">Facility Profile</a>
     <a href="#ch3">Activities Performed</a>
@@ -295,12 +301,28 @@
     <a href="#ch9">Recommendations</a>
     <a href="#ch10">Conclusion</a>
     <a href="#ch11">Signature and Date</a>
+    {% endif %}
   </div>
 </section>
 
 <!-- ============ BODY ============ -->
 <section class="body-section">
 
+  {% if fmt_sections %}
+    {% for sec in fmt_sections %}
+      <h1 id="fmt{{ forloop.counter }}" class="chapter-title">{{ sec.title }}</h1>
+      <div class="ai-content">
+        {% for block in sec.blocks %}
+          {% if block.type == 'unit' %}
+            <h2 class="sub-title">{{ block.heading }}</h2>
+            <ul class="unit-activities">{% for a in block.activities %}<li>{{ a }}</li>{% endfor %}</ul>
+          {% else %}<p>{{ block.text }}</p>{% endif %}
+        {% endfor %}
+        {% if sec.bullets %}<ul class="lesson-bullets">{% for line in sec.bullets %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
+        {% if sec.text %}{{ sec.text|linebreaks }}{% endif %}
+      </div>
+    {% endfor %}
+  {% else %}
   <!-- Introduction -->
   <h1 id="ch1" class="chapter-title">Introduction</h1>
   <div class="ai-content">
@@ -490,6 +512,8 @@
       {% endfor %}
     {% endif %}
   </div>
+
+  {% endif %}
 
   <!-- ============ ch11: Student signature + Supervisor QR sign-off ============ -->
   <h1 id="ch11" class="chapter-title">Signature and Date</h1>

@@ -12,6 +12,11 @@ class AttachmentSession(models.Model):
     ]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='attachments')
+    # [P0] the school this attachment belongs to (filled from the user's school)
+    school = models.ForeignKey(
+        'reports.SchoolProfile', null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='attachments',
+    )
     facility = models.ForeignKey('facilities.Facility', on_delete=models.SET_NULL, null=True)
     academic_year = models.CharField(max_length=20)
     start_date = models.DateField()
@@ -29,6 +34,12 @@ class AttachmentSession(models.Model):
     def clean(self):
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValidationError({'end_date': 'End date cannot be before the start date.'})
+
+    def save(self, *args, **kwargs):
+        # [P0] inherit the student's school when none was set explicitly
+        if self.school_id is None and self.user_id:
+            self.school_id = getattr(self.user, 'school_id', None)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.user} @ {self.facility} ({self.academic_year})"

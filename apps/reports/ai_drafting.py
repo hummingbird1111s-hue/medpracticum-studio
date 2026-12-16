@@ -19,6 +19,13 @@ v16 (robust uniqueness + web-profiled facilities)
 * _build_context runs profiler.ensure_profiled(), builds the location
   without empty parts, and computes ATTACHMENT DURATION in code.
 
+Phase 2 (multi-school)
+----------------------
+* _build_context adds a SCHOOL line (the student's own school).
+* Prompts no longer say "COHY"; they point at the SCHOOL line instead.
+* source_fingerprint includes the school for non-Yamfo schools only, so
+  Yamfo's existing hashes (and saved drafts) stay valid.
+
 Carried forward from v14:
 * AI calls SERIALISED with delay (rate-limit safe).
 * Per-section local fallback — no section is ever empty or raw log copy.
@@ -43,11 +50,23 @@ from . import local_pptx_drafter
 from . import ai_gateway
 from . import intro_variety
 
+from apps.core.school import is_yamfo, school_for_attachment, school_names
+
 logger = logging.getLogger(__name__)
 
 PROMPT_VERSION = 'v16'
 DEFAULT_MAX_SECONDS = 120
 DEFAULT_INTER_CALL_DELAY = 0.8
+
+
+def _school_line(session):
+    """The student's school name for the AI context ('' if it can't be found)."""
+    try:
+        names = school_names(school_for_attachment(session))
+        return (names.get('formal') or names.get('name') or '').strip()
+    except Exception:
+        logger.exception('Could not resolve school name for AI context')
+        return ''
 
 
 # ============================================================
@@ -334,7 +353,8 @@ DRAFT_SECTIONS = [
     ('acknowledgments', 'Acknowledgments',
      "Write 1 or 2 short formal paragraphs in the first person thanking the "
      "facility, the clinical supervisor (only if one is named in the data), the staff "
-     "of the units you worked in, and the College. Keep it sincere and brief."),
+     "of the units you worked in, and the school named on the SCHOOL line. "
+     "Keep it sincere and brief."),
 ]
 
 
@@ -1116,6 +1136,10 @@ def _build_context(session, include_report=False):
         lines.append(f"LEVEL: {getattr(user, 'level', '')}")
         lines.append(f"DEPARTMENT: {dept}")
 
+    school_text = _school_line(session)
+    if school_text:
+        lines.append(f"SCHOOL: {school_text}")
+
     if facility is not None:
         # Safety net: profile a new/thin facility from live web research now.
         try:
@@ -1256,6 +1280,11 @@ def source_fingerprint(session):
             'competencies': competencies,
             'workshops': workshops,
         }
+        # Yamfo's hash stays exactly as before; other schools add their id,
+        # so changing a student's school triggers a fresh draft.
+        _school = school_for_attachment(session)
+        if _school is not None and not is_yamfo(_school):
+            payload['school'] = getattr(_school, 'pk', None)
         return hashlib.sha256(
             json.dumps(payload, sort_keys=True, default=str).encode('utf-8')
         ).hexdigest()
@@ -1407,7 +1436,8 @@ def _run_parallel(tasks, max_seconds, workers):
 def _section_prompt(title, instruction, context, extras):
     return (
         f"You are an expert academic editor drafting the '{title}' section of a "
-        f"health-information practicum report for a Ghanaian college (COHY).\n\n"
+        f"health-information practicum report for the student's college (named "
+        f"on the SCHOOL line of the data).\n\n"
         f"{_COMMON_RULES}\n"
         f"{extras}"
         f"Section instructions (authoritative):\n{instruction}\n\n"
@@ -1493,7 +1523,7 @@ def _draft_one_section(
                                             seed=getattr(session, 'pk', 0) or 0)
             retry_prompt = _build_retry_prompt(
                 _section_prompt(title, plan2['instruction'], context,
-                                plan2['extras'] + '\\n' + extras + hint),
+                                plan2['extras'] + '\n' + extras + hint),
                 title, issues)
             retry_temp = min(1.0, plan2['temperature'] + 0.05)
         retry_reply = _call_ai(retry_prompt, max_tokens=max_tokens, temperature=retry_temp)
@@ -1743,7 +1773,7 @@ def draft_sections_with_ai(
 
 
 # ============================================================
-# Presentation drafting (unchanged)
+# Presentation drafting
 # ============================================================
 
 def _clean_pptx_text(text):
@@ -1885,8 +1915,8 @@ def draft_presentation_with_ai(session, target_slides=7, retry_keys=None):
 
         prompt = (
             f"You are preparing '{title}' content for a PowerPoint presentation "
-            f"summarising a health-information practicum report for a Ghanaian "
-            f"college (COHY).\n\n"
+            f"summarising a health-information practicum report for the "
+            f"student's college (named on the SCHOOL line of the data).\n\n"
             f"{extras}\n"
             f"Section instruction (authoritative):\n{instruction}\n\n"
             f"--- STUDENT DATA ---\n{context}\n-------------------\n"

@@ -5,6 +5,9 @@ Flow: 1 call -> parse JSON -> validate every section with the existing
 finalize_section / _quality_issues -> failed sections get ONE repair call
 (only those sections) -> anything still failing uses the local drafter.
 Return shapes match draft_sections_with_ai / draft_presentation_with_ai.
+
+Phase 2: prompts no longer name a specific college. The student's school
+comes from the SCHOOL line that ai_drafting._build_context() adds.
 """
 import json
 import logging
@@ -75,7 +78,7 @@ def _report_prompt(sections, context, extras, budgets):
     keys = ', '.join(f'"{k}"' for k, _t, _i in sections)
     return (
         "You are an expert academic editor drafting a health-information practicum "
-        "report for a Ghanaian college (COHY).\n\n"
+        "report for the student's college (named on the SCHOOL line of the data).\n\n"
         f"{ai._COMMON_RULES}\n{extras}"
         f"OUTPUT FORMAT: one JSON object with exactly these keys: {keys}. Every value "
         "is a plain string. Use \\n for line breaks inside a string: prose sections "
@@ -153,7 +156,8 @@ def _pptx_prompt(sections, context, extras):
     keys = ', '.join(f'"{k}"' for k, _t, _i in sections)
     return (
         "You are preparing content for a PowerPoint presentation summarising a "
-        "health-information practicum report for a Ghanaian college (COHY).\n\n"
+        "health-information practicum report for the student's college "
+        "(named on the SCHOOL line of the data).\n\n"
         f"{extras}\n"
         f"OUTPUT FORMAT: one JSON object with exactly these keys: {keys}. Every value "
         "is a plain string with ONE bullet per line separated by \\n (no bullet "

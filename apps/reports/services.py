@@ -16,6 +16,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
+from apps.core.school import is_yamfo, school_for_attachment, school_names
 from apps.logs.department_config import get_department_config
 
 from . import report_text as T
@@ -496,7 +497,8 @@ def _bookmark_paragraph(paragraph, name, bookmark_id):
     paragraph._p.append(end)
 
 
-def _add_toc(doc, content):
+def _add_toc(doc, content, entries=None):
+    entries = entries or _TOC_ENTRIES
     """
     Real Word TOC field, PRE-FILLED with the section titles and estimated
     page numbers. Word replaces the numbers with exact ones when the file
@@ -507,12 +509,12 @@ def _add_toc(doc, content):
 
     # Rough page estimate: cover = page 1, contents = page 2, body from 3.
     est_pages, running = [], 0
-    for _, key in _TOC_ENTRIES:
+    for _, key in entries:
         est_pages.append(3 + running // 2200)
         running += len(content.get(key, '') if key else '') + 150
 
-    last_index = len(_TOC_ENTRIES) - 1
-    for i, (title, _key) in enumerate(_TOC_ENTRIES):
+    last_index = len(entries) - 1
+    for i, (title, _key) in enumerate(entries):
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(4)
         p.paragraph_format.tab_stops.add_tab_stop(
@@ -552,6 +554,9 @@ def _add_toc(doc, content):
             _fld_char(r, 'end')
 
 
+from .custom_format import report_sections, write_docx_sections  # noqa: E402
+
+
 class PracticumReportBuilder:
     def __init__(self, attachment):
         self.attachment = attachment
@@ -567,6 +572,7 @@ class PracticumReportBuilder:
         self._charts_cache = None
         self._qr_cache = None
         self._school_cache = None
+        self._school_obj = None
         self.result = {}
 
         self.report_obj = GeneratedReport.objects.filter(attachment=attachment).first()
@@ -584,23 +590,45 @@ class PracticumReportBuilder:
         copy.save(buf, format='PNG')
         return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
 
+    def _school_profile(self):
+        """
+        The SchoolProfile this report belongs to:
+        the attachment's school → the student's school → the default school.
+        """
+        if self._school_obj is None:
+            self._school_obj = school_for_attachment(self.attachment)
+        return self._school_obj
+
     def _school(self):
         """
-        Resolve the school branding logo with three-source fallback:
+        Resolve the school branding (name + logo) for this report.
+
+        Name: from the attachment's school. Yamfo keeps its established
+        printout wording ("College of Health, Yamfo"); every other school
+        uses its own name (see apps.core.school.school_names).
+
+        Logo, in order:
           1. Per-report custom logo (uploaded by the student for this report)
-          2. SchoolProfile.logo (uploaded via Django admin)
-          3. static/branding/school-logo.png (committed to git — never missing)
+          2. The school's own logo (SchoolProfile.logo)
+          3. static/branding/school-logo.png — Yamfo's logo, used ONLY for
+             Yamfo. Any other school without a logo gets no logo rather
+             than another school's.
         """
         if self._school_cache is None:
             from django.contrib.staticfiles import finders
 
-            info = {'name': 'College of Health, Yamfo', 'motto': '', 'title_logo': None, 'header_logo': None}
-            school = SchoolProfile.objects.first()
+            school = self._school_profile()
+            names = school_names(school)
 
-            if school:
-                if school.name and 'COHY' not in school.name:
-                    info['name'] = school.name
-                info['motto'] = school.motto
+            info = {
+                'name': names['printout'],
+                'motto': names['motto'],
+                'formal': names['formal'],
+                'prose': names['prose'],
+                'short': names['short'],
+                'title_logo': None,
+                'header_logo': None,
+            }
 
             logo_image = None
 
@@ -622,7 +650,7 @@ class PracticumReportBuilder:
                 except Exception as e:
                     logger.warning("School logo missing or unreadable: %s", e)
 
-            if logo_image is None:
+            if logo_image is None and is_yamfo(school):
                 static_path = finders.find('branding/school-logo.png')
                 if static_path:
                     try:
@@ -944,8 +972,11 @@ class PracticumReportBuilder:
             f" I especially thank my supervisor, {s.assigned_supervisor_name}, for patient guidance and feedback."
             if s.assigned_supervisor_name else ''
         )
+        # `school` fills the {school} placeholder in report_text (declaration,
+        # acknowledgments). Yamfo keeps "Yamfo College of Health".
         fmt = dict(name=name, index=user.index_number, level=user.level,
-                   dept=dept_name, facility=facility_name, start=start, end=end)
+                   dept=dept_name, facility=facility_name, start=start, end=end,
+                   school=school_names(self._school_profile())['formal'])
 
         top_units = ', '.join(u for u, _ in unit_counter.most_common(3))
         abstract = (
@@ -1244,10 +1275,12 @@ class PracticumReportBuilder:
             's': s, 'student': self.user, 'facility': self.facility,
             'facility_name': d['facility_name'], 'student_name': d['name'], 'dept_name': d['dept_name'],
             'school_name': school['name'], 'school_motto': school['motto'],
+            'school_formal': school['formal'], 'school_short': school['short'],
             'title_logo': school['title_logo'], 'header_logo': school['header_logo'],
             'generated_on': timezone.localdate(),
             'report_title': report_title, 'course_code': course_code, 'semester': semester,
             'content': content,
+            'fmt_sections': report_sections(self, content),
 
             # ── List projections (one bullet per item) ─────────────
             'content_skills_acquired': _clean_list_lines(content.get('skills_acquired', '')),
@@ -1323,6 +1356,14 @@ class PracticumReportBuilder:
         final_pages = chosen['pages']
         notes = []
 
+        # Yamfo's reports say "COHY's guideline"; other schools have no such
+        # official page guideline, so they get a neutral wording.
+        _school_obj = self._school_profile()
+        if is_yamfo(_school_obj):
+            guideline_who = f"{school_names(_school_obj)['short']}'s guideline"
+        else:
+            guideline_who = 'The usual guideline'
+
         if target:
             log_count = len(self.logs)
             try:
@@ -1367,7 +1408,7 @@ class PracticumReportBuilder:
         else:
             if final_pages < MIN_PAGES_GUIDELINE:
                 notes.append(
-                    f"COHY's guideline is at least {MIN_PAGES_GUIDELINE} pages; this "
+                    f"{guideline_who} is at least {MIN_PAGES_GUIDELINE} pages; this "
                     f"report is {final_pages}. To extend it, add more detailed daily "
                     f"logs, or set a personal target under 'Customise format' so the "
                     f"AI aims higher."
@@ -1533,7 +1574,11 @@ class PracticumReportBuilder:
         run.font.size = Pt(14)
         run.font.name = 'Times New Roman'
 
-        _add_toc(doc, content)
+        fmt = report_sections(self, content)
+
+        toc = None if fmt is None else [(s['title'], '') for s in fmt] + [('Signature and Date', '')]
+
+        _add_toc(doc, content, toc)
 
         doc.add_page_break()
 
@@ -1553,130 +1598,137 @@ class PracticumReportBuilder:
             _bookmark_paragraph(h, _toc_bookmark_name(i), 1000 + i)
             return h
 
-        add_heading('INTRODUCTION')
-        if content.get('introduction'):
-            for para in _paragraphs(content['introduction']):
-                self._add_rich_paragraph(doc, para)
-        else:
-            self._add_rich_paragraph(
-                doc,
-                f"This report presents the vacation practicum experience of "
-                f"{self.user.get_full_name() or self.user.username}...",
-            )
 
-        add_heading('FACILITY PROFILE')
-        if content.get('facility_profile'):
-            for para in _paragraphs(content['facility_profile']):
-                self._add_rich_paragraph(doc, para)
-        else:
-            if self.facility:
-                for para in _paragraphs(self._build_facility_profile()):
+        if fmt is None:
+            add_heading('INTRODUCTION')
+            if content.get('introduction'):
+                for para in _paragraphs(content['introduction']):
                     self._add_rich_paragraph(doc, para)
-
-        # ════════════════════════════════════════════════════════════
-        # ACTIVITIES PERFORMED — v11: bullet-per-unit rendering
-        # ════════════════════════════════════════════════════════════
-        add_heading('ACTIVITIES PERFORMED')
-        if content.get('activities_performed'):
-            blocks = _parse_activities_blocks(content['activities_performed'])
-            if blocks:
-                for block in blocks:
-                    if block['type'] == 'paragraph':
-                        self._add_rich_paragraph(doc, block['text'])
-                    elif block['type'] == 'unit':
-                        # Bold unit sub-heading (stray < > stripped)
-                        p = doc.add_paragraph()
-                        run = p.add_run(_clean_unit_heading(block['heading']))
-                        run.bold = True
-                        run.font.name = 'Times New Roman'
-                        run.font.size = Pt(12)
-                        # Bulleted activities under the heading
-                        for activity in block['activities']:
-                            self._add_rich_paragraph(doc, activity, style='List Bullet')
             else:
-                # Fallback: no blocks parsed — render as plain paragraphs
-                for para in _paragraphs(content['activities_performed']):
-                    self._add_rich_paragraph(doc, para)
-        else:
-            # Only show the generic intro line when there are no unit groups to list
-            if not d['unit_activities']:
                 self._add_rich_paragraph(
                     doc,
-                    "During the practicum period, I was involved in the following activities as recorded in my logbook:",
+                    f"This report presents the vacation practicum experience of "
+                    f"{self.user.get_full_name() or self.user.username}...",
                 )
-            for group in d['unit_activities']:
-                p = doc.add_paragraph()
-                run = p.add_run(_clean_unit_heading(group['unit']))
-                run.bold = True
-                run.font.name = 'Times New Roman'
-                run.font.size = Pt(12)
-                for act in group['activities']:
-                    if act.get('summary'):
-                        self._add_rich_paragraph(doc, act['summary'], style='List Bullet')
 
-        add_heading('SKILLS ACQUIRED')
-        if content.get('skills_acquired'):
-            for line in _clean_list_lines(content['skills_acquired']):
-                self._add_rich_paragraph(doc, line, style='List Bullet')
-        else:
-            for _, skill in d['skills']:
-                self._add_rich_paragraph(doc, skill, style='List Bullet')
-
-        add_heading('WORKSHOPS')
-        if content.get('workshops'):
-            for para in _paragraphs(content['workshops']):
-                self._add_rich_paragraph(doc, para)
-        else:
-            self._add_rich_paragraph(doc, "No formal workshop was attended during the practicum period.")
-
-        # ════════════════════════════════════════════════════════════
-        # LESSONS LEARNT — CHANGED: bullets (matches Skills Acquired)
-        # ════════════════════════════════════════════════════════════
-        # The AI prompt and local drafter now emit ONE lesson per line.
-        # The previous _paragraphs() call merged single-newline lines into
-        # one giant paragraph — so the docx showed prose while the PDF
-        # showed bullets. _clean_list_lines + 'List Bullet' fixes it.
-        add_heading('LESSONS LEARNT')
-        lessons_lines = _clean_list_lines(content.get('lessons_learnt', ''))
-        if lessons_lines:
-            for line in lessons_lines:
-                self._add_rich_paragraph(doc, line, style='List Bullet')
-        else:
-            # Safety net: if lessons somehow arrives as one big paragraph,
-            # fall back to paragraph rendering instead of one huge bullet.
-            fallback_paras = _paragraphs(content.get('lessons_learnt', ''))
-            if fallback_paras:
-                for para in fallback_paras:
+            add_heading('FACILITY PROFILE')
+            if content.get('facility_profile'):
+                for para in _paragraphs(content['facility_profile']):
                     self._add_rich_paragraph(doc, para)
             else:
-                self._add_rich_paragraph(doc, "Lessons learnt will be updated by the student.")
+                if self.facility:
+                    for para in _paragraphs(self._build_facility_profile()):
+                        self._add_rich_paragraph(doc, para)
 
-        add_heading('OBSERVATIONS')
-        if content.get('observation'):
-            for para in _paragraphs(content['observation']):
-                self._add_rich_paragraph(doc, para)
+            # ════════════════════════════════════════════════════════════
+            # ACTIVITIES PERFORMED — v11: bullet-per-unit rendering
+            # ════════════════════════════════════════════════════════════
+            add_heading('ACTIVITIES PERFORMED')
+            if content.get('activities_performed'):
+                blocks = _parse_activities_blocks(content['activities_performed'])
+                if blocks:
+                    for block in blocks:
+                        if block['type'] == 'paragraph':
+                            self._add_rich_paragraph(doc, block['text'])
+                        elif block['type'] == 'unit':
+                            # Bold unit sub-heading (stray < > stripped)
+                            p = doc.add_paragraph()
+                            run = p.add_run(_clean_unit_heading(block['heading']))
+                            run.bold = True
+                            run.font.name = 'Times New Roman'
+                            run.font.size = Pt(12)
+                            # Bulleted activities under the heading
+                            for activity in block['activities']:
+                                self._add_rich_paragraph(doc, activity, style='List Bullet')
+                else:
+                    # Fallback: no blocks parsed — render as plain paragraphs
+                    for para in _paragraphs(content['activities_performed']):
+                        self._add_rich_paragraph(doc, para)
+            else:
+                # Only show the generic intro line when there are no unit groups to list
+                if not d['unit_activities']:
+                    self._add_rich_paragraph(
+                        doc,
+                        "During the practicum period, I was involved in the following activities as recorded in my logbook:",
+                    )
+                for group in d['unit_activities']:
+                    p = doc.add_paragraph()
+                    run = p.add_run(_clean_unit_heading(group['unit']))
+                    run.bold = True
+                    run.font.name = 'Times New Roman'
+                    run.font.size = Pt(12)
+                    for act in group['activities']:
+                        if act.get('summary'):
+                            self._add_rich_paragraph(doc, act['summary'], style='List Bullet')
 
-        add_heading('CHALLENGES')
-        if content.get('challenges'):
-            for para in _paragraphs(content['challenges']):
-                self._add_rich_paragraph(doc, para)
+            add_heading('SKILLS ACQUIRED')
+            if content.get('skills_acquired'):
+                for line in _clean_list_lines(content['skills_acquired']):
+                    self._add_rich_paragraph(doc, line, style='List Bullet')
+            else:
+                for _, skill in d['skills']:
+                    self._add_rich_paragraph(doc, skill, style='List Bullet')
+
+            add_heading('WORKSHOPS')
+            if content.get('workshops'):
+                for para in _paragraphs(content['workshops']):
+                    self._add_rich_paragraph(doc, para)
+            else:
+                self._add_rich_paragraph(doc, "No formal workshop was attended during the practicum period.")
+
+            # ════════════════════════════════════════════════════════════
+            # LESSONS LEARNT — CHANGED: bullets (matches Skills Acquired)
+            # ════════════════════════════════════════════════════════════
+            # The AI prompt and local drafter now emit ONE lesson per line.
+            # The previous _paragraphs() call merged single-newline lines into
+            # one giant paragraph — so the docx showed prose while the PDF
+            # showed bullets. _clean_list_lines + 'List Bullet' fixes it.
+            add_heading('LESSONS LEARNT')
+            lessons_lines = _clean_list_lines(content.get('lessons_learnt', ''))
+            if lessons_lines:
+                for line in lessons_lines:
+                    self._add_rich_paragraph(doc, line, style='List Bullet')
+            else:
+                # Safety net: if lessons somehow arrives as one big paragraph,
+                # fall back to paragraph rendering instead of one huge bullet.
+                fallback_paras = _paragraphs(content.get('lessons_learnt', ''))
+                if fallback_paras:
+                    for para in fallback_paras:
+                        self._add_rich_paragraph(doc, para)
+                else:
+                    self._add_rich_paragraph(doc, "Lessons learnt will be updated by the student.")
+
+            add_heading('OBSERVATIONS')
+            if content.get('observation'):
+                for para in _paragraphs(content['observation']):
+                    self._add_rich_paragraph(doc, para)
+
+            add_heading('CHALLENGES')
+            if content.get('challenges'):
+                for para in _paragraphs(content['challenges']):
+                    self._add_rich_paragraph(doc, para)
+            else:
+                self._add_rich_paragraph(doc, "No specific challenges were recorded.")
+
+            add_heading('RECOMMENDATIONS')
+            if content.get('recommendations'):
+                for line in _clean_list_lines(content['recommendations']):
+                    self._add_rich_paragraph(doc, line, style='List Bullet')
+            else:
+                for r in _lines(content.get('facility_recs', '')):
+                    self._add_rich_paragraph(doc, r, style='List Bullet')
+                for r in _lines(content.get('academic_recs', '')):
+                    self._add_rich_paragraph(doc, r, style='List Bullet')
+
+            add_heading('CONCLUSION')
+            if content.get('conclusion'):
+                for para in _paragraphs(content['conclusion']):
+                    self._add_rich_paragraph(doc, para)
+
+
         else:
-            self._add_rich_paragraph(doc, "No specific challenges were recorded.")
 
-        add_heading('RECOMMENDATIONS')
-        if content.get('recommendations'):
-            for line in _clean_list_lines(content['recommendations']):
-                self._add_rich_paragraph(doc, line, style='List Bullet')
-        else:
-            for r in _lines(content.get('facility_recs', '')):
-                self._add_rich_paragraph(doc, r, style='List Bullet')
-            for r in _lines(content.get('academic_recs', '')):
-                self._add_rich_paragraph(doc, r, style='List Bullet')
-
-        add_heading('CONCLUSION')
-        if content.get('conclusion'):
-            for para in _paragraphs(content['conclusion']):
-                self._add_rich_paragraph(doc, para)
+            write_docx_sections(self, doc, add_heading, fmt)
 
         add_heading('SIGNATURE AND DATE')
         self._add_rich_paragraph(doc, "\n\n______________________________________")
@@ -1810,6 +1862,7 @@ class PracticumReportBuilder:
         builder = PracticumPptxBuilder(self, template_key)
         pptx_bytes = builder.build()
         pdf_bytes = builder.build_pdf()
+        report.refresh_from_db(fields=['pptx_content'])
 
         # ---- Magic-byte guard (do not ship corrupt PPTX) ----
         if not _is_real_pptx_bytes(pptx_bytes):
@@ -1837,6 +1890,9 @@ class PracticumReportBuilder:
             report.pptx_file.delete(save=False)
         if report.pptx_pdf_file:
             report.pptx_pdf_file.delete(save=False)
+
+        # Record which school this deck was built for
+        report.school = self._school_profile()
 
         filename = f"practicum-presentation-{slugify(self.user.index_number or 'student')}"
         report.pptx_template = template_key
@@ -1889,6 +1945,10 @@ class PracticumReportBuilder:
             'last_spacing': self.result['spacing'],
             'last_page_note': self.result.get('note', ''),
         }
+
+        # Record which school this report was built for
+        report.school = self._school_profile()
+
         filename = f"practicum-report-{slugify(self.user.index_number)}"
 
         report.pdf_file.save(f"{filename}.pdf", ContentFile(pdf_bytes), save=False)

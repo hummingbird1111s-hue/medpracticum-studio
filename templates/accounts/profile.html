@@ -626,6 +626,10 @@
             {{ user.get_department_display|default:"Student" }}
           </span>
 
+          <span class="bg-white/15 border border-white/20 text-white text-xs font-semibold rounded-full px-3 py-1.5">
+            {{ profile_school_names.printout|default:school_names.printout }}
+          </span>
+
           {% if user.level %}
           <span class="bg-white/15 border border-white/20 text-white text-xs font-semibold rounded-full px-3 py-1.5">
             Level {{ user.level }}
@@ -980,6 +984,11 @@
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <dl class="info-item sm:col-span-2">
+        <dt>School</dt>
+        <dd>{{ profile_school_names.printout|default:school_names.printout }}</dd>
+      </dl>
+
       <dl class="info-item">
         <dt>Account username</dt>
         <dd>{{ user.username }}</dd>

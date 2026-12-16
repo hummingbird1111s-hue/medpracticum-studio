@@ -34,3 +34,12 @@ urlpatterns = [
     # ---------- QR verification (supervisor-facing) ----------
     path('verify/<str:token>/', views.verify_report, name='verify_report'),
 ]
+
+
+# Per-student format samples and sections
+from django.urls import path as _path  # noqa: E402
+from . import format_views  # noqa: E402
+
+urlpatterns += [
+    _path('format/<str:kind>/', format_views.format_settings, name='format_settings'),
+]

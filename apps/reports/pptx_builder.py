@@ -387,6 +387,11 @@ class PracticumPptxBuilder:
                 True),
         ]
 
+        from .custom_format import slide_blocks
+
+        content_blocks = slide_blocks(self, content_blocks)
+
+
         for toggle_key, heading, items, bullet in content_blocks:
             if not self._section_enabled(toggle_key):
                 continue

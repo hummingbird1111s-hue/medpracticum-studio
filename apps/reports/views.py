@@ -15,6 +15,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.core.school import school_for_attachment, school_names
+
 from .forms import (
     LAYOUT_FIELDS, SECTION_FIELDS,
     PPTX_SECTION_FIELDS,
@@ -89,6 +91,32 @@ def _get_session(request):
         qs.filter(log_count__gt=0).order_by('-start_date', '-id').first()
         or qs.order_by('-start_date', '-id').first()
     )
+
+
+def _school_for_session(session):
+    """
+    The school this attachment's outputs belong to, plus its display names.
+    Never raises: returns (None, school_names(None)) if it cannot be resolved.
+    """
+    try:
+        school = school_for_attachment(session)
+    except Exception:
+        logger.exception('Could not resolve school for attachment %s',
+                         getattr(session, 'pk', '?'))
+        school = None
+    return school, school_names(school)
+
+
+def _school_context(session):
+    """Template context shared by the report and presentation pages."""
+    school, names = _school_for_session(session)
+    logo = school.logo if school is not None and getattr(school, 'logo', None) else None
+    return {
+        'report_school': school,
+        'report_school_names': names,
+        'has_logo': bool(logo),
+        'school_logo': logo,
+    }
 
 
 def _has_real_sections(content):
@@ -426,7 +454,6 @@ def report_options(request):
     if form is None and allow_custom:
         form = ReportOptionsForm(initial=normalize_options(report.options))
 
-    school = SchoolProfile.objects.first()
     samples = ReportFormatSample.objects.filter(
         department=request.user.department
     ).order_by('position')
@@ -445,15 +472,13 @@ def report_options(request):
 
     abstract_paragraphs, preview_keywords = _report_abstract_preview(session, report)
 
-    return render(request, 'reports/options.html', {
+    context = {
         'form': form,
         'layout_fields': [form[n] for n in LAYOUT_FIELDS] if form else [],
         'section_fields': [form[n] for n in SECTION_FIELDS] if form else [],
         'standard': SCHOOL_STANDARD,
         'min_pages': MIN_PAGES_GUIDELINE,
         'allow_custom': allow_custom,
-        'has_logo': bool(school and school.logo),
-        'school_logo': school.logo if school and school.logo else None,
         'school_format_samples': samples,
         'session': session,
         'report': report,
@@ -470,7 +495,12 @@ def report_options(request):
         'ai_note': (report.content or {}).get('_ai_note', ''),
         'failed_keys': (report.content or {}).get('_failed_keys', []),
         'section_status': (report.content or {}).get('_section_status', {}),
-    })
+    }
+    # Phase 2: the school of THIS attachment (report_school, report_school_names,
+    # has_logo, school_logo) — not "whichever school is first in the table".
+    context.update(_school_context(session))
+
+    return render(request, 'reports/options.html', context)
 
 
 @login_required
@@ -628,13 +658,16 @@ def verify_report(request, token):
 
     logs = session.daily_logs.filter(is_deleted=False).order_by('date')
 
-    return render(request, 'reports/verify.html', {
+    context = {
         'report': report,
         'session': session,
         'logs': logs,
         'student_name': session.user.get_username(),
         'facility_name': session.facility.name if session.facility else '',
-    })
+    }
+    context.update(_school_context(session))
+
+    return render(request, 'reports/verify.html', context)
 
 
 # ============================================================
@@ -1361,7 +1394,7 @@ def pptx_options(request):
 
     overflow_warnings = (report.pptx_options or {}).get('last_overflow_warnings') or []
 
-    return render(request, 'reports/pptx_options.html', {
+    context = {
         'session': session,
         'report': report,
         'all_attachments': all_attachments,
@@ -1378,7 +1411,11 @@ def pptx_options(request):
         'pptx_ai_note': (report.pptx_content or {}).get('_pptx_ai_note', ''),
         'pptx_failed_keys': (report.pptx_content or {}).get('_pptx_failed_keys', []),
         'pptx_section_status': (report.pptx_content or {}).get('_pptx_section_status', {}),
-    })
+    }
+    # Phase 2: the school of THIS attachment, for the cover preview + sample slides.
+    context.update(_school_context(session))
+
+    return render(request, 'reports/pptx_options.html', context)
 
 
 # ============================================================
@@ -1489,6 +1526,7 @@ def upload_format_sample(request):
 
     sample = ReportFormatSample.objects.create(
         department=dept,
+        school=getattr(request.user, 'school', None),   # Phase 2: samples belong to a school
         image=image,
         caption=caption,
         style_notes=style_notes,

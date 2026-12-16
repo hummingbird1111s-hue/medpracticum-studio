@@ -419,6 +419,7 @@
     <div>
       <span class="dash-eyebrow"><span aria-hidden="true">✦</span> Your practicum workspace</span>
       <h1 class="dash-greeting">Welcome back, {{ user.username }} <span aria-hidden="true">👋</span></h1>
+      <p class="dash-subtitle">{{ dashboard_school_names.printout|default:school_names.printout }}</p>
       <p class="dash-subtitle">{{ user.get_department_display }} <span aria-hidden="true">·</span> Level {{ user.level }} <span aria-hidden="true">·</span> {{ user.index_number }}</p>
     </div>
     {% if all_attachments %}

@@ -4,12 +4,19 @@ from django.templatetags.static import static
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from apps.core.school import school_names
+
 
 def manifest(request):
+    # The description names the visitor's own school (request.school is set
+    # by CurrentSchoolMiddleware). Yamfo keeps its original wording.
+    school = getattr(request, 'school', None)
+    school_name = school_names(school)['formal']
+
     data = {
         'name': 'MedPracticum Studio',
         'short_name': 'MedPracticum',
-        'description': 'Daily practicum logs for Yamfo College of Health students.',
+        'description': f'Daily practicum logs for {school_name} students.',
         'start_url': '/',
         'scope': '/',
         'display': 'standalone',
