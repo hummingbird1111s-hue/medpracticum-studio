@@ -126,7 +126,7 @@ html, body { font-family: '{{ template.body_font }}', 'Liberation Sans', sans-se
 
   {# ------------- per-slide content ------------- #}
   {% if t == 'cover' %}
-    {% if template.style == 'classic_bar' and d.logo %}<img class="cover-logo" src="{{ d.logo }}" alt="">{% endif %}
+    {% if template.show_logo and d.logo %}<img class="cover-logo" src="{{ d.logo }}" alt="">{% endif %}
     <div class="cover-school">
       <span class="f-heading c-text" style="font-size:40pt; font-weight:700;">{{ d.school_name|upper }}</span>
     </div>
@@ -140,7 +140,7 @@ html, body { font-family: '{{ template.body_font }}', 'Liberation Sans', sans-se
     </div>
 
   {% elif t == 'title' %}
-    {% if template.style == 'classic_bar' and d.logo %}
+    {% if template.show_logo and d.logo %}
       <img class="cover-logo" src="{{ d.logo }}" alt="">
     {% endif %}
     <div class="title-main">
@@ -148,7 +148,7 @@ html, body { font-family: '{{ template.body_font }}', 'Liberation Sans', sans-se
     </div>
 
   {% elif t == 'content' %}
-    {% if template.style == 'classic_bar' and d.logo %}
+    {% if template.show_logo and d.logo %}
       <img class="corner-logo left"  src="{{ d.logo }}" alt="">
       <img class="corner-logo right" src="{{ d.logo }}" alt="">
     {% endif %}
@@ -188,7 +188,7 @@ html, body { font-family: '{{ template.body_font }}', 'Liberation Sans', sans-se
     </div>
 
   {% elif t == 'thankyou' %}
-    {% if template.style == 'classic_bar' and d.logo %}<img class="thanks-logo" src="{{ d.logo }}" alt="">{% endif %}
+    {% if template.show_logo and d.logo %}<img class="thanks-logo" src="{{ d.logo }}" alt="">{% endif %}
     <div class="thanks-title">
       <span class="f-heading c-text" style="font-size:54pt; font-weight:700;">{{ d.title }}</span>
     </div>

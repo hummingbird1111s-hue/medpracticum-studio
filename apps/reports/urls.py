@@ -42,4 +42,5 @@ from . import format_views  # noqa: E402
 
 urlpatterns += [
     _path('format/<str:kind>/', format_views.format_settings, name='format_settings'),
+    _path('logo/', format_views.logo_upload, name='logo_upload'),
 ]

@@ -187,6 +187,14 @@
 
           <div class="ob-cards" id="ob-cards" role="group" aria-label="Purpose">
             {% for p in purposes %}
+            {% with l=p.label|lower %}{% if "assign" in l or "learn" in l %}
+            <button type="button" class="ob-card" disabled style="opacity:.6;cursor:not-allowed;">
+              <span class="ob-card__icon"><svg viewBox="0 0 24 24" aria-hidden="true">{{ p.icon|safe }}</svg></span>
+              <span class="ob-card__title">{{ p.label }}</span>
+              <span class="ob-card__sub">{{ p.desc }}</span>
+              <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;background:#fef3c7;color:#92400e;">Soon</span>
+            </button>
+            {% else %}
             <button type="button" class="ob-card{% if p.slug == purpose %} is-selected{% endif %}"
                     data-slug="{{ p.slug }}" data-label="{{ p.label }}"
                     aria-pressed="{% if p.slug == purpose %}true{% else %}false{% endif %}">
@@ -194,6 +202,7 @@
               <span class="ob-card__title">{{ p.label }}</span>
               <span class="ob-card__sub">{{ p.desc }}</span>
             </button>
+            {% endif %}{% endwith %}
             {% endfor %}
           </div>
 

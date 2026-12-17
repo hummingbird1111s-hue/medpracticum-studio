@@ -632,7 +632,12 @@ class PracticumReportBuilder:
 
             logo_image = None
 
-            if self.report_obj and self.report_obj.custom_logo:
+            from .user_logo import logo_uri, open_logo
+            own = logo_uri(self.user)
+            if own:
+                logo_image = open_logo(own)
+
+            if logo_image is None and self.report_obj and self.report_obj.custom_logo:
                 try:
                     from PIL import Image
                     with self.report_obj.custom_logo.open('rb') as fh:
@@ -1122,6 +1127,8 @@ class PracticumReportBuilder:
             if sv:
                 result[k] = sv
 
+        from .quality import sound_introduction
+        result['introduction'] = sound_introduction(self.attachment, result.get('introduction', ''))
         return result
 
     # ---------- charts and QR ----------

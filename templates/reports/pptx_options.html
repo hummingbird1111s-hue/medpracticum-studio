@@ -1779,6 +1779,9 @@
   </section>
   {% endif %}
 
+  {% load format_tags %}{% logo_panel %}
+
+
   {% load format_tags %}{% format_panel 'pptx' %}
 
   <p class="pb-foot">
@@ -1838,7 +1841,7 @@
             <div class="slide-deco slide-bot-brown"></div>
             <div class="slide-deco slide-cover-line1"></div>
             <div class="slide-deco slide-cover-line2"></div>
-            <div class="slide-logo">LOGO</div>
+            {% load format_tags %}{% user_logo as own_logo %}<div class="slide-logo">{% if own_logo %}<img src="{{ own_logo }}" alt="" style="max-width:100%;max-height:100%;">{% else %}LOGO{% endif %}</div>
             {# Phase 2: the attachment's own school, written as the real cover slide prints it #}
             <div class="slide-cover-school{% if report_school_names.printout|length > 44 %} is-longer{% elif report_school_names.printout|length > 28 %} is-long{% endif %}">{{ report_school_names.printout|upper }}</div>
             <div class="slide-cover-dept">Department of {{ user.get_department_display }}</div>

@@ -1,0 +1,11 @@
+<form method="post" enctype="multipart/form-data" action="{% url 'logo_upload' %}"
+      style="background:var(--mp-surface,#fff);color:var(--mp-text,#1e293b);border:1px solid var(--mp-line,#e2e8f0);border-radius:20px;padding:20px;">
+  {% csrf_token %}
+  <input type="hidden" name="attachment_id" value="{{ session.id }}">
+  <h2 style="margin:0 0 4px;font-size:16px;font-weight:850;">College logo</h2>
+  <p style="margin:0 0 12px;font-size:13px;">PNG or JPG. It is used on your report and your slides. Rebuild after changing it.</p>
+  {% if uri %}<img src="{{ uri }}" alt="Your college logo" style="max-height:80px;display:block;margin-bottom:10px;">{% endif %}
+  <input type="file" name="custom_logo" accept="image/png, image/jpeg" style="max-width:100%;">
+  <button type="submit" style="border:0;border-radius:10px;padding:10px 16px;background:#059669;color:#fff;font-weight:800;cursor:pointer;">Upload logo</button>
+  {% if uri %}<button type="submit" name="remove_logo" value="1" style="border:0;background:none;color:#dc2626;text-decoration:underline;cursor:pointer;">Remove</button>{% endif %}
+</form>

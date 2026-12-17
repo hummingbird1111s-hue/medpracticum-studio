@@ -2,7 +2,7 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 def _back(request, kind):
     name = 'report_options' if kind == 'report' else 'pptx_options'
     attachment = request.POST.get('attachment_id', '')
-    query = f'?generated=1&attachment_id={attachment}' if attachment.isdigit() else ''
+    query = f'?attachment_id={attachment}' if attachment.isdigit() else ''
     return redirect(reverse(name) + query)
 
 
@@ -77,4 +77,35 @@ def format_settings(request, kind):
             uf.save_sections(request.user, kind, sections)
             messages.success(request, 'Your sections are saved.')
 
+    if action == 'upload' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        notes = list(messages.get_messages(request))
+        ok = bool(notes) and notes[-1].level_tag == 'success'
+        text = ('AI will draft to match your sample. Click Generate to see the output.'
+                if ok else str(notes[-1]) if notes else 'Something went wrong.')
+        return JsonResponse({'ok': ok, 'message': text})
     return _back(request, kind)
+
+
+def handle_logo(request):
+    """Upload or remove the student's logo and report the outcome."""
+    from .user_logo import remove_logo, save_logo
+    if 'remove_logo' in request.POST:
+        remove_logo(request.user)
+        messages.success(request, 'Logo removed.')
+        return
+    upload = request.FILES.get('custom_logo')
+    if not upload:
+        messages.error(request, 'Choose an image first.')
+        return
+    try:
+        save_logo(request.user, upload)
+        messages.success(request, 'Logo saved. Rebuild to see it on your files.')
+    except ValueError as exc:
+        messages.error(request, str(exc))
+
+
+@login_required
+@require_POST
+def logo_upload(request):
+    handle_logo(request)
+    return _back(request, 'pptx')

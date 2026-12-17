@@ -171,6 +171,9 @@ class PracticumPptxBuilder:
         self.prs_w = None
         self.prs_h = None
         self.show_logo = bool(self.template.get('has_logo') or self.template.get('is_him'))
+        from .user_logo import logo_uri
+        self.show_logo = self.show_logo or bool(logo_uri(report_builder.user))
+        self.template['show_logo'] = self.show_logo
         self.slides_built_count = 0
         self.ai_fallback_count = 0
         # Warnings populated during _render_content, surfaced post-build.

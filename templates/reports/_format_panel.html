@@ -1,51 +1,196 @@
 <style>
-  .fmt { background: var(--mp-surface, #fff); color: var(--mp-text, #1e293b); border: 1px solid var(--mp-line, #e2e8f0); border-radius: 20px; padding: 0 20px; }
-  .fmt > summary { cursor: pointer; padding: 18px 0; font-weight: 800; }
-  .fmt form { margin: 0 0 18px; }
-  .fmt p { font-size: 12.5px; color: var(--mp-muted, #64748b); margin: 0 0 10px; }
-  .fmt-row { border: 1px solid var(--mp-line, #e2e8f0); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
-  .fmt-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-  .fmt input[type="text"], .fmt input[type="number"], .fmt textarea { width: 100%; font: inherit; font-size: 13px; padding: 8px 10px; border: 1px solid var(--mp-line, #e2e8f0); border-radius: 9px; background: var(--mp-surface, #fff); color: inherit; }
-  .fmt input[type="number"] { width: 64px; flex-shrink: 0; }
-  .fmt input[type="checkbox"] { width: 17px; height: 17px; flex-shrink: 0; accent-color: #059669; }
-  .fmt-btn { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 800; font-family: inherit; cursor: pointer; background: #059669; color: #fff; margin: 6px 6px 0 0; }
-  .fmt-btn--plain { background: transparent; color: inherit; border: 1px solid var(--mp-line, #e2e8f0); }
+  .fmt { background: var(--mp-surface, #fff); color: var(--mp-text, #1e293b); border: 1px solid var(--mp-line, #e2e8f0); border-radius: 20px; padding: 20px; }
+  .fmt * { box-sizing: border-box; }
+  .fmt h2 { margin: 0; font-size: 16px; font-weight: 850; }
+  .fmt h2 small { font-weight: 500; color: var(--mp-muted, #64748b); }
+  .fmt p { margin: 4px 0 12px; font-size: 13px; line-height: 1.55; color: var(--mp-muted, #64748b); }
+  .fmt-link { background: none; border: 0; padding: 0; color: #059669; font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .fmt-row { border: 1px solid var(--mp-line, #e2e8f0); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+  .fmt-line { display: flex; gap: 6px; align-items: center; }
+  .fmt input[type="text"], .fmt textarea { width: 100%; min-width: 0; font: inherit; font-size: 14px; padding: 9px 11px; border: 1px solid var(--mp-line, #cbd5e1); border-radius: 10px; background: var(--mp-surface, #fff); color: inherit; }
+  .fmt textarea { margin-top: 6px; font-size: 13px; }
+  .fmt-icon { flex: 0 0 auto; width: 30px; height: 30px; border: 1px solid var(--mp-line, #e2e8f0); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+  .fmt-del { color: #dc2626; font-size: 20px; line-height: 1; }
+  .fmt-add { width: 100%; padding: 10px; border: 1px dashed #10b981; border-radius: 10px; background: transparent; color: #059669; font: inherit; font-weight: 700; cursor: pointer; }
+  .fmt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .fmt-chip { border: 1px solid var(--mp-line, #cbd5e1); border-radius: 20px; padding: 5px 11px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+  .fmt-upload { margin: 0 0 16px; padding: 14px; border: 1px dashed var(--mp-line, #cbd5e1); border-radius: 12px; }
+  .fmt-upload input { max-width: 100%; font-size: 13px; }
+  .fmt-btn { border: 0; border-radius: 10px; padding: 10px 16px; margin: 8px 6px 0 0; background: #059669; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+  .fmt-btn--plain { background: transparent; color: inherit; border: 1px solid var(--mp-line, #cbd5e1); }
+  .fmt-over { display: none; position: fixed; inset: 0; z-index: 1000050; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .7); }
+  .fmt-over.show { display: flex; }
+  .fmt-card { width: 100%; max-width: 420px; padding: 26px; border-radius: 18px; text-align: center; background: var(--mp-surface, #fff); color: var(--mp-text, #1e293b); }
+  .fmt-spin { width: 44px; height: 44px; margin: 0 auto 14px; border: 4px solid #d1fae5; border-top-color: #059669; border-radius: 50%; animation: fmtspin .9s linear infinite; }
+  @keyframes fmtspin { to { transform: rotate(360deg); } }
 </style>
-<details class="fmt"{% if saved %} open{% endif %}>
-  <summary>School format and sections (optional)</summary>
-  <p>Only you see these settings. Leave them alone to use the default format.</p>
 
-  <form method="post" enctype="multipart/form-data" action="{% url 'format_settings' kind %}">
+<section class="fmt" id="fmt">
+  <h2>School format and sections <small>(optional)</small></h2>
+  <p>Leave this alone to use the default format. <button type="button" class="fmt-link" data-fmt-info>How does this work?</button></p>
+
+  <form method="post" enctype="multipart/form-data" action="{% url 'format_settings' kind %}" class="fmt-upload">
     {% csrf_token %}
     <input type="hidden" name="attachment_id" value="{{ session.id }}">
-    <p>Is your school's format different? Upload a sample (PDF or Word, up to 5 MB). It replaces the list below.</p>
-    <input type="file" name="sample" accept=".pdf,.docx" aria-label="Format sample">
-    <button type="submit" name="action" value="upload" class="fmt-btn">Analyse sample</button>
+    <input type="hidden" name="action" value="upload">
+    <p>Your school's format is different? Upload a sample (PDF or Word, up to 5 MB).</p>
+    <input type="file" name="sample" accept=".pdf,.docx" required aria-label="Format sample">
+    <button type="submit" class="fmt-btn">Analyse sample</button>
     {% if saved.sample_name %}<p>Last sample: {{ saved.sample_name }}</p>{% endif %}
   </form>
 
-  <form method="post" action="{% url 'format_settings' kind %}">
+  <form method="post" action="{% url 'format_settings' kind %}" class="fmt-editor">
     {% csrf_token %}
     <input type="hidden" name="attachment_id" value="{{ session.id }}">
-    <input type="hidden" name="count" value="{{ sections|length }}">
-    <p>Tick to include, change the number to reorder, and edit any heading or note.</p>
-    {% for s in sections %}
-      <div class="fmt-row">
-        <input type="hidden" name="key_{{ forloop.counter0 }}" value="{{ s.key }}">
-        <div class="fmt-head">
-          <input type="checkbox" name="on_{{ forloop.counter0 }}" {% if s.on %}checked{% endif %} aria-label="Include">
-          <input type="number" name="order_{{ forloop.counter0 }}" value="{{ forloop.counter }}" min="1" aria-label="Position">
-          <input type="text" name="title_{{ forloop.counter0 }}" value="{{ s.title }}" maxlength="120" aria-label="Heading">
+    <input type="hidden" name="count" value="0">
+    <div class="fmt-rows">
+      {% for s in sections %}
+        <div class="fmt-row" data-key="{{ s.key }}" data-title="{{ s.title }}" {% if not s.on %}data-off="1"{% endif %}>
+          <input type="hidden" data-name="key" value="{{ s.key }}">
+          <input type="hidden" data-name="on" value="1">
+          <div class="fmt-line">
+            <input type="text" data-name="title" value="{{ s.title }}" maxlength="120" aria-label="Section heading">
+            <button type="button" class="fmt-icon" data-move="-1" aria-label="Move up">↑</button>
+            <button type="button" class="fmt-icon" data-move="1" aria-label="Move down">↓</button>
+            <button type="button" class="fmt-icon fmt-del" data-remove aria-label="Remove section">×</button>
+          </div>
+          <textarea data-name="guidance" rows="1" maxlength="800" placeholder="What should it contain? (optional)">{{ s.guidance }}</textarea>
         </div>
-        <textarea name="guidance_{{ forloop.counter0 }}" rows="2" placeholder="What should this section contain? (optional)">{{ s.guidance }}</textarea>
-        {% if s.custom %}<label><input type="checkbox" name="delete_{{ forloop.counter0 }}"> Delete this section</label>{% endif %}
-      </div>
-    {% endfor %}
-    <div class="fmt-row">
-      <input type="text" name="new_title" maxlength="120" placeholder="Add a new section heading">
-      <textarea name="new_guidance" rows="2" placeholder="What should it contain?"></textarea>
+      {% endfor %}
     </div>
+    <button type="button" class="fmt-add">+ Add section</button>
+    <div class="fmt-chips"></div>
     <button type="submit" name="action" value="save" class="fmt-btn">Save sections</button>
     <button type="submit" name="action" value="reset" class="fmt-btn fmt-btn--plain">Use default format</button>
   </form>
-</details>
+</section>
+
+<div class="fmt-over" id="fmt-busy" role="status" aria-live="polite">
+  <div class="fmt-card">
+    <div class="fmt-spin"></div>
+    <h2 class="fmt-title">Analysing your sample…</h2>
+    <p class="fmt-text">Reading the document.</p>
+    <button type="button" class="fmt-btn" hidden></button>
+  </div>
+</div>
+
+<div class="fmt-over" id="fmt-info" role="dialog">
+  <div class="fmt-card">
+    <h2>Matching your school's format</h2>
+    <p>Upload a sample and the AI picks out its section headings, their order and what each one should contain. You can then add, rename, reorder or remove sections.</p>
+    <p>Fonts, margins and the cover page are not copied. Always read the result before you submit it.</p>
+    <button type="button" class="fmt-btn" data-fmt-close>Got it</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var box = document.getElementById('fmt');
+  var rows = box.querySelector('.fmt-rows');
+  var chips = box.querySelector('.fmt-chips');
+  var editor = box.querySelector('.fmt-editor');
+  var info = document.getElementById('fmt-info');
+  var busy = document.getElementById('fmt-busy');
+
+  box.querySelector('[data-fmt-info]').onclick = function () { info.classList.add('show'); };
+  info.querySelector('[data-fmt-close]').onclick = function () { info.classList.remove('show'); };
+
+  /* A removed built-in section becomes a chip so it can be added back */
+  function park(row) {
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'fmt-chip';
+    chip.textContent = '+ ' + row.getAttribute('data-title');
+    chip.onclick = function () { rows.appendChild(row); chip.remove(); };
+    chips.appendChild(chip);
+    row.remove();
+  }
+  Array.prototype.slice.call(rows.querySelectorAll('[data-off]')).forEach(park);
+
+  rows.addEventListener('click', function (e) {
+    var row = e.target.closest('.fmt-row');
+    if (!row) return;
+    var move = e.target.getAttribute('data-move');
+    if (move === '-1' && row.previousElementSibling) rows.insertBefore(row, row.previousElementSibling);
+    if (move === '1' && row.nextElementSibling) rows.insertBefore(row.nextElementSibling, row);
+    if (e.target.hasAttribute('data-remove')) {
+      var key = row.getAttribute('data-key');
+      if (key === 'new' || key.indexOf('custom_') === 0) row.remove(); else park(row);
+    }
+  });
+
+  box.querySelector('.fmt-add').onclick = function () {
+    var row = document.createElement('div');
+    row.className = 'fmt-row';
+    row.setAttribute('data-key', 'new');
+    row.innerHTML = '<input type="hidden" data-name="key" value="new"><input type="hidden" data-name="on" value="1">' +
+      '<div class="fmt-line"><input type="text" data-name="title" maxlength="120" placeholder="Section heading">' +
+      '<button type="button" class="fmt-icon" data-move="-1">↑</button><button type="button" class="fmt-icon" data-move="1">↓</button>' +
+      '<button type="button" class="fmt-icon fmt-del" data-remove>×</button></div>' +
+      '<textarea data-name="guidance" rows="1" maxlength="800" placeholder="What should it contain? (optional)"></textarea>';
+    rows.appendChild(row);
+    row.querySelector('input[type="text"]').focus();
+  };
+
+  /* Number the fields in their on-screen order */
+  editor.addEventListener('submit', function () {
+    var list = rows.querySelectorAll('.fmt-row');
+    Array.prototype.forEach.call(list, function (row, i) {
+      Array.prototype.forEach.call(row.querySelectorAll('[data-name]'), function (field) {
+        field.name = field.getAttribute('data-name') + '_' + i;
+      });
+    });
+    editor.querySelector('[name="count"]').value = list.length;
+  });
+
+  /* Sample analysis with a progress overlay */
+  var upload = box.querySelector('.fmt-upload');
+  upload.addEventListener('submit', function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    var title = busy.querySelector('.fmt-title');
+    var text = busy.querySelector('.fmt-text');
+    var button = busy.querySelector('button');
+    var spin = busy.querySelector('.fmt-spin');
+    var steps = ['Reading the document.', 'Finding the section headings.', 'Matching them to your report.', 'Almost there.'];
+    var i = 0;
+    title.textContent = 'Analysing your sample…';
+    text.textContent = steps[0];
+    button.hidden = true;
+    spin.hidden = false;
+    spin.style.display = '';
+    busy.classList.add('show');
+    var timer = setInterval(function () { if (i < steps.length - 1) text.textContent = steps[++i]; }, 3500);
+
+    function finish(ok, message) {
+      clearInterval(timer);
+      spin.style.display = 'none';
+      title.textContent = ok ? 'Analysis complete' : 'Analysis did not finish';
+      text.textContent = message;
+      button.textContent = ok ? 'Continue to generate' : 'Close';
+      button.hidden = false;
+      button.onclick = function () {
+        if (!ok) { busy.classList.remove('show'); return; }
+        window.location.href = window.location.pathname + '?attachment_id={{ session.id }}&analysed=1';
+      };
+    }
+
+    fetch(upload.getAttribute('action'), {
+      method: 'POST', body: new FormData(upload), credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (r) { return r.json(); })
+      .then(function (d) { finish(d.ok, d.message); })
+      .catch(function () { finish(false, 'The server did not answer in time. Please try again.'); });
+  });
+
+  /* After analysis, take the student to the generate button */
+  if (/[?&]analysed=1/.test(window.location.search)) {
+    window.addEventListener('load', function () {
+      var go = document.getElementById('gen-official-btn') || document.getElementById('gen-custom-btn');
+      if (!go) return;
+      go.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      go.style.outline = '4px solid #f59e0b';
+    });
+  }
+})();
+</script>

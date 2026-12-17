@@ -398,18 +398,12 @@ def report_options(request):
                 return _redirect_after_generation(request, 'report_options', session)
         # ---- end gate ----
 
-        if 'update_logo' in request.POST and request.FILES.get('custom_logo'):
-            report.custom_logo = request.FILES['custom_logo']
-            report.save(update_fields=['custom_logo'])
-            messages.success(request, 'Cover logo updated.')
-            return _redirect_after_generation(request, 'report_options', session)
-
-        if 'remove_logo' in request.POST:
-            if report.custom_logo:
-                report.custom_logo.delete(save=False)
-            report.custom_logo = None
-            report.save(update_fields=['custom_logo'])
-            messages.success(request, 'Custom logo removed.')
+        if 'update_logo' in request.POST or 'remove_logo' in request.POST:
+            from .format_views import handle_logo
+            handle_logo(request)
+            if 'remove_logo' in request.POST and report.custom_logo:
+                report.custom_logo = None
+                report.save(update_fields=['custom_logo'])
             return _redirect_after_generation(request, 'report_options', session)
 
         if request.POST.get('action') == 'build_pptx':

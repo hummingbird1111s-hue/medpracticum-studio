@@ -3,6 +3,7 @@
 {% block title %}Report settings · MedPracticum Studio{% endblock %}
 
 {% block content %}
+{% load format_tags %}{% user_logo as user_logo %}
 {% comment %}
   v13 CHANGE — COVER LOGO PREVIEW
   The preview no longer shows the school/system logo. It only shows a logo the
@@ -1611,7 +1612,7 @@
           </div>
           <div class="rp-row">
             <button type="submit" name="update_logo" value="1" class="rp-btn rp-btn--green">Upload College Logo</button>
-            {% if session.report.custom_logo %}
+            {% if user_logo %}
               <button type="submit" name="remove_logo" value="1" class="rp-link-danger">Remove Uploaded Logo</button>
             {% endif %}
           </div>
@@ -1624,9 +1625,9 @@
           {# Phase 2: the attachment's own school, written exactly as the real cover prints it #}
           <span class="cp-school">{{ report_school_names.printout|upper }}</span>
           <span class="cp-dept">DEPT OF {{ user.get_department_display|upper }}</span>
-          <div class="cp-logo{% if not session.report.custom_logo %} cp-logo--empty{% endif %}">
-            {% if session.report.custom_logo %}
-              <img src="{{ session.report.custom_logo.url }}" alt="Your uploaded college logo">
+          <div class="cp-logo{% if not user_logo %} cp-logo--empty{% endif %}">
+            {% if user_logo %}
+              <img src="{{ user_logo }}" alt="Your uploaded college logo">
             {% else %}
               <span class="cp-logo-icon" aria-hidden="true">⬆</span>
               <span class="cp-logo-text">Upload your college logo</span>
@@ -1635,7 +1636,7 @@
           <span class="cp-title">VACATION PRACTICUM REPORT</span>
           <span class="cp-level">LEVEL {{ user.level }}</span>
         </div>
-        {% if session.report.custom_logo %}
+        {% if user_logo %}
           <p class="rp-cover-note">This is the logo you uploaded. It appears on your cover page.</p>
         {% else %}
           <p class="rp-cover-note">No logo uploaded yet. Upload your college logo and it will show here.</p>
@@ -1847,8 +1848,8 @@
             <p class="cover-dept">DEPARTMENT OF {{ user.get_department_display|upper }}</p>
 
             <div class="cover-logo-box">
-              {% if session.report.custom_logo %}
-                <img src="{{ session.report.custom_logo.url }}" alt="">
+              {% if user_logo %}
+                <img src="{{ user_logo }}" alt="">
               {% else %}
                 <svg viewBox="0 0 100 100" width="100" height="100">
                   <circle cx="50" cy="50" r="46" fill="#f9fafb" stroke="#e5e7eb" stroke-width="2"/>
@@ -1861,8 +1862,8 @@
             <p class="cover-code">BHIM 102</p>
             <p class="cover-level">LEVEL 200 SECOND SEMESTER</p>
 
-            <p class="cover-name">OXBEE</p>
-            <p class="cover-index">{% if report_is_yamfo %}COHY/HIM/25/042{% else %}INDEX/25/042{% endif %}</p>
+            <p class="cover-name">JOHN DOE</p>
+            <p class="cover-index">{% if report_is_yamfo %}COHY/HIM/24/001{% else %}INDEX/24/001{% endif %}</p>
           </div>
         </div>
 

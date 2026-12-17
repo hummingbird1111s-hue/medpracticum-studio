@@ -145,8 +145,18 @@ def analyse_sample(kind, text):
         "(paragraphs, bullets or table). Do not copy names, patients or facts from the sample.\n\n"
         f"--- SAMPLE ---\n{text}\n--- END ---"
     )
-    reply = _call_ai(prompt, max_tokens=2000, temperature=0.2)
-    found = parse_json_object(reply).get('sections')
+    from . import ai_gateway
+    found = None
+    for _attempt in range(2):
+        if ai_gateway.configured():
+            reply = ai_gateway.chat(prompt, max_tokens=3000, temperature=0.2, json_mode=True,
+                                    system='Reply with one valid JSON object and nothing else.')
+        else:
+            reply = _call_ai(prompt, max_tokens=3000, temperature=0.2)
+        found = parse_json_object(reply).get('sections')
+        if isinstance(found, list) and found:
+            break
+        logger.warning('Sample analysis returned no sections: %.200s', reply)
     if not isinstance(found, list) or not found:
         raise ValueError('The AI could not work out the sections. Try again in a minute.')
     return clean_sections(kind, [dict(f, on=True) for f in found if isinstance(f, dict)])
