@@ -2,8 +2,8 @@
 {% load static %}
 {% block title %}MedPracticum Studio — AI-Powered Practicum Reports for Students{% endblock %}
 
-{# The landing page carries its own full tour player (below). Blank out base.html's
-   shared tour partial here so two players with the same element ids never exist at once. #}
+{% comment %} The landing page carries its own full tour player (below). Blank out base.html's
+   shared tour partial here so two players with the same element ids never exist at once. {% endcomment %}
 {% block tour_partial %}{% endblock %}
 
 {% block content %}

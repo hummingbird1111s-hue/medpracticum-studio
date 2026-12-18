@@ -10,7 +10,6 @@ from django.views.decorators.http import require_POST
 from apps.payments.gating import subscription_gate
 
 from . import user_format as uf
-from .models import UserFormat
 
 logger = logging.getLogger(__name__)
 
@@ -22,22 +21,8 @@ def _back(request, kind):
     return redirect(reverse(name) + query)
 
 
-def _posted_sections(post):
-    rows = []
-    count = post.get('count', '0')
-    for i in range(min(int(count) if count.isdigit() else 0, uf.MAX_SECTIONS)):
-        if post.get(f'delete_{i}'):
-            continue
-        order = post.get(f'order_{i}', '')
-        rows.append((int(order) if order.isdigit() else i + 1, i, {
-            'key': post.get(f'key_{i}'), 'title': post.get(f'title_{i}'),
-            'guidance': post.get(f'guidance_{i}'), 'on': bool(post.get(f'on_{i}')),
-        }))
-    items = [row for _, _, row in sorted(rows, key=lambda r: r[:2])]
-    if post.get('new_title', '').strip():
-        items.append({'key': 'new', 'title': post['new_title'],
-                      'guidance': post.get('new_guidance'), 'on': True})
-    return items
+def _ajax(request):
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest'
 
 
 @login_required
@@ -46,43 +31,55 @@ def format_settings(request, kind):
     if kind not in uf.DEFAULT_SECTIONS:
         raise Http404
     action = request.POST.get('action')
+    user = request.user
+    ok, note = True, ''
 
-    if action == 'reset':
-        UserFormat.objects.filter(user=request.user, kind=kind).delete()
-        messages.success(request, 'Sections are back to the default format.')
+    try:
+        if action == 'reset':
+            uf.reset_format(user, kind)
+            note = 'Back to the default format.'
 
-    elif action == 'upload':
-        allowed, _status, gate_msg = subscription_gate(request.user)
-        sample = request.FILES.get('sample')
-        if not allowed:
-            messages.error(request, gate_msg)
-        elif not sample:
-            messages.error(request, 'Choose a sample file first.')
+        elif action == 'upload':
+            allowed, _status, gate_msg = subscription_gate(user)
+            sample = request.FILES.get('sample')
+            if not allowed:
+                raise ValueError(gate_msg)
+            if not sample:
+                raise ValueError('Choose a sample file first.')
+            sections, style = uf.analyse_sample(kind, uf.extract_text(sample))
+            uf.save_sections(user, kind, sections, sample_name=sample.name)
+            uf.save_brief(user, kind, style)
+            note = ('Analysis complete. The AI will draft to match your sample. '
+                    'Click Generate report to see the output. The default format is fine too.'
+                    if kind == 'report' else
+                    'Analysis complete. The AI will draft the slides to match your sample. '
+                    'Click Build presentation to see the output. The default format is fine too.')
+
+        elif action == 'add':
+            uf.add_section(user, kind, request.POST.get('title', ''), request.POST.get('note', ''))
+            note = 'Section added. You will find it in the list of sections below.'
+
+        elif action == 'toggle':
+            uf.toggle_section(user, kind, request.POST.get('key', ''), bool(request.POST.get('on')))
+            note = 'Saved.'
+
+        elif action == 'remove':
+            uf.remove_section(user, kind, request.POST.get('key', ''))
+            note = 'Section removed.'
         else:
-            try:
-                sections = uf.analyse_sample(kind, uf.extract_text(sample))
-                uf.save_sections(request.user, kind, sections, sample_name=sample.name)
-                messages.success(request, 'Sample analysed. Check the sections below and save any changes.')
-            except ValueError as exc:
-                messages.error(request, str(exc))
-            except Exception:
-                logger.exception('Format sample analysis failed')
-                messages.error(request, 'The sample could not be analysed. Try again shortly.')
+            raise Http404
+    except ValueError as exc:
+        ok, note = False, str(exc)
+    except Http404:
+        raise
+    except Exception:
+        logger.exception('Format action %s failed', action)
+        ok, note = False, ('The sample could not be analysed. Try again shortly.'
+                           if action == 'upload' else 'That did not work. Try again.')
 
-    elif action == 'save':
-        sections = uf.clean_sections(kind, _posted_sections(request.POST))
-        if not any(s['on'] for s in sections):
-            messages.error(request, 'Keep at least one section switched on.')
-        else:
-            uf.save_sections(request.user, kind, sections)
-            messages.success(request, 'Your sections are saved.')
-
-    if action == 'upload' and request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-        notes = list(messages.get_messages(request))
-        ok = bool(notes) and notes[-1].level_tag == 'success'
-        text = ('AI will draft to match your sample. Click Generate to see the output.'
-                if ok else str(notes[-1]) if notes else 'Something went wrong.')
-        return JsonResponse({'ok': ok, 'message': text})
+    if _ajax(request):
+        return JsonResponse({'ok': ok, 'message': note})
+    (messages.success if ok else messages.error)(request, note)
     return _back(request, kind)
 
 

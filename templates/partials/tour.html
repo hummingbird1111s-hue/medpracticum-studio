@@ -1,8 +1,8 @@
-{# templates/partials/tour.html
+{% comment %} templates/partials/tour.html
    Guided video tour overlay — included in base.html so "Watch video tour"
    works on every page (landing + dashboard + anywhere else).
    Expects videos at /static/tour/<lang>/<clip>.mp4 (deployed), with
-   graceful fallback if a video is missing. #}
+   graceful fallback if a video is missing. {% endcomment %}
 
 <div id="mp-tour-overlay" role="dialog" aria-modal="true" aria-labelledby="mp-tour-title">
   <div id="mp-tour-shell">

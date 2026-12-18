@@ -259,8 +259,8 @@
 {% else %}
 
 <!-- ============ COVER PAGE ============ -->
-{# Phase 2: the school name comes from the attachment's school (school_name).
-   Yamfo keeps its established wording: "College of Health, Yamfo". #}
+{% comment %} Phase 2: the school name comes from the attachment's school (school_name).
+   Yamfo keeps its established wording: "College of Health, Yamfo". {% endcomment %}
 <section class="cover-page">
   <p class="cover-school">{{ school_name|upper }}</p>
   <p class="cover-dept">DEPARTMENT OF {{ dept_name|upper }}</p>

@@ -8,13 +8,22 @@ register = template.Library()
 @register.inclusion_tag('reports/_format_panel.html', takes_context=True)
 def format_panel(context, kind):
     user = context['request'].user
+    saved = uf.saved_format(user, kind)
     return {
         'kind': kind,
-        'sections': uf.sections_for(user, kind),
-        'saved': uf.saved_format(user, kind),
+        'saved': saved,
+        'matched': [s for s in saved.sections if s['on']] if saved and saved.sample_name else [],
         'session': context.get('session'),
         'csrf_token': context.get('csrf_token'),
     }
+
+
+@register.inclusion_tag('reports/_custom_rows.html', takes_context=True)
+def custom_rows(context, kind):
+    user = context['request'].user
+    saved = uf.saved_format(user, kind)
+    rows = [s for s in saved.sections if s.get('custom')] if saved and saved.sections else []
+    return {'kind': kind, 'rows': rows, 'session': context.get('session')}
 
 
 @register.simple_tag(takes_context=True)

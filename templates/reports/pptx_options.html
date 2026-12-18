@@ -1624,17 +1624,17 @@
       {% csrf_token %}
       <input type="hidden" name="attachment_id" value="{{ session.id }}">
       <input type="hidden" name="action" value="build_official">
-      <h2>Build Official Presentation</h2>
+      <h2>Generate presentation</h2>
       <p>
         Uses COHY Classic (Times New Roman, maroon/gold bars) with the default settings — no choices needed.
       </p>
       <!-- PHASE 3 GATE: official build button -->
       {% if user_subscription_status == 'subscribed' %}
         <button type="submit" id="gen-official-btn" class="pb-gen__btn pb-gen__btn--primary">
-          {% if has_pptx %}Rebuild Official Presentation{% else %}Build Official Presentation{% endif %}
+          {% if has_pptx %}Regenerate presentation{% else %}Generate presentation{% endif %}
         </button>
         {% if has_pptx %}
-          <p class="pb-hint">Not satisfied? Rebuild as many times as you need until it looks just right.</p>
+          <p class="pb-hint">Not satisfied? Regenerate as many times as you need until it looks just right.</p>
         {% endif %}
       {% else %}
         <div class="pb-lock pb-lock--on-green"
@@ -1725,6 +1725,7 @@
               </div>
             {% endif %}
           {% endfor %}
+          {% load format_tags %}{% custom_rows 'pptx' %}
         </div>
       </fieldset>
 

@@ -1650,7 +1650,7 @@
     <form method="post" id="gen-official-form" class="rp-gen">
       {% csrf_token %}
       <input type="hidden" name="attachment_id" value="{{ session.id }}">
-      <h2>Generate Official Report</h2>
+      <h2>Generate report</h2>
       <p>
         The AI drafts each section using the {% if report_is_yamfo %}{{ report_school_names.short }} standard{% else %}standard report format{% endif %}
         (Times New Roman, 12pt, 1.5 spacing, 1-inch margins), weaving in your
@@ -1668,7 +1668,7 @@
       {% if user_subscription_status == 'subscribed' %}
         <button type="submit" name="action" value="official" id="gen-official-btn"
                 class="rp-gen__btn rp-gen__btn--primary">
-          {% if session.report.pdf_file %}Regenerate Official Report{% else %}Generate Official Report{% endif %}
+          {% if session.report.pdf_file %}Regenerate report{% else %}Generate report{% endif %}
         </button>
         {% if session.report.pdf_file %}
           <p class="rp-hint">
@@ -1770,6 +1770,7 @@
             <span>{{ field.label }}</span>
           </label>
         {% endfor %}
+        {% load format_tags %}{% custom_rows 'report' %}
 
         <!-- PHASE 3 GATE: custom generate button -->
         {% if user_subscription_status == 'subscribed' %}

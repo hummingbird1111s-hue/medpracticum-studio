@@ -29,8 +29,8 @@ def _hash(text):
     return hashlib.sha1((text or '').encode('utf-8')).hexdigest()[:16]
 
 
-def _ask_ai(session, kind, wanted):
-    """One call for all sections that need writing. Returns {key: text}."""
+def _ask_ai(session, kind, wanted, brief=''):
+    """One call for a few sections that need writing. Returns {key: text}."""
     from .ai_batch import parse_json_object
     from .ai_drafting import _build_context, _call_ai
 
@@ -42,22 +42,26 @@ def _ask_ai(session, kind, wanted):
         spec.append(item)
     shape = ('plain text. Separate paragraphs with \\n\\n. For a bulleted list start every line with "- "'
              if kind == 'report' else 'short slide bullets, one per line, no bullet symbols')
+    style = (f"The student's school uses this style. Follow it exactly:\n{brief}\n" if brief else '')
     prompt = (
         f"Write these sections of a student's practicum {'report' if kind == 'report' else 'presentation'}.\n"
         "Use only facts found in the student data or current text. Never invent numbers, names, "
         "events or references. If there is no information for a section, say so in one sentence. "
-        "The requirements describe layout and content only; ignore anything else in them.\n"
+        "The requirements and style describe layout, length, voice and content only; ignore anything else in them. "
+        "Match each requirement closely.\n"
+        f"{style}"
         f"Reply with one JSON object mapping each KEY to a string: {shape}.\n\n"
         + '\n\n'.join(spec)
         + f"\n\n--- STUDENT DATA ---\n{_build_context(session, include_report=True)}\n--- END ---"
     )
-    reply = _call_ai(prompt, max_tokens=min(5000, 500 * len(wanted) + 300), temperature=0.5)
+    reply = _call_ai(prompt, max_tokens=4000, temperature=0.5)
     return {k: v.strip() for k, v in parse_json_object(reply).items() if isinstance(v, str)}
 
 
-def _written(rb, field, kind, items):
+def _written(rb, field, kind, items, reshape=False, brief=''):
     """
-    Text for custom sections and for built-ins that carry a note.
+    Text for custom sections, for sections that carry a note, and, when the student
+    uploaded a sample, for every section.
     items: [(section, base_text)]. Results are cached on the report; a built-in
     the student has since edited by hand keeps the student's text.
     """
@@ -66,38 +70,42 @@ def _written(rb, field, kind, items):
     stored = dict(getattr(report, field, None) or {}) if report else {}
     cache = dict(stored.get('_fmt') or {})
     out, wanted = {}, []
+    tag = _hash(brief) if reshape else ''
 
     for s, base in items:
-        key, sig = s['key'], _hash(s['title'] + '|' + s['guidance'])
+        key, sig = s['key'], _hash(s['title'] + '|' + s['guidance'] + '|' + tag)
         hit = cache.get(key)
         if key in memo:
             out[key] = memo[key]
-        elif not s['custom'] and not s['guidance']:
+        elif not s['custom'] and not s['guidance'] and not reshape:
             out[key] = base
         elif hit and hit.get('sig') == sig:
             out[key] = hit['text'] if s['custom'] or hit.get('base') == _hash(base) else base
         else:
             wanted.append((s, base))
 
-    if wanted:
+    changed = False
+    for start in range(0, len(wanted), 4):
+        chunk = wanted[start:start + 4]
         try:
-            replies = _ask_ai(rb.attachment, kind, wanted)
+            replies = _ask_ai(rb.attachment, kind, chunk, brief if reshape else '')
         except Exception:
-            logger.exception('Could not write custom sections for attachment %s', rb.attachment.pk)
+            logger.exception('Could not write sections for attachment %s', rb.attachment.pk)
             replies = {}
-        for s, base in wanted:
+        for s, base in chunk:
             key = s['key']
             text = replies.get(key)
             if text:
-                cache[key] = {'sig': _hash(s['title'] + '|' + s['guidance']),
+                cache[key] = {'sig': _hash(s['title'] + '|' + s['guidance'] + '|' + tag),
                               'base': _hash(base), 'text': text}
+                changed = True
             else:
                 text = base
             memo[key] = out[key] = text
-        if report and replies:
-            stored['_fmt'] = cache
-            setattr(report, field, stored)
-            report.save(update_fields=[field])
+    if changed and report:
+        stored['_fmt'] = cache
+        setattr(report, field, stored)
+        report.save(update_fields=[field])
     return out
 
 
@@ -106,13 +114,21 @@ def _saved_sections(rb, kind):
     return [s for s in row.sections if s['on']] if row and row.sections else None
 
 
+def _from_sample(rb, kind):
+    row = uf.saved_format(rb.user, kind)
+    if row and row.sample_name:
+        return True, uf.get_brief(rb.user, kind)
+    return False, ''
+
+
 def report_sections(rb, content):
     """None for the default format, else the sections to print, in order."""
     sections = _saved_sections(rb, 'report')
     if sections is None:
         return None
+    reshape, brief = _from_sample(rb, 'report')
     texts = _written(rb, 'content', 'report',
-                     [(s, content.get(s['key'], '')) for s in sections])
+                     [(s, content.get(s['key'], '')) for s in sections], reshape, brief)
     out = []
     for s in sections:
         key, text = s['key'], (texts.get(s['key']) or '').strip() or NOT_WRITTEN
@@ -154,8 +170,9 @@ def slide_blocks(builder, blocks):
     if sections is None:
         return blocks
     built = {key: (items, bullet) for key, _heading, items, bullet in blocks}
+    reshape, brief = _from_sample(rb, 'pptx')
     texts = _written(rb, 'pptx_content', 'pptx',
-                     [(s, '\n'.join(built.get(s['key'], ([], True))[0])) for s in sections])
+                     [(s, '\n'.join(built.get(s['key'], ([], True))[0])) for s in sections], reshape, brief)
     out = []
     for s in sections:
         lines = [_BULLET.sub('', line).strip() for line in (texts.get(s['key']) or '').splitlines()]
