@@ -45,7 +45,12 @@ def default_sections(kind):
 
 
 def saved_format(user, kind):
-    return UserFormat.objects.filter(user=user, kind=kind).first()
+    row = UserFormat.objects.filter(user=user, kind=kind).first()
+    if row and row.sample_name:
+        # Sample uploads were removed: clear what an old sample left behind
+        UserFormat.objects.filter(user=user, kind__in=(kind, 'brief_' + kind[:3])).delete()
+        return None
+    return row
 
 
 def sections_for(user, kind):
@@ -189,7 +194,9 @@ def add_section(user, kind, title, note=''):
             return
     if len(sections) >= MAX_SECTIONS:
         raise ValueError('You have reached the limit of sections.')
-    sections.append({'key': 'new', 'title': title, 'guidance': (note or '').strip()[:800], 'on': True})
+    entry = {'key': 'new', 'title': title, 'guidance': (note or '').strip()[:800], 'on': True}
+    at = next((i for i, s in enumerate(sections) if s['key'] in ('conclusion', 'slide_conclusion')), len(sections))
+    sections.insert(at, entry)
     save_sections(user, kind, clean_sections(kind, sections))
 
 

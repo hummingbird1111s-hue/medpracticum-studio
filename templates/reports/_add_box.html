@@ -1,0 +1,61 @@
+<style>
+  .fs-add { margin: 14px 0 6px; }
+  .fs-add [hidden] { display: none !important; }
+  .fs-addbtn { width: 100%; padding: 11px; border: 1px dashed #10b981; border-radius: 12px; background: transparent; color: #059669; font: inherit; font-weight: 800; cursor: pointer; }
+  .fs-addform { margin-top: 10px; padding: 14px; border: 1px solid rgba(100, 116, 139, .3); border-radius: 12px; }
+  .fs-in { display: block; width: 100%; margin: 0 0 8px; padding: 10px 12px; font: inherit; font-size: 14px; border: 1px solid rgba(100, 116, 139, .4); border-radius: 10px; background: transparent; color: inherit; box-sizing: border-box; }
+  .fs-err { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #dc2626; }
+  .fs-save { border: 0; border-radius: 10px; padding: 11px 18px; background: #059669; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+  .fs-save:disabled { opacity: .6; cursor: wait; }
+</style>
+<div class="fs-add" id="fmt-slot" data-kind="{{ kind }}" data-url="{% url 'format_settings' kind %}">
+  <button type="button" class="fs-addbtn" data-fs-open>+ Add {{ word }}</button>
+  <div class="fs-addform" hidden>
+    <input type="text" class="fs-in" data-fs-title maxlength="120" placeholder="Name of the {{ word }}, e.g. Ethical practice" aria-label="Name of the {{ word }}">
+    <textarea class="fs-in" data-fs-note rows="3" maxlength="800" placeholder="Briefly, what must it contain?" aria-label="What the {{ word }} must contain"></textarea>
+    <p class="fs-err" data-fs-err hidden></p>
+    <button type="button" class="fs-save" data-fs-save>Save {{ word }}</button>
+  </div>
+</div>
+<script>
+(function () {
+  if (window.__fsAdd) return;
+  window.__fsAdd = true;
+  function save(box) {
+    var title = box.querySelector('[data-fs-title]'), note = box.querySelector('[data-fs-note]');
+    var err = box.querySelector('[data-fs-err]'), button = box.querySelector('[data-fs-save]');
+    err.hidden = true;
+    if (!title.value.trim()) { err.textContent = 'Type a name first.'; err.hidden = false; title.focus(); return; }
+    var token = document.querySelector('[name=csrfmiddlewaretoken]');
+    var body = new FormData();
+    body.append('action', 'add');
+    body.append('title', title.value);
+    body.append('note', note.value);
+    body.append('csrfmiddlewaretoken', token ? token.value : '');
+    button.disabled = true;
+    fetch(box.getAttribute('data-url'), { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) { window.location.hash = 'fmt-slot'; window.location.reload(); return; }
+        err.textContent = d.message; err.hidden = false; button.disabled = false;
+      })
+      .catch(function () { err.textContent = 'Could not save. Try again.'; err.hidden = false; button.disabled = false; });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-fs-open],[data-fs-save]') : null;
+    if (!t) return;
+    var box = t.closest('.fs-add');
+    if (t.hasAttribute('data-fs-open')) {
+      var form = box.querySelector('.fs-addform');
+      form.hidden = !form.hidden;
+      if (!form.hidden) form.querySelector('[data-fs-title]').focus();
+    } else save(box);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-fs-title')) {
+      e.preventDefault();
+      save(e.target.closest('.fs-add'));
+    }
+  });
+})();
+</script>

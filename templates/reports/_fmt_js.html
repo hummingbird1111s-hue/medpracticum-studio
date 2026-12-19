@@ -1,0 +1,30 @@
+<script>
+(function () {
+  if (window.__fmtRows) return;
+  window.__fmtRows = true;
+  var URLS = { report: '{% url "format_settings" "report" %}', pptx: '{% url "format_settings" "pptx" %}' };
+  function send(kind, data, done) {
+    var token = document.querySelector('[name=csrfmiddlewaretoken]');
+    var body = new FormData();
+    for (var k in data) body.append(k, data[k]);
+    body.append('csrfmiddlewaretoken', token ? token.value : '');
+    fetch(URLS[kind], { method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.json(); }).then(done).catch(function () { done({ ok: false, message: 'Could not save. Try again.' }); });
+  }
+  document.addEventListener('change', function (e) {
+    var box = e.target;
+    if (!box.hasAttribute || !box.hasAttribute('data-fmt-key')) return;
+    send(box.getAttribute('data-fmt-kind'), { action: 'toggle', key: box.getAttribute('data-fmt-key'), on: box.checked ? '1' : '' },
+         function (d) { if (!d.ok) { box.checked = !box.checked; alert(d.message); } });
+  });
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest ? e.target.closest('[data-fmt-remove]') : null;
+    if (!button) return;
+    e.preventDefault();
+    var row = button.closest('[data-fmt-row]');
+    var box = row.querySelector('[data-fmt-key]');
+    send(box.getAttribute('data-fmt-kind'), { action: 'remove', key: button.getAttribute('data-fmt-remove') },
+         function (d) { if (d.ok) row.remove(); else alert(d.message); });
+  });
+})();
+</script>

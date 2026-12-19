@@ -1379,13 +1379,13 @@
       <div class="mp-ai-status__body">
         <p class="mp-ai-status__note">{{ pptx_ai_note }}</p>
         {% if pptx_failed_keys %}
-          <form method="post"
+          <form method="post" id="gen-retry-form"
                 action="{% url 'retry_pptx_sections' %}?attachment_id={{ session.id }}">
             {% csrf_token %}
             {% for k in pptx_failed_keys %}
               <input type="hidden" name="keys" value="{{ k }}">
             {% endfor %}
-            <button type="submit"
+            <button type="submit" id="gen-retry-btn"
                     class="mp-ai-retry-btn"
                     data-retry-countdown="60"
                     data-retry-idle="Retry {{ pptx_failed_keys|length }} slide{{ pptx_failed_keys|length|pluralize }}"
@@ -1727,6 +1727,7 @@
           {% endfor %}
           {% load format_tags %}{% custom_rows 'pptx' %}
         </div>
+        {% load format_tags %}{% add_box 'pptx' %}
       </fieldset>
 
       <!-- PHASE 3 GATE: custom build button -->
@@ -1749,7 +1750,7 @@
   </div>
 
   {% if has_pptx %}
-  <section class="pb-fresh">
+  <section class="pb-fresh" hidden style="display:none;">
     <div>
       <h3>Want a fresh AI draft?</h3>
       <p>
@@ -1781,9 +1782,6 @@
   {% endif %}
 
   {% load format_tags %}{% logo_panel %}
-
-
-  {% load format_tags %}{% format_panel 'pptx' %}
 
   <p class="pb-foot">
     Building the deck also produces a matching PDF version you can print or share.
@@ -2251,7 +2249,8 @@
     var FORM_TO_BTN = {
       'gen-official-form': 'gen-official-btn',
       'gen-custom-form':   'gen-custom-btn',
-      'regen-form':        'regen-btn'
+      'regen-form':        'regen-btn',
+      'gen-retry-form':    'gen-retry-btn'
     };
 
     window.addEventListener('submit', function (e) {

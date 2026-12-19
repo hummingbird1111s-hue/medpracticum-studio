@@ -114,14 +114,7 @@ def _saved_sections(rb, kind):
     return [s for s in row.sections if s['on']] if row and row.sections else None
 
 
-def _from_sample(rb, kind):
-    row = uf.saved_format(rb.user, kind)
-    if row and row.sample_name:
-        return True, uf.get_brief(rb.user, kind)
-    return False, ''
-
-
-def report_sections(rb, content):
+def _report_sections(rb, content):
     """None for the default format, else the sections to print, in order."""
     sections = _saved_sections(rb, 'report')
     if sections is None:
@@ -163,23 +156,46 @@ def write_docx_sections(rb, doc, add_heading, sections):
                 rb._add_rich_paragraph(doc, para.strip())
 
 
+def _from_sample(rb, kind):
+    """Sample uploads were removed: drafting always uses the default style."""
+    return False, ''
+
+
+def report_sections(rb, content):
+    """None for the default format. Never raises: a failure means the default report."""
+    try:
+        return _report_sections(rb, content)
+    except Exception:
+        logger.exception('Custom report sections failed; using the default report')
+        return None
+
+
 def slide_blocks(builder, blocks):
-    """Reorder, rename and add slides to match the student's sections."""
-    rb = builder.rb
-    sections = _saved_sections(rb, 'pptx')
-    if sections is None:
+    """Add the student's own slides, just before the conclusion. Never raises."""
+    try:
+        return _slide_blocks(builder, blocks)
+    except Exception:
+        logger.exception('Custom slides failed; using the default slides')
         return blocks
-    built = {key: (items, bullet) for key, _heading, items, bullet in blocks}
-    reshape, brief = _from_sample(rb, 'pptx')
-    texts = _written(rb, 'pptx_content', 'pptx',
-                     [(s, '\n'.join(built.get(s['key'], ([], True))[0])) for s in sections], reshape, brief)
-    out = []
-    for s in sections:
+
+
+def _slide_blocks(builder, blocks):
+    rb = builder.rb
+    sections = _saved_sections(rb, 'pptx') or []
+    custom = [s for s in sections if s['custom']]
+    if not custom:
+        return blocks
+    texts = _written(rb, 'pptx_content', 'pptx', [(s, '') for s in custom])
+    limit = builder._max_chars()
+    extra = []
+    for s in custom:
         lines = [_BULLET.sub('', line).strip() for line in (texts.get(s['key']) or '').splitlines()]
-        # Slide text the student edited by hand stays as built
-        edited = s['key'] in _SLIDE_SOURCE and not s['guidance']
-        items = built[s['key']][0] if edited else [line for line in lines if line]
-        limit = builder._max_chars()
-        items = [i if len(i) <= limit else i[:limit].rstrip() + '…' for i in items]
-        out.append((s['key'], s['title'].upper(), items[:builder._max_bullets()] or [NOT_WRITTEN], True))
-    return out
+        items = [i if len(i) <= limit else i[:limit].rstrip() + '…' for i in lines if i]
+        extra.append((s['key'], s['title'].upper(), items[:builder._max_bullets()] or [NOT_WRITTEN], True))
+    out, placed = [], False
+    for block in blocks:
+        if block[0] == 'slide_conclusion' and not placed:
+            out += extra
+            placed = True
+        out.append(block)
+    return out if placed else out + extra

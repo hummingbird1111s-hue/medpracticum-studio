@@ -1,0 +1,30 @@
+{% load format_tags %}
+<style>
+  .fs { background: var(--mp-surface, #fff); color: var(--mp-text, #1e293b); border: 1px solid var(--mp-line, #e2e8f0); border-radius: 20px; padding: 20px; margin-top: 16px; }
+  .fs h2 { margin: 0; font-size: 17px; font-weight: 850; }
+  .fs > p { margin: 4px 0 14px; font-size: 13px; line-height: 1.55; color: var(--mp-muted, #64748b); }
+  .fs-list { display: grid; gap: 8px; }
+  .fs-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid rgba(100, 116, 139, .28); border-radius: 12px; cursor: pointer; }
+  .fs-row input { flex: 0 0 auto; width: 19px; height: 19px; accent-color: #059669; }
+  .fs-row span { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; }
+  .fs-row em { font-size: 11px; font-weight: 800; font-style: normal; color: #059669; }
+  .fs-x { border: 0; background: transparent; color: #dc2626; font-size: 22px; line-height: 1; cursor: pointer; }
+</style>
+<section class="fs">
+  <h2>Sections of your {% if kind == 'report' %}report{% else %}presentation{% endif %}</h2>
+  <p>Tick what to include. Add your own section and the AI will write it when you generate.</p>
+  <div class="fs-list">
+    {% for s in rows %}
+    <label class="fs-row" data-fmt-row>
+      <input type="checkbox" data-fmt-key="{{ s.key }}" data-fmt-kind="{{ kind }}" {% if s.on %}checked{% endif %}>
+      <span>{{ s.title }}</span>
+      {% if s.custom %}<em>Added</em><button type="button" class="fs-x" data-fmt-remove="{{ s.key }}" aria-label="Remove {{ s.title }}" title="Remove this section">&times;</button>{% endif %}
+    </label>
+    {% endfor %}
+    <label class="fs-row" style="cursor:default;opacity:.8;">
+      <input type="checkbox" checked disabled><span>Signature and Date</span><em>Always included</em>
+    </label>
+  </div>
+  {% add_box kind %}
+</section>
+{% include 'reports/_fmt_js.html' %}

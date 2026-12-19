@@ -1372,13 +1372,13 @@
       <div class="mp-ai-status__body">
         <p class="mp-ai-status__note">{{ ai_note }}</p>
         {% if failed_keys %}
-          <form method="post"
+          <form method="post" id="gen-retry-form"
                 action="{% url 'retry_report_sections' %}?attachment_id={{ session.id }}">
             {% csrf_token %}
             {% for k in failed_keys %}
               <input type="hidden" name="keys" value="{{ k }}">
             {% endfor %}
-            <button type="submit"
+            <button type="submit" id="gen-retry-btn"
                     class="mp-ai-retry-btn"
                     data-retry-countdown="60"
                     data-retry-idle="Retry {{ failed_keys|length }} section{{ failed_keys|length|pluralize }}"
@@ -1770,7 +1770,6 @@
             <span>{{ field.label }}</span>
           </label>
         {% endfor %}
-        {% load format_tags %}{% custom_rows 'report' %}
 
         <!-- PHASE 3 GATE: custom generate button -->
         {% if user_subscription_status == 'subscribed' %}
@@ -1791,7 +1790,7 @@
   </details>
   {% endif %}
 
-  {% load format_tags %}{% format_panel 'report' %}
+  {% load format_tags %}{% sections_card 'report' %}
 
   <p class="rp-footnote">
     Building a report can take up to a few minutes. The AI reads your logs, analyzes your competencies, and writes the text from scratch. Keep this page open.
@@ -2136,7 +2135,8 @@
 
     var FORM_TO_BTN = {
       'gen-official-form': 'gen-official-btn',
-      'gen-custom-form':   'gen-custom-btn'
+      'gen-custom-form':   'gen-custom-btn',
+      'gen-retry-form':    'gen-retry-btn'
     };
 
     window.addEventListener('submit', function (e) {
